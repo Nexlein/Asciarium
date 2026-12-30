@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { isDrawing } from '../../../tests/fixtures.ts';
 import { seeded } from '../world/chance.ts';
-import { flake, floe, ring } from './weather.ts';
+import { floe, ring } from './weather.ts';
 
 const SEEDS = Array.from({ length: 60 }, (_, i) => i + 1);
 
@@ -23,20 +23,6 @@ describe('the weather in pixels', () => {
                 expect(column.slice(middle)).toMatch(/o/);
             }
         }
-    });
-
-    it('draws a snowflake the same however it is turned, three or five pixels across, in its few shapes', () => {
-        const shapes = new Set<string>();
-        for (const seed of SEEDS) {
-            const rows = flake(seeded(seed));
-            expect(isDrawing(rows)).toBe(true);
-            expect([3, 5]).toContain(rows.length);
-            const turned = rows.map((_, x) => rows.map((row) => row[x]).join(''));
-            expect(turned).toEqual([...rows]);
-            expect(rows.toReversed()).toEqual([...rows]);
-            shapes.add(rows.join('/'));
-        }
-        expect(shapes.size).toBe(5);
     });
 
     it('draws a floe with snow on its top and a foot in shade, uneven, shallow at its sides, each its own', () => {

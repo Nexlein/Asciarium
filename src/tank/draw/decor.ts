@@ -26,12 +26,13 @@ import { waterLine } from './sea-view.ts';
 const SNOW = { wide: [22, 30], phone: [9, 15] } as const;
 
 /** What each visit draws the decor's looks from. Stalks: how many rows high, and where they stand: the far ones each
- * in its part of the width, in percent, the near ones each this many pixels in from its side; how many times as large
- * as the seabed's they come in low poly, as their characters do. Rays: the first `first` percent in, each next `gap`
- * further, as the page places them (src/styles/tank/water.css), up to `stray` percent off its place, slanted and as
- * wide as drawn. The surface: one length of its wave, in characters, which it drifts by (`startStill`), and
- * how many times it comes, past the widest screen; how large they are, in pixels, as its font is; a run of `~`
- * is drawn at `runs` of the draws, else a ripple on its own, and a gap of spaces after each, as long as drawn. */
+ * in its part of the width, in percent, the near ones each this many pixels in from its side; how many times as
+ * large as the seabed's they come in low poly, as their characters do. Rays: the first `first` percent in, each next
+ * `gap` further, as the page places them (src/styles/tank/water.css), up to `stray` percent off its place, slanted
+ * and as wide as drawn; all of them the other way round, from the right, on half of the visits. The surface: one
+ * length of its wave, in characters, which it drifts by (`startStill`), and how many times it comes, past the widest
+ * screen; how large they are, in pixels, as its font is; a run of `~` is drawn at `runs` of the draws, else a ripple
+ * on its own, and a gap of spaces after each, as long as drawn. */
 export const DRAWN = {
     far: {
         rows: [9, 16],
@@ -48,9 +49,9 @@ export const DRAWN = {
 
 /** How the decor moves, drawn for each piece as it starts: kelp leans and rays swing either way by `swing` degrees,
  * a ray from dim to bright, each over its own `period` each way, in milliseconds, from anywhere in its round trip;
- * the surface drifts its wave's length in `period`. Snow falls at `near` or `far` pixels a second, from `above` pixels
- * over the tank to `below` pixels under it, and drifts across by `drift` pixels, each speck `size` times as large as
- * usual and as clear as `clear`. */
+ * the surface drifts its wave's length in `period`, either way. Snow falls at `near` or `far` pixels a second, from
+ * `above` pixels over the tank to `below` pixels under it, and drifts across by `drift` pixels, each speck `size`
+ * times as large as usual and as clear as `clear`. */
 const MOTION = {
     kelp: { swing: [5, 10], period: [4500, 6900] },
     ray: { swing: [3, 5], dim: 0.35, bright: 0.9, period: [14_000, 24_000] },
@@ -127,12 +128,14 @@ function dress(tank: HTMLElement, random: Random, mix: Mix): void {
             // The first at the left side, the second at the right, its own width in from it
             kelp.style.left = i === 0 ? `${inset}px` : `calc(100% - ${inset}px - 1ch)`;
         });
+    const fromRight = random() < 0.5;
     [...tank.querySelectorAll('.ray')]
         .filter((ray) => ray instanceof HTMLElement)
         .forEach((ray, i) => {
             const { first, gap, stray } = DRAWN.ray;
-            ray.style.left = `${(first + gap * i + between(random, -stray, stray)).toFixed(1)}%`;
-            ray.style.rotate = `${within(random, DRAWN.ray.slant).toFixed(1)}deg`;
+            const inset = `${(first + gap * i + between(random, -stray, stray)).toFixed(1)}%`;
+            Object.assign(ray.style, fromRight ? { left: 'auto', right: inset } : { left: inset });
+            ray.style.rotate = `${(within(random, DRAWN.ray.slant) * (fromRight ? -1 : 1)).toFixed(1)}deg`;
             ray.style.width = `${within(random, DRAWN.ray.width).toFixed(0)}px`;
         });
     const surface = tank.querySelector('.tank-wave');
@@ -189,7 +192,10 @@ export function startDecor(tank: HTMLElement, mix: Mix): Decor {
                 endless(
                     surface,
                     [{ transform: 'translateX(0)' }, { transform: `translateX(-${100 / DRAWN.wave.times}%)` }],
-                    { duration: within(Math.random, MOTION.surface.period) }
+                    {
+                        duration: within(Math.random, MOTION.surface.period),
+                        direction: Math.random() < 0.5 ? 'reverse' : 'normal'
+                    }
                 )
             );
     };

@@ -1,11 +1,11 @@
-// The weather at the water's surface in low poly (docs/adr/0082-weather-at-the-surface.md): a ring of rain, a
-// snowflake, a floe of ice, drawn as the tank's other motifs are (motifs.ts), a unit a CSS pixel. Apart from them, so
+// The weather at the water's surface in low poly (docs/adr/0082-weather-at-the-surface.md): a ring of rain,
+// a floe of ice, drawn as the tank's other motifs are (motifs.ts), a unit a CSS pixel. Apart from them, so
 // only a visit with rain or snow loads them (src/tank/draw/surface-view.ts). Pure: no page.
 import { drawCount, within } from '../world/chance.ts';
 import type { Random } from '../world/chance.ts';
-import { flats, star } from './motifs.ts';
+import { flats } from './motifs.ts';
 import type { Motif, MotifTint } from './motifs.ts';
-import { facesOf, quad, ring } from './solids.ts';
+import { facesOf, ring, slats } from './solids.ts';
 import type { Point } from './solids.ts';
 
 /** A ring on the water: its sides, how even it is, how high, as a share of its width, and how far in its inner edge
@@ -32,12 +32,6 @@ export function ripple(random: Random, radius: number): Motif {
     return { wide: 2 * radius, high: 2 * down, faces: facesOf('own', flats(edge, inside)) };
 }
 
-/** How many arms a snowflake has, always. */
-const ARMS = 6;
-
-/** A snowflake `radius` pixels round: a star of six arms, cut to its middle. */
-export const flake = (random: Random, radius: number): Motif => star(random, radius, ARMS);
-
 /** A floe: about how wide each of its blocks is, in pixels; how high the snow on it is, and how deep each block goes,
  * as shares of its height; how much of that its sides have; how far a corner strays across, a share of a block, and
  * out, a share of its height. */
@@ -60,8 +54,7 @@ export function floe(random: Random, wide: number, high: number): Motif {
             foot: [x + foot, Math.max(deep, snow + 1), high * within(random, FLOE.out)] as Point
         };
     });
-    const strips = (from: 'top' | 'snow', to: 'snow' | 'foot') =>
-        cuts.slice(1).flatMap((cut, at) => quad(cuts[at]![from], cut[from], cut[to], cuts[at]![to]));
+    const strips = (from: 'top' | 'snow', to: 'snow' | 'foot') => slats(cuts.map((cut) => [cut[from], cut[to]]));
     return {
         wide,
         high,

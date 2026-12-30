@@ -93,14 +93,14 @@ describe('a cloud', () => {
             const drawn = SEEDS.map((seed) => {
                 const cloud = drawCloud(seeded(seed), bumps, 1);
                 for (let x = 0.5; x < cloud.wide - 0.5; x++) {
-                    const [top, foot] = cloud.spanAt(x)!;
+                    const [top, foot] = cloud.spanAt(x);
                     expect(top).toBeGreaterThanOrEqual(-1e-9);
                     expect(foot).toBeGreaterThan(top);
                     expect(foot).toBeLessThanOrEqual(cloud.high + 1e-9);
                 }
-                expect(cloud.spanAt(-1)).toBeUndefined();
-                expect(cloud.spanAt(cloud.wide + 1)).toBeUndefined();
-                expect(cloud.spanAt(cloud.wide / 2)![1]).toBeCloseTo(cloud.high, 6);
+                // Nothing of it past its sides
+                for (const x of [-1, cloud.wide + 1]) expect(cloud.spanAt(x)).toEqual([cloud.high, cloud.high]);
+                expect(cloud.spanAt(cloud.wide / 2)[1]).toBeCloseTo(cloud.high, 6);
                 return cloud.wide;
             });
             expect(new Set(drawn).size).toBe(drawn.length);
@@ -184,7 +184,26 @@ describe('a line of water', () => {
                 expect(y, char).toBeLessThan(high);
             }
         }
-        // A wave goes up, then down
-        expect(wavesPath('~', style, wide, high)).not.toBe(wavesPath('-', style, wide, high));
+    });
+
+    it.each([0, 0.25])('goes up, then down in a wave, level in a dash, its characters spread by %s', (spread) => {
+        for (const high of [7, 11, 15, 19, 23]) {
+            const wide = (0.6 + spread) * high;
+            // In pixels, how high each square is; in low poly, how high the middle of each sliver is
+            const heights = (char: string, style: 'pixel' | 'facets') =>
+                wavesPath(char, style, wide, high)
+                    .split('z')
+                    .filter(Boolean)
+                    .map((shape) => numbersOf(shape)[style === 'pixel' ? 1 : 3]!);
+            const squares = heights('~', 'pixel');
+            const [start] = squares;
+            const up = squares.findIndex((at) => at < start!);
+            const down = squares.findIndex((at) => at > start!);
+            expect(up, `up at ${high}`).toBeGreaterThan(0);
+            expect(down, `down at ${high}`).toBeGreaterThan(up);
+            expect(new Set(heights('-', 'pixel')).size).toBe(1);
+            const [first, second] = heights('~', 'facets');
+            expect(second! - first!).toBeGreaterThan(0.2 * high);
+        }
     });
 });

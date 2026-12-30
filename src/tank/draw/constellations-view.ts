@@ -54,8 +54,8 @@ export function paintConstellations(
         Object.assign(figure.style, {
             left: percent(left / size.wide),
             top: percent(top / size.high),
-            width: `${wide}px`,
-            height: `${high}px`
+            width: `${wide.toFixed(1)}px`,
+            height: `${high.toFixed(1)}px`
         });
         const joined = document.createElement('div');
         joined.className = 'sky-lines';
@@ -67,6 +67,8 @@ export function paintConstellations(
             delay: within(random, LINES.wait) * held * 1000,
             fill: 'both'
         });
-        return [coming].concat(stars.flatMap((star) => putStar(figure, star, `${star.x}px`, `${star.y}px`, random)));
+        return [coming].concat(
+            stars.flatMap((star) => putStar(figure, star, `${star.x.toFixed(1)}px`, `${star.y.toFixed(1)}px`, random))
+        );
     });
 }

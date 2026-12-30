@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { isDrawing } from '../../../tests/fixtures.ts';
 import { seeded } from '../world/chance.ts';
 import { GLYPHS } from '../world/glyphs.ts';
-import { BUBBLE_LINE, bubble, crumb, pop, speck, star } from './motifs.ts';
+import { BUBBLE_LINE, bubble, crumb, pop, speck, star, starRound } from './motifs.ts';
 import { PIXEL } from './rows.ts';
 
 const SEEDS = Array.from({ length: 60 }, (_, i) => i + 1);
@@ -91,6 +91,13 @@ describe('the tank’s pixel motifs', () => {
                 drawn.add(rows.join('/'));
             }
             expect(drawn.size, `${arms}`).toBe(shapes);
+        }
+    });
+
+    it('draws a star about as wide as told, a point at the least', () => {
+        for (let radius = 0; radius < 12; radius += 0.3) {
+            const across = starRound(seeded(1), radius).length * PIXEL;
+            expect(Math.abs(across - Math.max(2 * radius, PIXEL)), `${radius}`).toBeLessThanOrEqual(PIXEL + 1e-9);
         }
     });
 });

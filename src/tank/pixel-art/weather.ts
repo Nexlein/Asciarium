@@ -1,9 +1,8 @@
-// The weather at the water's surface in pixels (docs/adr/0082-weather-at-the-surface.md): a ring of rain, a snowflake,
-// a floe of ice, their letters tones as the tank's other motifs' (motifs.ts). Apart from them, so only a visit with
+// The weather at the water's surface in pixels (docs/adr/0082-weather-at-the-surface.md): a ring of rain, a floe of
+// ice, their letters tones as the tank's other motifs' (motifs.ts). Apart from them, so only a visit with
 // rain or snow loads them (src/tank/draw/surface-view.ts). Pure: no page.
 import { drawCount } from '../world/chance.ts';
 import type { Random } from '../world/chance.ts';
-import { star } from './motifs.ts';
 import { clear, drawn } from './rows.ts';
 import type { Rows } from './rows.ts';
 
@@ -22,12 +21,6 @@ export function ring(radius: number): Rows {
     }
     return grid.map((row) => row.join(''));
 }
-
-/** A snowflake: how far its arms reach, in pixels. */
-const FLAKE = { arms: [1, 2] } as const;
-
-/** A snowflake: a small star. */
-export const flake = (random: Random): Rows => star(random, drawCount(random, FLAKE.arms));
 
 /** A floe: how deep it goes at its sides, in pixels, and how much deeper or less a column goes than the one before;
  * how often one of its pixels under the top catches the light. */

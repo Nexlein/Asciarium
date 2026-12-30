@@ -7,6 +7,7 @@ import type { Random, Range } from './chance.ts';
 import { GLYPHS, glyph } from './glyphs.ts';
 import { MOTIF_STYLES, styleOf } from './mix.ts';
 import type { Mix, MotifStyle } from './mix.ts';
+import { fixed } from './sky-shapes.ts';
 import { ATLAS } from './star-atlas.ts';
 import type { Asterism, Link } from './star-atlas.ts';
 import { STAR, drawStar } from './stars.ts';
@@ -251,8 +252,6 @@ function dashesOf(
         });
     });
 }
-
-const fixed = (value: number) => Number(value.toFixed(1));
 
 /** A dash in pixels: a square on their grid. */
 const square = ({ middle: [x, y] }: Dash, side: number): string =>

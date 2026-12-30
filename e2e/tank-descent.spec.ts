@@ -8,6 +8,7 @@ import { ARRIVED_KEY } from '../src/tank/arrived-today.ts';
 import { HINT_KEY } from '../src/tank/panes/hint.ts';
 import { BUBBLE_LINE } from '../src/tank/pixel-art/motifs.ts';
 import { DESCENT, ENTRY } from '../src/tank/world/descent.ts';
+import { LOOKS } from '../src/tank/world/sky.ts';
 import { ordinary } from '../tests/fixtures.ts';
 import { answer } from './answers.ts';
 import { expect, test } from './fixtures.ts';
@@ -203,7 +204,14 @@ test.describe('as the page arrives', () => {
             await expect(page.locator('.tank')).toHaveAttribute('data-phase', 'night');
             weather = (await page.locator('.tank').getAttribute('data-weather'))!;
         }
-        await expect(page.locator('.descent-sky .sky-moon')).toBeAttached();
+        // Its disc as clear as drawn, over a dark side that lets no star through
+        const [moon, disc] = await page
+            .locator('.descent-sky .sky-moon')
+            .evaluate((element) =>
+                [element, element.firstElementChild as HTMLElement].map((each) => (each as HTMLElement).style.opacity)
+            );
+        expect(moon).toBe('');
+        expect(Number(disc)).toBeGreaterThanOrEqual(LOOKS.moon.clear[0]);
         // Of many sizes and lights, each in one of the three styles
         const stars = await page.locator('.descent-sky > .sky-star').evaluateAll((all) =>
             all.map((star) => ({
@@ -253,6 +261,48 @@ test.describe('as the page arrives', () => {
         // The lines over the box the stars are placed in: as wide and as high
         expect(Math.abs(lines.right - box.right)).toBeLessThan(1.5);
         expect(Math.abs(lines.bottom - box.bottom)).toBeLessThan(1.5);
+    });
+
+    test('sets each dot of a line in characters between two of its constellation’s stars', async ({ page }) => {
+        await page.clock.setFixedTime(new Date(2026, 6, 13, 23, 30));
+        await holdCamera(page);
+        const written = page.locator('.sky-figure:has(.sky-lines text)');
+        for (let visit = 1; visit <= 40 && (await written.count()) === 0; visit++) {
+            await seedSequence(page, visit);
+            await page.goto('/', { waitUntil: 'domcontentloaded' });
+            // A clear night has one at the least
+            if ((await page.locator('.tank').getAttribute('data-weather')) !== 'clear') continue;
+            await expect(page.locator('.sky-lines').first()).toBeAttached();
+        }
+        const furthest = await written.first().evaluate((figure) => {
+            const stars = [...figure.querySelectorAll<HTMLElement>('.sky-star')].map(({ style }) => ({
+                x: Number.parseFloat(style.left),
+                y: Number.parseFloat(style.top)
+            }));
+            const text = figure.querySelector('text')!;
+            const size = Number(text.getAttribute('font-size'));
+            const dots = Array.from({ length: text.getNumberOfChars() }, (_, at) => {
+                const { x, width } = text.getExtentOfChar(at);
+                return { x: x + width / 2, y: text.getStartPositionOfChar(at).y - 0.3 * size };
+            });
+            // How far the way by a dot is from the straight one, for the two stars it is best between
+            const strays = dots.map((dot) =>
+                Math.min(
+                    ...stars.flatMap((from, at) =>
+                        stars
+                            .slice(at + 1)
+                            .map(
+                                (to) =>
+                                    Math.hypot(dot.x - from.x, dot.y - from.y) +
+                                    Math.hypot(dot.x - to.x, dot.y - to.y) -
+                                    Math.hypot(to.x - from.x, to.y - from.y)
+                            )
+                    )
+                )
+            );
+            return Math.max(...strays);
+        });
+        expect(furthest).toBeLessThan(1);
     });
 
     test.describe('the constellations’ script not to be had', () => {
@@ -330,6 +380,67 @@ test.describe('as the page arrives', () => {
         }
         for (const kind of kinds)
             expect([...(seen.get(kind) ?? [])].toSorted(), kind).toEqual(['ascii', 'facets', 'pixel']);
+    });
+
+    for (const [sight, hour, name] of [
+        ['a rainbow', 12, 'rainbow'],
+        ['a shooting star', 23, 'meteor']
+    ] as const)
+        test(`shows ${sight} now and then, in one style or another, over the horizon`, async ({ page }) => {
+            await page.clock.setFixedTime(new Date(2026, 6, 13, hour, 30));
+            await holdCamera(page);
+            const styles = new Set<string>();
+            // Two styles are enough: a third may take dozens of visits, however often a rare sight comes
+            for (let visit = 1; visit <= 40 && styles.size < 2; visit++) {
+                await seedSequence(page, visit, 0.35);
+                await page.goto('/', { waitUntil: 'domcontentloaded' });
+                await expect(page.locator('.descent-sky .sky-body')).toBeAttached();
+                const drawn = await page.evaluate((kind) => {
+                    const piece = document.querySelector<HTMLElement>(`.sky-${kind}`);
+                    if (!piece) return null;
+                    const path = piece.querySelector('path')?.getAttribute('d');
+                    const sky = document.querySelector('.descent-sky')!.getBoundingClientRect();
+                    const { left, right, top, width, height } = piece.getBoundingClientRect();
+                    return {
+                        style: path ? (path.includes('h') ? 'pixel' : 'facets') : 'ascii',
+                        inSky: left < sky.right && right > sky.left && top > sky.top && top < sky.bottom,
+                        isLarge: Math.min(width, height) > 2,
+                        clear: Number(piece.style.opacity)
+                    };
+                }, name);
+                if (!drawn) continue;
+                styles.add(drawn.style);
+                expect(drawn, `visit ${visit}`).toMatchObject({ inSky: true, isLarge: true });
+                expect(drawn.clear).toBeGreaterThan(0.15);
+            }
+            expect(styles.size).toBe(2);
+        });
+
+    test('leans each drop of rain drawn in low poly the way the wind blows it', async ({ page }) => {
+        await page.clock.setFixedTime(new Date(2026, 6, 13, 12, 30));
+        await holdCamera(page);
+        const ways = new Set<number>();
+        for (let visit = 1; visit <= 40 && ways.size < 2; visit++) {
+            await seedSequence(page, visit);
+            await page.goto('/', { waitUntil: 'domcontentloaded' });
+            await expect(page.locator('.descent-sky .sky-body')).toBeAttached();
+            const drops = await page.locator('.sky-drop > svg').evaluateAll((all) =>
+                (all as SVGSVGElement[])
+                    .filter(({ style }) => style.rotate)
+                    .map((drop) => {
+                        const [fall] = drop.parentElement!.getAnimations();
+                        const last = (fall!.effect as KeyframeEffect).getKeyframes().at(-1)!;
+                        const [across = 0, down = 0] = String(last['translate']).split(' ').map(Number.parseFloat);
+                        return { lean: Number.parseFloat(drop.style.rotate), falls: Math.atan2(-across, down) };
+                    })
+            );
+            for (const { lean, falls } of drops) {
+                expect(lean).toBeCloseTo(falls, 2);
+                ways.add(Math.sign(lean));
+            }
+        }
+        // Either way, by the visit's wind
+        expect(ways).toEqual(new Set([-1, 1]));
     });
 
     for (const length of ['full', 'short'] as const)

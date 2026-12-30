@@ -90,6 +90,31 @@ test('the surface comes in each style, past both sides of the widest screens as 
     expect(styles.size).toBe(3);
 });
 
+test('the rays slant, and the surface drifts, one way or the other from visit to visit', async ({ page }) => {
+    const seen = { rays: new Set<number>(), surface: new Set<string>() };
+    for (let visit = 1; visit <= 12 && seen.rays.size + seen.surface.size < 4; visit++) {
+        await seedSequence(page, visit);
+        await page.goto('/');
+        const { rays, surface, width } = await page.evaluate(() => ({
+            rays: [...document.querySelectorAll<HTMLElement>('.ray')].map((ray) => ({
+                slant: Number.parseFloat(ray.style.rotate),
+                middle: ray.offsetLeft + ray.offsetWidth / 2
+            })),
+            surface: document.querySelector('.tank-wave')!.getAnimations()[0]!.effect!.getTiming().direction!,
+            width: document.querySelector<HTMLElement>('.tank')!.offsetWidth
+        }));
+        const ways = new Set(rays.map(({ slant }) => Math.sign(slant)));
+        // All one way, further into the tank from the side they start at
+        expect(ways.size).toBe(1);
+        const [way] = [...ways] as [number];
+        const [first] = rays;
+        expect(way > 0 ? first!.middle : width - first!.middle).toBeLessThan(width / 2);
+        seen.rays.add(way);
+        seen.surface.add(surface);
+    }
+    expect(seen).toEqual({ rays: new Set([1, -1]), surface: new Set(['normal', 'reverse']) });
+});
+
 test('the decor’s stalks keep their line height under the visitor’s text spacing', async ({ page }) => {
     await page.goto('/');
     await page.evaluate(addRules, TEXT_SPACING);

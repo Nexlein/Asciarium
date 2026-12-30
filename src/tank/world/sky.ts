@@ -87,8 +87,8 @@ export interface Look {
 
 /** What each look is drawn from. */
 export const LOOKS = {
-    sun: { size: [0.75, 1.5], clear: [0.85, 1] },
-    moon: { size: [0.75, 1.6], clear: [0.85, 1] },
+    sun: { size: [0.75, 1.5], clear: [0.65, 1] },
+    moon: { size: [0.75, 1.6], clear: [0.65, 1] },
     cloud: { size: [0.7, 1.5], clear: [0.7, 1] },
     bird: { size: [0.75, 1.5], clear: [0.65, 1] },
     rain: { size: [0.7, 1.5], clear: [0.35, 1] },

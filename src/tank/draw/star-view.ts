@@ -3,7 +3,6 @@
 import * as facets from '../low-poly/motifs.ts';
 import { motifFacets } from '../low-poly/svg.ts';
 import * as pixels from '../pixel-art/motifs.ts';
-import { PIXEL } from '../pixel-art/rows.ts';
 import { motifArt } from '../pixel-art/svg.ts';
 import type { Random } from '../world/chance.ts';
 import { GLYPHS, glyph } from '../world/glyphs.ts';
@@ -20,7 +19,7 @@ const LIGHT = 0.95;
 /** A star this wide, in each style. */
 const DRAWINGS: Record<MotifStyle, (random: Random, size: number) => SVGSVGElement | string> = {
     ascii: (random, size) => glyph(random, size < POINT.under ? GLYPHS.starpoint : GLYPHS.starhead),
-    pixel: (random, size) => motifArt(pixels.star(random, Math.round((size / PIXEL - 1) / 2))),
+    pixel: (random, size) => motifArt(pixels.starRound(random, size / 2)),
     facets: (random, size) => motifFacets(facets.star(random, size / 2))
 };
 

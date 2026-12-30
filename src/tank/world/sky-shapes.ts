@@ -68,8 +68,8 @@ const CLOUD = { bump: [15, 32], swell: 0.35, on: [0.75, 1.25], under: 0.35 } as 
 export interface Cloud {
     wide: number;
     high: number;
-    /** Its top and its foot at a place across it; undefined past its sides. */
-    spanAt: (x: number) => [top: number, foot: number] | undefined;
+    /** Its top and its foot at a place across it; both on its foot past its sides. */
+    spanAt: (x: number) => [top: number, foot: number];
 }
 
 /** A cloud of `bumps` bumps on a flat foot, `size` times as large as is usual. */
@@ -93,7 +93,7 @@ export function drawCloud(random: Random, bumps: number, size: number): Cloud {
                 const middle = high - round.radius * CLOUD.under;
                 return half > 0 ? [[middle - half, Math.min(middle + half, high)] as const] : [];
             });
-            if (spans.length === 0) return undefined;
+            if (spans.length === 0) return [high, high];
             return [Math.min(...spans.map(([top]) => top)), Math.max(...spans.map(([, foot]) => foot))];
         }
     };
@@ -188,7 +188,8 @@ const STROKES: Readonly<Record<string, readonly { from: number; long: number; en
 /** How thick a stroke is, a share of a character's height, and how many pixels a character is high. */
 const STROKE = { thick: 0.13, pixels: 8 } as const;
 
-const fixed = (value: number) => Number(value.toFixed(1));
+/** A number of a path, to a tenth of a pixel. */
+export const fixed = (value: number) => Number(value.toFixed(1));
 
 /** A line of water, characters of the wave, as a path to fill, each `wide` by `high`: squares in pixels, slivers in low
  * poly. */
@@ -211,7 +212,8 @@ export function wavesPath(text: string, style: Exclude<MotifStyle, 'ascii'>, wid
                 }
                 const squares = Math.max(1, Math.round((right - left) / pixel));
                 return Array.from({ length: squares }, (_, step) => {
-                    const isEnd = step === 0 || step === squares - 1;
+                    // Of two squares, the second is the middle: both at its ends, a wave would be flat
+                    const isEnd = step === 0 || (step === squares - 1 && squares > 2);
                     const down = Math.round(((isEnd ? ends : middle) * high) / pixel) * pixel;
                     return `M${fixed(left + step * pixel)} ${fixed(down)}h${fixed(pixel)}v${fixed(pixel)}h${-fixed(pixel)}z`;
                 }).join('');

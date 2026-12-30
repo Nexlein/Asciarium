@@ -84,7 +84,16 @@ test('the pause holds the rain where it is, and lets it go again', async ({ page
 
 test('snow melts under the surface, and ice floats by on some visits', async ({ page }) => {
     await openOnIce(page);
-    await expect(page.locator('.weather-flake').first()).toBeAttached(simWait(3));
+    // Flakes of many sizes
+    const sizes = new Set<string>();
+    const seen = async () => {
+        const sized = await page
+            .locator('.weather-flake')
+            .evaluateAll((all) => all.map((flake) => (flake as HTMLElement).style.fontSize));
+        for (const size of sized) sizes.add(size);
+        return sizes.size;
+    };
+    await expect.poll(seen, simWait(5)).toBeGreaterThan(3);
     const floe = page.locator('.weather-floe').first();
     const before = await floe.evaluate((ice) => ice.style.transform);
     await expect.poll(() => floe.evaluate((ice) => ice.style.transform), simWait(1)).not.toBe(before);

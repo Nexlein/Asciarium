@@ -30,7 +30,7 @@ import {
 } from '../world/sky-shapes.ts';
 import type { Shape } from '../world/sky-shapes.ts';
 import type { Fall, Look, SkyPiece, SkyPlan } from '../world/sky.ts';
-import { percent, put } from './put.ts';
+import { COLUMN, percent, put } from './put.ts';
 import type { Drawing } from './put.ts';
 import { putStar } from './star-view.ts';
 
@@ -69,13 +69,11 @@ const MOTION = {
 /** How large each piece's characters are, in pixels, when it is as large as is usual; the sun, the moon and a rainbow
  * are made of many small ones. */
 const FONT = { cloud: 17, bird: 15, drop: 13, flake: 14, meteor: 15, body: 7, rainbow: 11 } as const;
-/** How wide a character of the sky is, a share of its size. */
-const COLUMN = 0.6;
 /** How far the sun's rays reach, and the moon's edge, in pixels from their middle; how far the sun's glow does, as
  * many times as its rays; how much of the sun is its brighter heart. */
 const BODY = { sun: 34, moon: 20, glow: 2.1, heart: 0.7 } as const;
-/** How far a snowflake's arms reach, in pixels, and how many it has in low poly. */
-const FLAKE = { round: 5, arms: 6 } as const;
+/** How far a snowflake's arms reach, in pixels. */
+const FLAKE = 5;
 /** A rainbow: how far its outer edge is from its middle, a share of the sky's width, and at most, of its height; how
  * wide each of its colours is, a share of that; how much of it lies under the horizon; how large its pixels are, and
  * the least its characters are, as high as a colour is wide on a phone, or two would share their places. */
@@ -135,7 +133,12 @@ function paintBody(sky: HTMLElement, plan: SkyPlan, random: Random): void {
     const isSun = body.kind === 'sun';
     const art = isSun ? sunArt(random, body, radius) : moonArt(random, body, plan, radius);
     const top = skyTop(body.up);
-    const element = put(sky, `sky-body sky-${body.kind}`, body.across, top, art);
+    // Its drawing alone is as clear as it looks: what is behind the moon stays hidden
+    const disc = document.createElement('span');
+    disc.append(art);
+    disc.style.opacity = body.clear.toFixed(2);
+    const element = put(sky, `sky-body sky-${body.kind}`, body.across, top);
+    element.append(disc);
     element.classList.toggle('veiled', body.veiled);
     element.style.setProperty('--round', `${(isSun ? radius * BODY.glow : radius).toFixed(1)}px`);
     element.style.setProperty('--down', (top / 100).toFixed(3));
@@ -167,11 +170,11 @@ function rainDrop(sky: HTMLElement, look: Look & { across: number }, slant: numb
 /** A snowflake, swaying and turning as it falls. */
 function snowflake(sky: HTMLElement, look: Look & { across: number }, random: Random): Falling {
     const { sway, sways, steps, turn } = MOTION.flake;
-    const radius = FLAKE.round * look.size;
+    const radius = FLAKE * look.size;
     const art = inStyle(look, {
         ascii: () => glyph(random, GLYPHS.flake),
-        pixel: () => motifArt(pixelMotifs.star(random, Math.max(1, Math.round(radius / PIXEL - 0.5)))),
-        facets: () => motifFacets(facetMotifs.star(random, radius, FLAKE.arms))
+        pixel: () => motifArt(pixelMotifs.starRound(random, radius)),
+        facets: () => motifFacets(facetMotifs.flake(random, radius))
     });
     const far = within(random, sway);
     const turns = within(random, sways) * 2 * Math.PI;

@@ -10,7 +10,7 @@ The stars, the constellations and the weather at the surface came in characters,
 
 ## Decision
 
-Each piece draws its own style by the visit's mix, its size and how clear it is (`LOOKS` in `src/tank/world/sky.ts`).
+Each piece draws its own style by the visit's mix, its size and how clear it is (`LOOKS` in `src/tank/world/sky.ts`); of the moon, its lit part alone, so its dark side still hides the stars.
 
 | Piece                         | In characters             | In pixels                       | In low poly                     | Drawn too                                       |
 | ----------------------------- | ------------------------- | ------------------------------- | ------------------------------- | ----------------------------------------------- |
@@ -22,7 +22,7 @@ Each piece draws its own style by the visit's mix, its size and how clear it is 
 | Rainbow                       | dense characters, by band | squares                         | flats, each its own light       | how wide, how thick, how much is under the sea  |
 | Shooting star                 | a tail and a head         | a tail that thins               | a sliver                        | either way, where from, how long, how fast      |
 | Sea of the arrival, its glint | characters                | the same line, stroke by stroke | the same line, stroke by stroke | its waves, how much it sways; one style a visit |
-| The tank's surface            | characters                | the same                        | the same                        | one length of its wave; one style a visit       |
+| The tank's surface            | characters                | the same                        | the same                        | one length of its wave, which way it drifts     |
 
 How it is made:
 

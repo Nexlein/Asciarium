@@ -15,7 +15,7 @@ const EDGE = { top: 4, foot: 5 } as const;
 /** A cloud: lit on its top, its foot in shade. */
 export const cloud = ({ wide, high, spanAt }: Cloud): Rows =>
     drawn(Math.floor(wide / PIXEL), Math.floor(high / PIXEL), (x, y) => {
-        const [top, foot] = spanAt((x + 0.5) * PIXEL) ?? [Infinity, 0];
+        const [top, foot] = spanAt((x + 0.5) * PIXEL);
         const down = (y + 0.5) * PIXEL;
         if (down < top || down > foot) return '.';
         return down - top < EDGE.top ? 'l' : foot - down < EDGE.foot ? 'd' : 'o';

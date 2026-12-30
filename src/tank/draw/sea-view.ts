@@ -8,7 +8,7 @@ import type { MotifStyle } from '../world/mix.ts';
 import type { Screen } from '../world/screen-kind.ts';
 import { wavesPath } from '../world/sky-shapes.ts';
 import type { SkyPlan } from '../world/sky.ts';
-import { put } from './put.ts';
+import { COLUMN, put } from './put.ts';
 import type { Drawing } from './put.ts';
 
 /** The sea seen from above: rows of waves, nearer and larger toward the camera. Their font size in pixels, farthest
@@ -41,9 +41,6 @@ const SEA = {
     glintDim: [0.3, 0.6],
     flickerFor: [0.25, 0.7]
 } as const;
-
-/** How wide a character is, a share of its size (--font-mono, src/styles/tokens.css). */
-const COLUMN = 0.6;
 
 /** A line of water of these characters, `size` pixels high and spread by a share of it: as it is, or drawn, again and
  * again to reach as far as `times` of it. */

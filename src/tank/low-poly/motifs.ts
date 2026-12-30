@@ -120,3 +120,9 @@ export function star(random: Random, radius: number, arms = drawCount(random, ST
     );
     return { wide: 2 * radius, high: 2 * radius, faces: facesOf('own', cap(points, [radius, radius, radius / 2])) };
 }
+
+/** How many arms a snowflake has, always. */
+const FLAKE_ARMS = 6;
+
+/** A snowflake `radius` pixels round. */
+export const flake = (random: Random, radius: number): Motif => star(random, radius, FLAKE_ARMS);

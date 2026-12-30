@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { seeded } from '../world/chance.ts';
-import { bubble, crumb, pop, star } from './motifs.ts';
+import { bubble, crumb, flake, pop, star } from './motifs.ts';
 import type { Motif } from './motifs.ts';
 
 const SEEDS = Array.from({ length: 60 }, (_, i) => i + 1);
@@ -27,7 +27,8 @@ describe('the low poly motifs', () => {
             bubble: (seed: number) => bubble(seeded(seed), 1.3 + (seed % 10) * 0.62),
             pop: (seed: number) => pop(seeded(seed)),
             crumb: (seed: number) => crumb(seeded(seed)),
-            star: (seed: number) => star(seeded(seed), 1 + (seed % 10) * 0.7)
+            star: (seed: number) => star(seeded(seed), 1 + (seed % 10) * 0.7),
+            flake: (seed: number) => flake(seeded(seed), 2.5 + (seed % 10) * 0.3)
         };
         for (const [name, make] of Object.entries(draw)) {
             for (const seed of SEEDS) {
@@ -80,8 +81,8 @@ describe('the low poly motifs', () => {
         }
     });
 
-    it('cut a star with four to eight arms, as far out as told, or as many as told', () => {
+    it('cut a star with four to eight arms, as far out as told, and a snowflake with six', () => {
         expect(new Set(SEEDS.map((seed) => armsOf(star(seeded(seed), 5))))).toEqual(new Set([4, 5, 6, 7, 8]));
-        expect(armsOf(star(seeded(1), 5, 6))).toBe(6);
+        for (const seed of SEEDS) expect(armsOf(flake(seeded(seed), 4))).toBe(6);
     });
 });

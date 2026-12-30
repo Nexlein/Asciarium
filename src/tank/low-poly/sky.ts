@@ -7,7 +7,7 @@ import { RAINBOW, moonLight, moonShape } from '../world/sky-shapes.ts';
 import type { Bird, Cloud, Sun } from '../world/sky-shapes.ts';
 import { star } from './motifs.ts';
 import type { Motif, MotifTint } from './motifs.ts';
-import { cap, clockwise, facesOf, limb, mesh, moved, quad, ring, roundAt } from './solids.ts';
+import { cap, clockwise, facesOf, limb, mesh, moved, ring, roundAt, slats } from './solids.ts';
 import type { Place, Point } from './solids.ts';
 
 /** A cloud: how wide each of its slices is, in pixels; where its ridge runs, a share of the way down, and how far out,
@@ -18,9 +18,9 @@ const CLOUD = { slice: [8, 15], ridge: [0.35, 0.65], out: [0.1, 0.5] } as const;
 export function cloud(random: Random, { wide, high, spanAt }: Cloud): Motif {
     const slices = Math.max(3, Math.round(wide / within(random, CLOUD.slice)));
     const cuts = Array.from({ length: slices + 1 }, (_, at) => {
-        // Just inside its sides, where it has a span
+        // Just inside its sides, where it has a height
         const x = Math.min(Math.max((at / slices) * wide, 0.5), wide - 0.5);
-        const [top, foot] = spanAt(x) ?? [high, high];
+        const [top, foot] = spanAt(x);
         const ridge = top + (foot - top) * within(random, CLOUD.ridge);
         return [
             [x, top, 0],
@@ -29,15 +29,6 @@ export function cloud(random: Random, { wide, high, spanAt }: Cloud): Motif {
         ] as const satisfies Point[];
     });
     return { wide, high, faces: facesOf('own', slats(cuts)) };
-}
-
-/** Quads between each two cuts beside each other, from point to point down them. */
-function slats(cuts: readonly (readonly Point[])[]): Point[][] {
-    return cuts
-        .slice(1)
-        .flatMap((cut, at) =>
-            cut.slice(1).flatMap((foot, row) => quad(cuts[at]![row]!, cut[row]!, foot, cuts[at]![row + 1]!))
-        );
 }
 
 /** How thick a bird's wings are at its body, and at their tips, half of it, in pixels. */
