@@ -390,7 +390,7 @@ export function startDescent(
             fill: 'both'
         })
     ];
-    // As high as the sky shows, read once its height is set
+    // As high as the sky shows
     const skyHeight = parts.sky.clientHeight;
     let done = false;
     let early = false;

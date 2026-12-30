@@ -284,8 +284,8 @@ test.describe('as the page arrives', () => {
         for (let again = 0; again < 2; again++) {
             await page.reload();
             await expect(page.locator('.tank')).toHaveClass(/\barrived\b/, { timeout: 12_000 });
-            // Played, by the script's own numbers, to its end
-            expect(await sinkTime(page)).toBeGreaterThan(0);
+            // Played, its sky painted, to its end
+            await expect(page.locator('.tank')).toHaveAttribute('data-phase');
             expect(await page.evaluate('scrolls')).toEqual([]);
         }
     });

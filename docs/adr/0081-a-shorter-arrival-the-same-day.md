@@ -19,15 +19,15 @@ In full the first time each day, short after that. Weighed and left: in full onc
 | Kept                 | the visitor's day, in this browser only (`localStorage`, key `tank-arrived`), named on the legal page. Storage blocked: in full each time                                                                                                                                                                                           |
 | Who shortens it      | the script, as it takes the camera over: within half a second of the first paint on a later visit, on a slow phone too. A script so late that the camera is on its way lets it go on in full                                                                                                                                        |
 | How high it starts   | drawn by the head script, one range for both lengths (`--dive` in `src/styles/descent.css`). WebKit always paints before the page's own script runs, and a slow machine may: drawn by that script, the height would be the same on every iPhone, or the sky would jump                                                              |
-| A reload             | plays, as any visit: Chromium puts the page back by a part of it, which was moving, so it scrolled the page and landed it. The page gives it no part to go by (`overflow-anchor`)                                                                                                                                                   |
+| A reload             | plays from the top of the page, as any visit: Chromium puts the page back by a part of it, which was moving, so it scrolled the page and landed it. The page gives it no part to go by (`overflow-anchor`)                                                                                                                          |
 | Drawn anew each time | how high the camera starts, how long it holds and sinks; how much the sea sways; the flash and where it is brightest; how many bubbles, how large as a whole, how fast, in a narrow column or right across; when, how fast and from where the words, their buttons and the bar come in, in any order                                |
 | The first fish       | a favourite way in for each visit, so on one most fall from the sky and on another most rise from the floor; one pace for them all. Never past a wall, alone or in a school: slow to be seen, it would leave the water empty for seconds. Due before the list came, a fall starts as long after it, or they would all fall together |
 
-| Seconds from the first paint, in Chromium                                   | In full, before | In full    | Short      |
-| --------------------------------------------------------------------------- | --------------- | ---------- | ---------- |
-| The words, their buttons and the bar are in (by the ranges)                 | 3.2 to 3.9      | 2.9 to 4.2 | 1.1 to 1.9 |
-| Three fish show, wide screen: the middle visit of 20 or so, and the slowest | 2.7, 4.2        | 3.2, 3.9   | 0.6, 1.9   |
-| Three fish show, phone: the middle visit, and the slowest                   | 3.5, 6.3        | 3.5, 4.2   | 1.6, 2.2   |
+| Seconds from the first paint, in Chromium                                    | In full, before | In full    | Short      |
+| ---------------------------------------------------------------------------- | --------------- | ---------- | ---------- |
+| The words, their buttons and the bar are in (by the ranges)                  | 3.2 to 3.9      | 2.9 to 4.2 | 1.1 to 1.9 |
+| Three fish show, wide screen: the middle visit of 20 to 100, and the slowest | 2.7, 4.2        | 2.9, 3.9   | 1.4, 1.9   |
+| Three fish show, phone: the middle visit, and the slowest                    | 3.5, 6.3        | 3.5, 4.2   | 1.6, 2.2   |
 
 ## Consequences
 
