@@ -1,20 +1,15 @@
 // A creature that passes by in pixel art: its parts laid on a grid of square pixels, each pixel at the tone the light
 // gives it, as if the part it is on were round. Pure: no page.
-import { stepAt } from '../low-poly/light.ts';
 import type { Light } from '../low-poly/light.ts';
 import { boundsOf } from '../low-poly/solids.ts';
 import type { Place, Seen } from '../low-poly/solids.ts';
 import type { Paint, Step } from '../low-poly/tones.ts';
+import { besideLimb, toneOf } from '../pixel-art/relief.ts';
+import type { Dot } from '../pixel-art/relief.ts';
 import { PIXEL } from '../pixel-art/rows.ts';
-import type { Tint } from '../seabed/low-poly/tints.ts';
+import type { Tint } from '../seabed/tints.ts';
 import { isInside } from './parts.ts';
 import type { Part } from './parts.ts';
-
-/** A pixel: its colour, and its tone. */
-interface Dot {
-    tint: Tint;
-    step: Step;
-}
 
 /** A drawing: its corner and its size in pixels, and its pixels, row after row, none where it is clear. */
 export interface Pixelled {
@@ -22,46 +17,14 @@ export interface Pixelled {
     top: number;
     wide: number;
     high: number;
-    dots: readonly (Dot | undefined)[];
+    dots: readonly (Dot<Tint> | undefined)[];
 }
-
-/** The least half width of a line, in pixels, for it to hold together. */
-const THIN = 0.55;
 
 /** How far a hull's surface leans away at its edge, 1 for side on. */
 const ROUND = 0.92;
 
 /** A place in pixels. */
 const small = ([x, y]: Seen): Place => [x / PIXEL, y / PIXEL];
-
-/** More than any drawing has rows or columns: a pixel's two numbers as one, quicker to look up than words. */
-const SPAN = 2 ** 16;
-
-/** The pixels whose middle is on a limb: of each, where it falls beside the limb's line, across and down, as shares of
- * its half width there. A stretch of the line at a time, only the pixels round it are looked at: a thread is long and
- * thin. */
-function besideLimb(line: readonly Place[], widths: readonly number[]): { x: number; y: number; lean: Place }[] {
-    const nearest = new Map<number, { x: number; y: number; far: number; lean: Place }>();
-    for (let at = 1; at < line.length; at++) {
-        const [[ax, ay], [bx, by]] = [line[at - 1]!, line[at]!];
-        const [from, to] = [widths[at - 1]!, widths[at]!];
-        const long = (bx - ax) ** 2 + (by - ay) ** 2 || 1;
-        const more = Math.max(THIN, from, to);
-        const [right, foot] = [Math.ceil(Math.max(ax, bx) + more), Math.ceil(Math.max(ay, by) + more)];
-        for (let y = Math.floor(Math.min(ay, by) - more); y < foot; y++)
-            for (let x = Math.floor(Math.min(ax, bx) - more); x < right; x++) {
-                const [offX, offY] = [x + 0.5 - ax, y + 0.5 - ay];
-                const along = Math.min(1, Math.max(0, (offX * (bx - ax) + offY * (by - ay)) / long));
-                const half = Math.max(THIN, from + (to - from) * along);
-                const [leanX, leanY] = [(offX - (bx - ax) * along) / half, (offY - (by - ay) * along) / half];
-                const far = leanX * leanX + leanY * leanY;
-                const key = y * SPAN + x;
-                if (far <= 1 && far < (nearest.get(key)?.far ?? Infinity))
-                    nearest.set(key, { x, y, far, lean: [leanX, leanY] });
-            }
-    }
-    return [...nearest.values()];
-}
 
 /** These parts in pixels, in this light, in colours whose tone may be held. */
 export function pixelsOf(
@@ -82,17 +45,14 @@ export function pixelsOf(
     const [left, top] = [Math.floor(bounds[0]), Math.floor(bounds[1])];
     const [wide, high] = [Math.ceil(bounds[2]) - left, Math.ceil(bounds[3]) - top];
     // Clear all over: made so at once, as each pose asks for a new one
-    const dots: (Dot | undefined)[] = [];
+    const dots: (Dot<Tint> | undefined)[] = [];
     dots.length = wide * high;
     const put = (x: number, y: number, tint: Tint, step: Step) => {
         if (x >= 0 && y >= 0 && x < wide && y < high) dots[y * wide + x] = { tint, step };
     };
-    // A pixel of a part, its surface looking this way there, out toward the viewer where it does not lean
-    const lit = (x: number, y: number, tint: Tint, [leanX, leanY]: Place) => {
-        const { flat, calm } = paints[tint];
-        const out = Math.sqrt(Math.max(0.04, 1 - leanX ** 2 - leanY ** 2));
-        put(x - left, y - top, tint, flat ?? stepAt([leanX, leanY, out], light, calm));
-    };
+    // A pixel of a part, its surface leaning this far there
+    const lit = (x: number, y: number, tint: Tint, lean: Place) =>
+        put(x - left, y - top, tint, toneOf({ tint, lean }, paints, light));
     for (const part of parts) {
         if (part.kind === 'hull') {
             const outline = part.outline.map(small);
@@ -107,7 +67,7 @@ export function pixelsOf(
                         ]);
         } else if (part.kind === 'limb') {
             const widths = part.widths.map((width) => width / PIXEL);
-            for (const { x, y, lean } of besideLimb(part.line.map(small), widths)) lit(x, y, part.tint, lean);
+            for (const { x, y, lean } of besideLimb({ line: part.line.map(small), widths })) lit(x, y, part.tint, lean);
         } else if (part.kind === 'mark') {
             const [x, y] = small(part.at).map(Math.floor);
             const size = Math.max(1, Math.round((part.size * 1.4) / PIXEL));
@@ -130,22 +90,4 @@ export function pixelsOf(
         }
     }
     return { left, top, wide, high, dots };
-}
-
-/** A drawing's pixels as paths, one for each colour at each tone, a run of pixels at a time. */
-export function runsOf({ wide, dots }: Pixelled): { tint: Tint; step: Step; d: string }[] {
-    const paths = new Map<string, { tint: Tint; step: Step; d: string }>();
-    for (let at = 0; at < dots.length;) {
-        const dot = dots[at];
-        let end = at + 1;
-        while (end % wide && dots[end]?.tint === dot?.tint && dots[end]?.step === dot?.step) end++;
-        if (dot) {
-            const key = `${dot.tint} ${dot.step}`;
-            const path = paths.get(key) ?? { ...dot, d: '' };
-            path.d += `M${at % wide} ${Math.floor(at / wide)}h${end - at}v1h${at - end}z`;
-            paths.set(key, path);
-        }
-        at = end;
-    }
-    return [...paths.values()];
 }

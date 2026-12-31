@@ -264,6 +264,12 @@ export function slats(cuts: readonly (readonly Point[])[]): Point[][] {
         );
 }
 
+/** A stem, a leaf, an arm: a line, and half its width at each of its points. */
+export interface Limb {
+    line: readonly Place[];
+    widths: readonly number[];
+}
+
 /** A limb along a line, half as wide at each of its points as told, a ridge down its middle that comes out `rise` times
  * as far: a stretch from one point to the next is two triangles either side. */
 export function limb(line: readonly Place[], widths: readonly number[], rise = 0.9): Point[][] {

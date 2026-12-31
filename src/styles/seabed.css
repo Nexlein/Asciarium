@@ -1,8 +1,10 @@
 /* The seabed (src/tank/seabed/, docs/adr/0028-the-seabed-is-drawn-at-random.md): characters on a grid whose lines join
-   (GRID in src/tank/seabed/grid.ts), over solid sand and rock cut to their outline, and small creatures in pixel art
-   (docs/adr/0029-small-creatures-are-pixel-art.md) or in low poly (docs/adr/0076-low-poly-on-the-seabed.md). A living
-   piece takes its own hue at the fish's lightness and chroma, set on it by the code; the rest is in the theme's floor
-   colours (--sand, --rock, --ground in src/styles/tokens.css). The footer lies in the same sand, deeper. */
+   (GRID in src/tank/seabed/grid.ts), over solid sand and rock cut to their outline, or drawn: small creatures in pixel
+   art (docs/adr/0029-small-creatures-are-pixel-art.md), what grows and the rocks in pixels that take the visit's light
+   (docs/adr/0085-the-whole-seabed-in-three-styles.md), any of them in low poly
+   (docs/adr/0076-low-poly-on-the-seabed.md). A living piece takes its own hue at the fish's lightness and chroma, set
+   on it by the code; the rest is in the theme's floor colours (--sand, --rock, --ground in src/styles/tokens.css). The
+   footer lies in the same sand, deeper. */
 
 .seabed,
 .seabed-back {
@@ -256,6 +258,17 @@
     shape-rendering: crispEdges;
 }
 
+/* What takes the visit's light in pixels (src/tank/seabed/relief/): each tone its colour at night and by day, as low
+   poly's (tank/low-poly.css) */
+.relief {
+    shape-rendering: crispEdges;
+}
+
+.relief > path {
+    color: light-dark(var(--day), var(--night));
+    fill: currentColor;
+}
+
 /* A motif in a character's place: as many columns wide as the character, a row high (an em: the line is 12px), its
    drawing in the middle */
 .sb-motif {
@@ -278,7 +291,8 @@
 }
 
 /* Forced colours: the seabed takes the grey of quiet text, as the rest of the decor (tank/creatures.css), so the fish
-   stand out from it; the pixel creatures too, as silhouettes, those in low poly in shades of it */
+   stand out from it; the pixel creatures too, as silhouettes; what takes the visit's light, in pixels or in low poly,
+   in shades of it */
 @media (forced-colors: active) {
     /* With no plate of the page's ground behind each line of text, which a browser would lay over the fish that swim
        behind the floor */
@@ -295,6 +309,7 @@
         fill: GrayText;
     }
 
+    .relief > path,
     .seabed-facets > .facet,
     .anemone .facet {
         color: color-mix(in oklab, GrayText var(--text-share), Canvas);

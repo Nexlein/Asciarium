@@ -1,7 +1,7 @@
 // How much the seabed holds, per screen (docs/adr/0028-the-seabed-is-drawn-at-random.md): every count, size and chance
 // of a piece the composer draws within, in one place, so the floor can be made fuller or quieter here alone. A piece's
 // own shape, the draws that only pick a side, a shape or a look, stays with it, its ranges named at the top of its file
-// (pieces.ts, figures.ts, ground.ts, motifs.ts, twins.ts, scenes.ts, compose.ts, low-poly/:
+// (pieces.ts, figures.ts, ground.ts, motifs.ts, twins.ts, scenes.ts, compose.ts, low-poly/, relief/:
 // docs/adr/0048-the-seabed-s-budget-and-its-pieces-ranges.md). A phone's floor is narrower and lighter; what both
 // screens hold alike is written once (SAME). Pure: no page.
 import type { Range } from '../world/chance.ts';
@@ -16,12 +16,15 @@ interface Grains {
 
 export interface Budget {
     /** How many scenes (a reef, a garden, a wreck, a meadow) are drawn for the floor: one per this many columns, up to
-     * `stray` more or fewer, within the range. Those that would not fit are left out. */
+     * `stray` more or fewer, within the range, whose most is not always reached however wide the floor is. Those that
+     * would not fit are left out. */
     scenes: { count: Range; columnsEach: number; stray: number };
+    /** Anemones on the open sand past the one every floor has, per 100 columns, each where it fits. */
+    moreAnemones: Range;
     /** How far a scene may stand past each side of the floor, in columns: a phone's floor is cut at its edges. */
     overhang: number;
     /** The open sand on a reef's anemone side, in columns; its other side takes what its grass and snail need. */
-    reefMargin: number;
+    reefMargin: Range;
     /** The reef's rock, and the smaller one against it, by size (0 the smallest, 1 the largest a rock may be:
      * src/tank/seabed/pieces.ts); the grass at its foot by size, 0 to 1, as every bed of grass and sea flowers. */
     rock: Range;
@@ -39,7 +42,8 @@ export interface Budget {
     /** Small things on the open sand, per 100 columns, each where it fits: a starfish, a few sea flowers (as large as
      * `posySize`), or a shell or pebbles, each by its share of the draws (`shares`, weights that sum to 1). */
     trinkets: { per100: Range; shares: { star: number; posy: number; trinket: number }; posySize: Range };
-    /** The grains in the sand and in the footer's sediment, and how many shells lie buried in the sediment. */
+    /** The grains in the sand and in the footer's sediment, and how many shells lie buried in the sediment, per 100
+     * columns. */
     grains: { sand: Grains; sediment: Grains };
     buried: Range;
     /** How likely each extra is, from 0 to 1. */
@@ -76,7 +80,7 @@ export interface Budget {
         shell: number;
     };
     /** The most things one floor draws in pixels, in low poly or mixed, of those that may come in characters: past it,
-     * they all come in characters (docs/adr/0076-low-poly-on-the-seabed.md). */
+     * they all come in characters (docs/adr/0085-the-whole-seabed-in-three-styles.md). */
     drawn: number;
     /** Of the living things that may move (grass, kelp, anemones, worms, eyes, a clam, sea flowers, a garden's corals,
      * a hermit crab, a snail, a shrimp, a seahorse), the share that does, and how many at most. */
@@ -90,7 +94,7 @@ const SAME = {
     wormCount: [2, 4],
     meadow: { beds: [2, 3], flowers: [0, 0.8], grass: [0, 0.5] },
     grains: { sand: { from: 0.1, deeper: 0.1 }, sediment: { from: 0.08, deeper: 0.05 } },
-    buried: [2, 3]
+    buried: [1, 3]
 } as const satisfies Partial<Budget>;
 /** The garden's edges, the small things' shares and their posies' size, and the chances, alike on both screens. */
 const EDGE: Range = [0, 0.6];
@@ -100,9 +104,10 @@ const CHANCES = { farKelp: 0.4, shell: 0.4 } as const;
 export const BUDGET: Readonly<Record<Screen, Budget>> = {
     wide: {
         ...SAME,
-        scenes: { count: [2, 4], columnsEach: 65, stray: 0.7 },
+        scenes: { count: [2, 5], columnsEach: 65, stray: 1 },
+        moreAnemones: [0, 0.6],
         overhang: 0,
-        reefMargin: 6,
+        reefMargin: [5, 8],
         rock: [0.3, 0.9],
         garden: { count: [2, 3], size: [0, 1], edge: EDGE },
         kelp: { count: [1, 3], height: [7, 12] },
@@ -127,14 +132,15 @@ export const BUDGET: Readonly<Record<Screen, Budget>> = {
             shrimp: 0.7,
             urchin: 0.5
         },
-        drawn: 16,
+        drawn: 28,
         moving: { share: 0.7, most: 24 }
     },
     phone: {
         ...SAME,
-        scenes: { count: [2, 3], columnsEach: 26, stray: 0.7 },
+        scenes: { count: [2, 3], columnsEach: 26, stray: 0.5 },
+        moreAnemones: [0, 1.6],
         overhang: 8,
-        reefMargin: 4,
+        reefMargin: [4, 5],
         rock: [0, 0.5],
         garden: { count: [2, 2], size: [0, 0.4], edge: EDGE },
         kelp: { count: [1, 2], height: [6, 10] },
@@ -159,7 +165,7 @@ export const BUDGET: Readonly<Record<Screen, Budget>> = {
             shrimp: 0.5,
             urchin: 0.4
         },
-        drawn: 8,
+        drawn: 12,
         moving: { share: 0.6, most: 10 }
     }
 };

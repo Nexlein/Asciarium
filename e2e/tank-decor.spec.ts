@@ -3,6 +3,7 @@
 // hold what the code draws with, the pause stops every frame, and the words keep under the bar.
 import { en } from '../src/i18n/en.ts';
 import { OVERHANG, SURFACE } from '../src/tank/bounds.ts';
+import { DRAWN } from '../src/tank/draw/decor.ts';
 import { FONT } from '../src/tank/draw/light.ts';
 import { DRIFT, PARALLAX } from '../src/tank/draw/parallax.ts';
 import { NAME } from '../src/tank/draw/fish-sizes.ts';
@@ -59,18 +60,58 @@ test('each visit draws the stalks, the rays and the surface anew, the stalks dra
     expect(other!.facets).toBeGreaterThan(4);
 });
 
-test('the surface comes in each style, past both sides of the widest screens as it drifts', async ({ page }) => {
-    await page.setViewportSize({ width: 3840, height: 900 });
+test('the stalks come in each style, their pixels whole ones of the page, their foot in the middle of their column', async ({
+    page
+}) => {
+    // Wide, a phone has none; still, so upright, for their columns to measure as they are
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
     const styles = new Set<string>();
-    for (const seed of [1, 2, 3, 4, 5, 6, 7, 8]) {
+    for (const seed of [1, 2, 3, 4, 5, 6]) {
         await seedSequence(page, seed);
         await page.goto('/');
-        const { style, left, right, length, high } = await page.evaluate(() => {
+        const stalks = await page.evaluate(() =>
+            [...document.querySelectorAll<HTMLElement>('.kelp-far, .kelp-front')].map((stalk) => {
+                const svg = stalk.querySelector('svg');
+                if (!svg) return { style: 'ascii', scale: [1, 1], off: 0 };
+                const [, , across, down] = svg.getAttribute('viewBox')!.split(' ').map(Number);
+                const column = document.createElement('span');
+                column.textContent = 'x';
+                stalk.append(column);
+                const wide = column.getBoundingClientRect().width;
+                column.remove();
+                const [width, height] = [Number(svg.getAttribute('width')), Number(svg.getAttribute('height'))];
+                return {
+                    style: svg.matches('.relief') ? 'pixel' : 'facets',
+                    scale: [width / across!, height / down!],
+                    off: parseFloat(getComputedStyle(svg).marginLeft) + width / 2 - wide / 2
+                };
+            })
+        );
+        expect(stalks.length).toBeGreaterThan(2);
+        for (const { style, scale, off } of stalks) {
+            styles.add(style);
+            expect(scale[0]).toBeCloseTo(scale[1]!, 1);
+            if (style === 'pixel') expect(scale[0]).toBe(Math.round(scale[0]!));
+            expect(Math.abs(off)).toBeLessThan(0.2);
+        }
+    }
+    expect(styles).toEqual(new Set(['ascii', 'pixel', 'facets']));
+});
+
+test('the surface comes in each style, past both sides of the widest screens as it drifts', async ({ page }) => {
+    const WIDEST = 5120;
+    await page.setViewportSize({ width: WIDEST, height: 900 });
+    const styles = new Set<string>();
+    for (let seed = 1; styles.size < 3 && seed <= 12; seed++) {
+        await seedSequence(page, seed);
+        await page.goto('/');
+        const { style, left, right, length, high } = await page.evaluate((characters) => {
             const wave = document.querySelector('.tank-wave')!;
             const { left: from, right: to, height } = wave.getBoundingClientRect();
             const path = wave.querySelector('path')?.getAttribute('d');
             // Two of its lengths side by side, or its characters: as far as it drifts before it starts again
-            const lengths = wave.children.length || wave.textContent.length / 28;
+            const lengths = wave.children.length || wave.textContent.length / characters;
             return {
                 // Pixels are squares, their sides level; flats, slanted
                 style: path ? (path.includes('h') ? 'pixel' : 'facets') : 'ascii',
@@ -79,13 +120,13 @@ test('the surface comes in each style, past both sides of the widest screens as 
                 length: (to - from) / lengths,
                 high: height
             };
-        });
+        }, DRAWN.wave.length);
         styles.add(style);
         expect(left).toBeLessThanOrEqual(1);
-        expect(right - length).toBeGreaterThan(3840 - length);
-        expect(length).toBeCloseTo(28 * 9, 0);
+        // Drifted by a whole length, it still reaches the other side
+        expect(right - left - length).toBeGreaterThan(WIDEST);
+        expect(length).toBeCloseTo(DRAWN.wave.length * 9, 0);
         expect(high).toBeLessThan(40);
-        if (styles.size === 3) break;
     }
     expect(styles.size).toBe(3);
 });

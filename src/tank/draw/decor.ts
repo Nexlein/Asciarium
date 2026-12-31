@@ -8,13 +8,15 @@ import { endless, motionPaused, prefersReducedMotion } from '../../ui/motion.ts'
 import { OVERHANG } from '../bounds.ts';
 import { GLYPHS, glyph } from '../world/glyphs.ts';
 import * as motifs from '../pixel-art/motifs.ts';
+import { PIXEL } from '../pixel-art/rows.ts';
 import { motifArt } from '../pixel-art/svg.ts';
 import { screen } from '../screen.ts';
 import { GRID } from '../seabed/grid.ts';
-import { facetArt } from '../low-poly/svg.ts';
+import { art } from '../seabed/draw.ts';
+import { dress as dressed, sizeOf } from '../seabed/looks.ts';
 import * as landscape from '../seabed/low-poly/landscape.ts';
-import { tintsOf } from '../seabed/low-poly/tints.ts';
 import { stalk, turns } from '../seabed/pieces.ts';
+import * as pixelLandscape from '../seabed/relief/landscape.ts';
 import { between, drawCount, within } from '../world/chance.ts';
 import type { Random } from '../world/chance.ts';
 import { MOTIF_STYLES, styleOf } from '../world/mix.ts';
@@ -27,7 +29,7 @@ const SNOW = { wide: [22, 30], phone: [9, 15] } as const;
 
 /** What each visit draws the decor's looks from. Stalks: how many rows high, and where they stand: the far ones each
  * in its part of the width, in percent, the near ones each this many pixels in from its side; how many times as
- * large as the seabed's they come in low poly, as their characters do. Rays: the first `first` percent in, each next
+ * large as the seabed's they come drawn, as their characters do. Rays: the first `first` percent in, each next
  * `gap` further, as the page places them (src/styles/tank/water.css), up to `stray` percent off its place, slanted
  * and as wide as drawn; on half of the visits, all of them mirrored. The surface: one length of its wave, in
  * characters, which it drifts by (`startStill`), and how many times it comes, past the widest screen; how large they
@@ -44,7 +46,7 @@ export const DRAWN = {
     },
     front: { rows: [8, 13], inset: [8, 70], scale: 2.6 },
     ray: { first: 10, gap: 17, stray: 5, slant: [8, 20], width: [160, 260] },
-    wave: { length: 28, times: 22, size: 15, runs: 0.75, run: [1, 3], gap: [1, 2] }
+    wave: { length: 77, times: 9, size: 15, runs: 0.75, run: [1, 3], gap: [1, 2] }
 } as const;
 
 /** How the decor moves, drawn for each piece as it starts: kelp leans and rays swing either way by `swing` degrees,
@@ -55,7 +57,7 @@ export const DRAWN = {
 const MOTION = {
     kelp: { swing: [5, 10], period: [4500, 6900] },
     ray: { swing: [3, 5], dim: 0.35, bright: 0.9, period: [14_000, 24_000] },
-    surface: { period: [24_000, 36_000] },
+    surface: { period: [60_000, 105_000] },
     snow: { near: [9, 14], far: [5, 10], above: 30, below: 60, drift: [-20, 20], size: [0.75, 1.3], clear: [0.55, 1] }
 } as const;
 
@@ -96,18 +98,26 @@ export function wave(random: Random): string {
     return drawn.slice(0, length - 1) + ' ';
 }
 
-/** Draws a stalk of kelp `rows` rows high in place of the page's own, in characters or in low poly, as the visit's mix
- * has it: then `scale` times as large as one on the seabed, its foot in the middle of its characters' column. */
+/** Draws a stalk of kelp `rows` rows high in place of the page's own, in characters, in pixels or in low poly, as the
+ * visit's mix has it: drawn, `scale` times as large as one on the seabed, its pixels each a whole number of the page's,
+ * its foot in the middle of its characters' column. */
 function drawStalk(kelp: HTMLElement, random: Random, mix: Mix, rows: number, scale: number): void {
-    if (styleOf(mix, random, ['ascii', 'facets']) === 'ascii') {
+    const style = styleOf(mix, random, MOTIF_STYLES);
+    if (style === 'ascii') {
         kelp.textContent = stalk(rows, turns(random));
         return;
     }
-    const [solid] = landscape.kelp(random, rows * GRID.line, true).poses;
-    const drawn = facetArt(solid, tintsOf(random), 'seabed-facets');
-    drawn.setAttribute('width', (solid.wide * scale).toFixed(1));
-    drawn.setAttribute('height', (solid.high * scale).toFixed(1));
-    drawn.style.marginLeft = `calc((1ch - ${(solid.wide * scale).toFixed(1)}px) / 2)`;
+    const times = style === 'pixel' ? Math.round(PIXEL * scale) / PIXEL : scale;
+    const plant = (style === 'pixel' ? pixelLandscape : landscape).kelp(
+        random,
+        (rows * GRID.line * scale) / times,
+        true
+    );
+    const drawn = art(dressed(plant, random));
+    const { wide, high } = sizeOf(plant);
+    drawn.setAttribute('width', (wide * times).toFixed(1));
+    drawn.setAttribute('height', (high * times).toFixed(1));
+    drawn.style.marginLeft = `calc((1ch - ${(wide * times).toFixed(1)}px) / 2)`;
     kelp.replaceChildren(drawn);
 }
 

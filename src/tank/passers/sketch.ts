@@ -5,6 +5,7 @@ import { coloursOf, facetsOf } from '../low-poly/facets.ts';
 import type { Colours } from '../low-poly/facets.ts';
 import { visitLight } from '../low-poly/light.ts';
 import { colourIn } from '../low-poly/svg.ts';
+import { runsOf } from '../pixel-art/relief.ts';
 import { PIXEL } from '../pixel-art/rows.ts';
 import { drawUpTo, within } from '../world/chance.ts';
 import type { Random } from '../world/chance.ts';
@@ -14,7 +15,7 @@ import type { Glyph } from './characters.ts';
 import type { Paints } from './dye.ts';
 import { facesOfCreature } from './facets.ts';
 import type { Creature, Moment } from './parts.ts';
-import { pixelsOf, runsOf } from './pixels.ts';
+import { pixelsOf } from './pixels.ts';
 import { whole } from './whole.ts';
 
 const SVG = 'http://www.w3.org/2000/svg';

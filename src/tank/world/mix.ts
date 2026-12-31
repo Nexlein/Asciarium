@@ -9,18 +9,21 @@ import type { Random } from './chance.ts';
  * pixels. */
 export type Style = 'ascii' | 'pixel' | 'facets' | 'mixed';
 
-/** What a small thing comes in, wherever it is drawn: a bubble or a crumb of food in the tank, the page's arrival or a
- * fish's picture, a piece of the sky, the sea, the surface and what falls on it. */
+/** What a thing comes in when it is drawn whole in one style, wherever that is: a bubble or a crumb of food in the
+ * tank, the page's arrival or a fish's picture, a piece of the sky, the sea, the surface and what falls on it, a rock
+ * or a plant of the seabed. */
 export const MOTIF_STYLES = ['ascii', 'pixel', 'facets'] as const satisfies readonly Style[];
 export type MotifStyle = (typeof MOTIF_STYLES)[number];
+/** What a thing comes in when some of its parts may be in pixels, the others in characters. */
+export const MIXED_STYLES = [...MOTIF_STYLES, 'mixed'] as const satisfies readonly Style[];
 
 /** A visit's mix: how readily a thing comes in characters, in pixels and in facets, each beside the others; and the
  * share of things drawn mixed, from 0 to 1. */
 export type Mix = Record<Style, number>;
 
-/** What a visit draws its mix from: around even, some visits leaning one way, some another. A mixed thing draws the
- * share of its parts in pixels from `parts`. */
-const DRAWN = { lean: [0.5, 1.5], mixed: [0.1, 0.35], parts: [0.3, 1] } as const;
+/** What a visit draws its mix from: some visits about even, some leaning far one way or another. A mixed thing draws
+ * the share of its parts in pixels from `parts`. */
+const DRAWN = { lean: [0.2, 1.8], mixed: [0.1, 0.35], parts: [0.3, 1] } as const;
 
 /** Characters wherever a thing has them, and nothing mixed: for the picture of a fish's link (server/picture/draw.ts),
  * and the tests that look at them alone. */
@@ -37,18 +40,16 @@ export function mixOf(seed: number): Mix {
 }
 
 /** A thing's style, among those it may take: mixed by the mix's share of mixed things, else one of the others as
- * readily as the mix has it. A thing with no pixel twin comes mixed as another comes in pixels, its own pixel side. Two
- * draws whatever the styles, so a list of things draws the same way whichever styles each may take. */
+ * readily as the mix has it. Two draws whatever the styles, so a list of things draws the same way whichever styles
+ * each may take. */
 export function styleOf<S extends Style>(mix: Mix, random: Random, styles: readonly S[]): S {
     const isMixed = random() < mix.mixed;
     const mixed = styles.find((style) => style === 'mixed');
-    const hasPixels = styles.some((style) => style === 'pixel');
-    const weights: Mix = { ...mix, mixed: hasPixels ? 0 : mix.pixel };
     const { style } = drawWeighted(
         random,
-        styles.map((each) => ({ style: each, weight: weights[each] }))
+        styles.map((each) => ({ style: each, weight: each === 'mixed' ? 0 : mix[each] }))
     );
-    return mixed && hasPixels && isMixed ? mixed : style;
+    return mixed && isMixed ? mixed : style;
 }
 
 /** A floor's styles: each thing's drawn with `random`, in characters, if it has any, once `most` of those that do came

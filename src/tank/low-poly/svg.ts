@@ -1,8 +1,11 @@
-// A low poly thing in the page (docs/adr/0075-low-poly.md): an SVG, a path per tone, its colour in each theme for the
-// styles to take one (.facet in src/styles/tank/low-poly.css); or a motif, in the colour around it. Built through the
-// DOM (docs/architecture.md#rules).
+// What takes the visit's light, in the page: a low poly thing (docs/adr/0075-low-poly.md), an SVG, a path per tone,
+// its colour in each theme for the styles to take one (.facet in src/styles/tank/low-poly.css); a drawing in lit
+// pixels, the same (docs/adr/0085-the-whole-seabed-in-three-styles.md, .relief in src/styles/seabed.css); or a motif,
+// in the colour around it. Built through the DOM (docs/architecture.md#rules).
+import { lit, runsOf } from '../pixel-art/relief.ts';
+import type { Relief } from '../pixel-art/relief.ts';
 import { drawing } from '../pixel-art/svg.ts';
-import { facetsOf, layersOf } from './facets.ts';
+import { coloursOf, facetsOf, layersOf } from './facets.ts';
 import type { Colours } from './facets.ts';
 import { visitLight } from './light.ts';
 import type { Light } from './light.ts';
@@ -30,6 +33,18 @@ export function facetArt<Colour extends string>(
         path.classList.toggle('bone-jaw', facet.jaw);
         colourIn(path.style, facet);
     });
+}
+
+/** This drawing in pixels in the visit's light, as an SVG, its pixels square and kept sharp. */
+export function reliefArt<Colour extends string>(
+    relief: Relief<Colour>,
+    paints: Readonly<Record<Colour, Paint>>
+): SVGSVGElement {
+    const light = visitLight();
+    const shapes = runsOf(lit(relief, paints, light));
+    return drawing({ ...relief, shapes }, 'relief', ({ style }, { tint, step }) =>
+        colourIn(style, coloursOf(paints[tint], light.warm, step))
+    );
 }
 
 /** The tones of a motif, darkest first, whatever the colour around it: how much of it each keeps, in percent, and what

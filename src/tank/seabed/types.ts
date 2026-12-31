@@ -2,7 +2,7 @@
 // and moves it (draw.ts, life.ts): types only, so none of them imports another for its types. Pure: no page.
 import type { CellMotif, Sprite } from './grid.ts';
 import type { AnemoneShape } from './pieces.ts';
-import type { Look, Painted } from './looks.ts';
+import type { Look, Painted, Shaded } from './looks.ts';
 import type { AnemoneDrawing } from './twins.ts';
 
 /** Something alive: where it stands (its foot, in columns and rows from the grid's foot), whether it moves, and its
@@ -14,8 +14,8 @@ export interface Living {
     tempo: number;
 }
 
-/** A creature drawn in pixels or in low poly (looks.ts): where it stands and how it moves, as any living thing, and how
- * this floor draws it. */
+/** A creature or a plant drawn in pixels or in low poly (looks.ts): where it stands and how it moves, as any living
+ * thing, and how this floor draws it. */
 export interface Creature extends Living {
     look: Look;
 }
@@ -41,9 +41,9 @@ export interface Seabed {
     /** Where each scene stands. */
     scenes: { col: number; width: number }[];
     /** Each rock's foot and height at each of its columns: the solid mass under its characters, or, `cut`, the whole of
-     * it in low poly, its colours with it. */
-    rocks: { col: number; row: number; profile: number[]; cut?: Painted }[];
-    /** Kelp, some of it further back and darker: how high in rows and the characters it winds with, or in low poly. */
+     * it in pixels or in low poly, its colours with it. */
+    rocks: { col: number; row: number; profile: number[]; cut?: Shaded | Painted }[];
+    /** Kelp, some of it further back and darker: how high in rows and the characters it winds with, or drawn. */
     kelp: ((Living & { height: number; far: boolean; turns: string }) | Creature)[];
     /** Anemones, each in its hues and shape, drawn in one of its styles. */
     anemones: (Living & { hue: number; tip: number; shape: AnemoneShape; drawing: AnemoneDrawing })[];
@@ -58,15 +58,15 @@ export interface Seabed {
     eyes: (Living & { open: string; shut: string; motifs?: PosedMotif })[];
     snails: Creature[];
     hermits: Creature[];
-    /** A garden's corals, whose hues drift: in characters, sponge tubes in pixels, or any in low poly. */
+    /** A garden's corals, whose hues drift: in characters, or drawn. */
     corals: ((Living & { sprite: Sprite }) | Creature)[];
-    /** Sea flowers, open and shut: in characters, or in low poly. */
+    /** Sea flowers, open and shut: in characters, or drawn. */
     blooms: ((Living & { open: Sprite; shut: Sprite }) | Creature)[];
     seahorses: Creature[];
     /** Treasure chests, which open now and then. */
     chests: Creature[];
     /** A crab that crosses the floor now and then, from one side or the other, stopping on the way. */
     crab?: { tempo: number; leftward: boolean; look: Look };
-    /** The sand the footer lies in: grains, and a shell or two buried in it. */
+    /** The sand the footer lies in: grains, and shells buried in it. */
     sediment: Sprite;
 }

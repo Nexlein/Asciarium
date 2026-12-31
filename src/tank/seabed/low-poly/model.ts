@@ -3,9 +3,9 @@
 // unit is a CSS pixel. Pure: no page.
 import { glint } from '../../low-poly/motifs.ts';
 import { above, cap, facesOf, limb, moved, quad, ring } from '../../low-poly/solids.ts';
-import type { Face, Place, Point, Ring, Solid } from '../../low-poly/solids.ts';
+import type { Face, Limb, Place, Point, Ring, Solid } from '../../low-poly/solids.ts';
 import type { Random } from '../../world/chance.ts';
-import type { Tint } from './tints.ts';
+import type { Tint } from '../tints.ts';
 
 export type Faces = Face<Tint>[];
 
@@ -61,6 +61,13 @@ export function framed(
     const [first, ...others] = poses;
     return { poses: [solid(first), ...others.map(solid)], facing, sinks: sinks * high };
 }
+
+/** Limbs in this colour. */
+export const limbsOf = (tint: Tint, limbs: readonly Limb[]): Faces =>
+    facesOf(
+        tint,
+        limbs.flatMap(({ line, widths }) => limb(line, widths))
+    );
 
 /** These faces, drawn up from 0, 0, in a box whose foot has it in its middle, what the page turns or leans them
  * round; what would hang under it cut flat there. */

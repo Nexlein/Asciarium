@@ -4,18 +4,15 @@
 // (src/tank/seabed/pieces.ts). Pure: no page.
 import { facesOf, limb, mesh, near, roundAt, upFrom } from '../../low-poly/solids.ts';
 import type { Place, Point, Solid } from '../../low-poly/solids.ts';
-import { drawCount, drawNear, drawOne, within } from '../../world/chance.ts';
-import type { Random, Range } from '../../world/chance.ts';
+import { drawCount, within } from '../../world/chance.ts';
+import type { Random } from '../../world/chance.ts';
 import { GRID } from '../grid.ts';
-import { anglesOf, scaled } from '../pieces.ts';
+import { anglesOf, bySize } from '../pieces.ts';
 import type { AnemoneShape } from '../pieces.ts';
-import { column, FLAT, framed, rooted, stone } from './model.ts';
+import * as plants from '../plants.ts';
+import { column, FLAT, framed, limbsOf, rooted, stone } from './model.ts';
 import type { Faces, Model } from './model.ts';
-import type { Tint } from './tints.ts';
-
-/** A number near what a range gives a thing of this size: up to `STRAY` of it off. */
-const bySize = (random: Random, range: Range, size: number) => scaled(range, size) * within(random, STRAY);
-const STRAY = [0.88, 1.12] as const;
+import type { Tint } from '../tints.ts';
 
 /** A knob at a tip: a stone cut in five. */
 const knob = (random: Random, middle: Place, across: number): Faces =>
@@ -63,79 +60,29 @@ export function starfish(random: Random): Model {
     return framed([facesOf('body', arms)], 'front');
 }
 
-/** A coral that branches: how long its trunk is, by size, how thick, how far it leans, in radians; how much shorter and
- * thinner each branch is than the one it leaves; how far two part, in radians; how often three leave one; how many
- * times it forks, and the size past which it does once more; its knobs. */
-const CORAL = {
-    trunk: [13, 24],
-    thick: [2.6, 3.4],
-    lean: [-0.1, 0.1],
-    shorter: [0.66, 0.84],
-    thinner: 0.72,
-    part: [0.32, 0.66],
-    three: 0.2,
-    forks: 2,
-    branchy: 0.55,
-    knob: 2.2
-} as const;
-
 /** A coral that branches, a knob at each tip. */
 export function coral(random: Random, size: number): Model {
-    const tips: Place[] = [];
-    const branches: Point[][] = [];
-    const grow = (from: Place, angle: number, long: number, wide: number, forks: number): void => {
-        const to = upFrom(from, angle, long);
-        // What it bears first, so it lies over their feet
-        const ways = forks === 0 ? [] : random() < CORAL.three ? [-1, 0, 1] : [-1, 1];
-        for (const way of ways)
-            grow(
-                to,
-                angle * 0.7 + way * within(random, CORAL.part),
-                long * within(random, CORAL.shorter),
-                wide * CORAL.thinner,
-                forks - 1
-            );
-        branches.push(...limb([from, to], [wide, wide * 0.8]));
-        if (forks === 0) tips.push(to);
-    };
-    grow(
-        [0, 0],
-        within(random, CORAL.lean),
-        bySize(random, CORAL.trunk, size),
-        within(random, CORAL.thick),
-        CORAL.forks + (size > CORAL.branchy ? 1 : 0)
-    );
-    return framed([[...facesOf('body', branches), ...tips.flatMap((tip) => knob(random, tip, CORAL.knob))]], 'front');
+    const { limbs, tips, knob: across } = plants.coral(random, size);
+    return framed([[...limbsOf('body', limbs), ...tips.flatMap((tip) => knob(random, tip, across))]], 'front');
 }
 
-/** A sea fan: how far it reaches, by size; how far it opens either side, in radians; its ribs; how uneven its edge is;
- * its foot; how far it leans, in radians. */
-const FAN = {
-    reach: [30, 52],
-    spread: [0.6, 1],
-    ribs: [4, 8],
-    uneven: [0.72, 1],
-    foot: 9,
-    lean: [-0.2, 0.2]
-} as const;
+/** A sea fan: its ribs; how uneven its edge is. */
+const FAN = { ribs: [4, 8], uneven: [0.72, 1] } as const;
 
 /** A sea fan on its foot, folded along each rib. */
 export function seaFan(random: Random, size: number): Model {
-    const [reach, spread, ribs] = [
-        bySize(random, FAN.reach, size),
-        within(random, FAN.spread),
-        drawCount(random, FAN.ribs)
-    ];
-    const root: Point = [0, -FAN.foot, 0];
+    const { reach, spread, lean, foot } = plants.seaFan(random, size);
+    const ribs = drawCount(random, FAN.ribs);
+    const root: Point = [0, -foot.high, 0];
     const edge = Array.from({ length: ribs + 1 }, (_, at): Point => {
         const angle = spread * ((2 * at) / ribs - 1);
-        return [Math.sin(angle) * reach, -FAN.foot - Math.cos(angle) * reach * within(random, FAN.uneven), 0];
+        return [Math.sin(angle) * reach, -foot.high - Math.cos(angle) * reach * within(random, FAN.uneven), 0];
     });
     const folds = edge.slice(1).flatMap((to, at): Point[][] => {
         const from = edge[at]!;
         const ridge: Point = [
             ((from[0] + to[0]) / 2) * 1.02,
-            -FAN.foot + ((from[1] + to[1]) / 2 + FAN.foot) * 1.02,
+            -foot.high + ((from[1] + to[1]) / 2 + foot.high) * 1.02,
             reach * 0.09
         ];
         return [
@@ -143,14 +90,14 @@ export function seaFan(random: Random, size: number): Model {
             [root, ridge, to]
         ];
     });
-    const foot = limb(
+    const stalk = limb(
         [
             [0, 0],
-            [0, -FAN.foot - 2]
+            [0, -foot.high - 2]
         ],
-        [2, 1.6]
+        [foot.half, foot.half * 0.8]
     );
-    return framed([facesOf('body', [...foot, ...folds])], 'front', { lean: within(random, FAN.lean) });
+    return framed([facesOf('body', [...stalk, ...folds])], 'front', { lean });
 }
 
 /** Sponge tubes: how many; how wide each is, and how high, by size, and how much of that a short one has; how far it
@@ -203,53 +150,18 @@ export function tubes(random: Random, size: number): Model {
     return framed([drawn], 'front');
 }
 
-/** Sea flowers: how many more than one, by size; how high the tallest is, by size, and how much of that a short one
- * has; how far each leans and how far apart they stand; how far its petals reach, how many, how full, the share of
- * their reach they are widest at; its bud, half as wide and as high as this; how often it has a leaf. */
-const FLOWERS = {
-    more: { least: [0, 1], most: [1, 3] },
-    high: [24, 40],
-    short: [0.6, 1],
-    lean: [-4, 4],
-    apart: [11, 15],
+/** A sea flower's petals: how far they reach, how many, how full, the share of their reach they are widest at; its bud,
+ * half as wide and as high as this. */
+const FLOWER = {
     petals: { reach: [5.4, 7.2], count: [5, 7], full: [0.6, 0.82] },
-    bud: { half: [2.2, 2.9], high: [6.5, 8.5], stray: 0.3 },
-    leaf: 0.7
+    bud: { half: [2.2, 2.9], high: [6.5, 8.5], stray: 0.3 }
 } as const;
-
-/** What a flower's petals come in: the bed's own colour, or one beside it. */
-const PETALS = ['body', 'petal'] as const;
 
 /** Sea flowers side by side, open, then shut: the same stems, their petals folded in a bud. */
 export function seaFlowers(random: Random, size: number): Model {
-    const tallest = bySize(random, FLOWERS.high, size);
-    let x = 0;
-    const { least, most } = FLOWERS.more;
-    const count = 1 + drawNear(random, [scaled(least, size), scaled(most, size)]);
-    const grown = Array.from({ length: count }, () => {
-        const high = tallest * within(random, FLOWERS.short);
-        const lean = within(random, FLOWERS.lean);
-        const [foot, middle, head] = [
-            [x, 0],
-            [x + lean * 0.3, -high * 0.5],
-            [x + lean, -high]
-        ] as const;
-        x += within(random, FLOWERS.apart);
-        const side = drawOne(random, [-1, 1] as const);
-        const leafAt = (across: number, up: number, out: number): Point => [
-            middle[0] + side * across,
-            middle[1] + 2 - up,
-            out
-        ];
-        const leaf =
-            random() < FLOWERS.leaf
-                ? [
-                      [leafAt(0, 0, 0), leafAt(6.4, 5, 0), leafAt(2.4, 4.8, 1)],
-                      [leafAt(0, 0, 0), leafAt(6.4, 5, 0), leafAt(4.2, 1.2, 1.2)]
-                  ]
-                : [];
-        const stem = facesOf<Tint>('leaf', [...limb([foot, middle, head], [1, 0.9, 0.7]), ...leaf]);
-        const tint = drawOne(random, PETALS);
+    const grown = plants.seaFlowers(random, size).map(({ stem: line, tint, leaf }) => {
+        const [, middle, head] = line;
+        const stem = facesOf<Tint>('leaf', [...limb(line, [1, 0.9, 0.7]), ...(leaf ? leafOn(middle, leaf) : [])]);
         return { stem, open: petals(random, head, tint), shut: bud(random, head, tint) };
     });
     return framed(
@@ -258,13 +170,22 @@ export function seaFlowers(random: Random, size: number): Model {
     );
 }
 
+/** A leaf from a little under this place on a stem to so far across and down from there, folded along its middle. */
+function leafOn([x, y]: Place, [across, down]: Place): Point[][] {
+    const at = (share: number, low: number, out: number): Point => [x + across * share, y + 2 + down * low, out];
+    return [
+        [at(0, 0, 0), at(1, 1, 0), at(0.38, 0.96, 1)],
+        [at(0, 0, 0), at(1, 1, 0), at(0.66, 0.24, 1.2)]
+    ];
+}
+
 /** An open flower, its petals in this tint, folded along their middles, round a cut heart. */
 function petals(random: Random, head: Place, tint: Tint): Faces {
-    const reach = within(random, FLOWERS.petals.reach);
+    const reach = within(random, FLOWER.petals.reach);
     const open = rays(random, head, {
-        count: drawCount(random, FLOWERS.petals.count),
+        count: drawCount(random, FLOWER.petals.count),
         reach: () => reach,
-        side: { round: 0.46, far: reach * within(random, FLOWERS.petals.full) },
+        side: { round: 0.46, far: reach * within(random, FLOWER.petals.full) },
         out: 2.8
     });
     return [...facesOf(tint, open), ...knob(random, head, 2)];
@@ -272,7 +193,7 @@ function petals(random: Random, head: Place, tint: Tint): Faces {
 
 /** The same flower shut: a bud on its stem, its tip showing. */
 function bud(random: Random, [x, y]: Place, tint: Tint): Faces {
-    const [half, high] = [within(random, FLOWERS.bud.half), within(random, FLOWERS.bud.high)];
+    const [half, high] = [within(random, FLOWER.bud.half), within(random, FLOWER.bud.high)];
     const outline: Point[] = [
         [x, y + 1.4, 0],
         [x - half, y - high * 0.35, 0],
@@ -282,7 +203,7 @@ function bud(random: Random, [x, y]: Place, tint: Tint): Faces {
     ];
     return [
         ...knob(random, [x, y - high * 0.9], 1.5),
-        ...facesOf(tint, mesh(outline, [near(random, [x, y - high * 0.4, 2.4], FLOWERS.bud.stray)]))
+        ...facesOf(tint, mesh(outline, [near(random, [x, y - high * 0.4, 2.4], FLOWER.bud.stray)]))
     ];
 }
 

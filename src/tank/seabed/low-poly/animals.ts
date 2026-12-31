@@ -7,7 +7,7 @@ import { drawCount, drawOne, drawWeighted, within } from '../../world/chance.ts'
 import type { Random } from '../../world/chance.ts';
 import { eye, framed, stone, strip } from './model.ts';
 import type { Faces, Model } from './model.ts';
-import type { Tint } from './tints.ts';
+import type { Tint } from '../tints.ts';
 import { coil, spire } from './shells.ts';
 
 /** Left and right. */
