@@ -240,16 +240,17 @@
 }
 
 /* Brackets round each link, as the tank's buttons: seen, not read out where content takes an alt text (Firefox 128,
-   Safari 17.4); a browser without keeps the plain one before it, and reads them out */
+   Safari 17.4); a browser without keeps the plain one before it, and reads them out. Each keeps to its word when a
+   line breaks */
 .foot a::before {
-    content: '[ ';
-    content: '[ ' / '';
+    content: '[\a0';
+    content: '[\a0' / '';
     opacity: 0.55;
 }
 
 .foot a::after {
-    content: ' ]';
-    content: ' ]' / '';
+    content: '\a0]';
+    content: '\a0]' / '';
     opacity: 0.55;
 }
 
