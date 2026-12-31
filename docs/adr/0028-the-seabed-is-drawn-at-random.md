@@ -1,6 +1,6 @@
 # ADR 0028: The seabed is drawn at random
 
-- Status: Superseded by [ADR 0048](0048-the-seabed-s-budget-and-its-pieces-ranges.md), partly: where a piece's shape ranges live; and by [ADR 0049](0049-a-cuter-shrimp-that-walks-on-its-legs.md), partly: a curled shrimp rests; by [ADR 0072](0072-the-page-waits-for-nothing-for-ever.md), partly: how long the font is waited for
+- Status: Superseded by [ADR 0048](0048-the-seabed-s-budget-and-its-pieces-ranges.md), partly: where a piece's shape ranges live; and by [ADR 0049](0049-a-cuter-shrimp-that-walks-on-its-legs.md), partly: a curled shrimp rests; by [ADR 0072](0072-the-page-waits-for-nothing-for-ever.md), partly: how long the font is waited for; and by [ADR 0086](0086-the-water-is-alive.md), partly: when the crab comes, what a snail or a shrimp does, and that each floor has one or the other
 - Date: 2026-12-10
 - Links: [ADR 0018](0018-tank-engine.md), [ADR 0027](0027-a-fish-turns-round-in-its-own-way.md), [ADR 0010](0010-accessibility-and-motion.md), [ADR 0005](0005-strict-csp-no-third-party.md), [ADR 0029](0029-small-creatures-are-pixel-art.md)
 

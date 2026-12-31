@@ -57,12 +57,12 @@ describe('a crumb', () => {
 
     it('waits its turn, then sinks, swaying about its line, slowly at first', () => {
         const crumb = { ...crumbAt(500, 30), wait: 0.2, drift: 0 };
-        moveCrumb(crumb, 0.1, walls, () => 600);
+        moveCrumb(crumb, 0.1, walls, () => 600, 0);
         expect(crumb.y).toBe(30);
         let last = crumb.y;
         const falls: number[] = [];
         for (let t = 0; t < 3; t += STEP) {
-            moveCrumb(crumb, STEP, walls, () => 600);
+            moveCrumb(crumb, STEP, walls, () => 600, 0);
             expect(Math.abs(crumb.x - 500)).toBeLessThanOrEqual(crumb.sway + 1e-9);
             falls.push(crumb.y - last);
             last = crumb.y;
@@ -85,17 +85,17 @@ describe('a crumb', () => {
         // On the sand, it shows whole for its rest, half way through its fade half, then goes
         const crumb = { ...crumbAt(500, 580), rest: 7, fade: 2 };
         crumb.rested = 0;
-        moveCrumb(crumb, 6.9, walls, sand);
+        moveCrumb(crumb, 6.9, walls, sand, 0);
         expect(crumb.opacity).toBe(1);
-        moveCrumb(crumb, 1.1, walls, sand);
+        moveCrumb(crumb, 1.1, walls, sand, 0);
         expect(crumb.opacity).toBeCloseTo(0.5);
-        expect(moveCrumb(crumb, 1, walls, sand)).toBe(false);
+        expect(moveCrumb(crumb, 1, walls, sand, 0)).toBe(false);
     });
 
     it('rests on the sand where it lands, fades there, and goes', () => {
         const crumb = crumbAt(500, 580);
         let left = true;
-        for (let t = 0; t < 30 && left; t += STEP) left = moveCrumb(crumb, STEP, walls, sand);
+        for (let t = 0; t < 30 && left; t += STEP) left = moveCrumb(crumb, STEP, walls, sand, 0);
         expect(left).toBe(false);
         expect(crumb.y).toBe(sand(crumb.x));
         expect(crumb.opacity).toBe(0);
@@ -103,7 +103,7 @@ describe('a crumb', () => {
 
     it('keeps inside the walls, however it drifts', () => {
         const crumb = { ...crumbAt(45, 30), drift: -6, sway: 16 };
-        for (let t = 0; t < 10; t += STEP) moveCrumb(crumb, STEP, walls, () => 2000);
+        for (let t = 0; t < 10; t += STEP) moveCrumb(crumb, STEP, walls, () => 2000, 0);
         expect(crumb.x).toBeGreaterThanOrEqual(walls.left);
     });
 });

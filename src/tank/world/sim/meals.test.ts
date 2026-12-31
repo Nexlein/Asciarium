@@ -2,13 +2,22 @@ import { describe, expect, it } from 'vitest';
 import { bubbleMouth } from './bubbles.ts';
 import { GULP_TIME, MAX_CRUMBS, PINCH, mouthOpen } from './crumbs.ts';
 import { TANK, fishIn, runUntil, strokes } from './fixture.ts';
-import { full, pinchNews, scatter } from './meals.ts';
+import { clearSand, full, leftovers, pinchNews, scatter } from './meals.ts';
 import { STEP } from './place.ts';
 import { hold } from './swim.ts';
 import { advance, createWorld, resize } from './world.ts';
 
 /** A flat sand line `top` pixels down, the tank's width. */
 const sandAt = (top: number) => ({ left: 0, step: 10, tops: Array.from({ length: 150 }, () => top) });
+
+/** A world with a pinch of crumbs, all on the sand, none faded yet. */
+const crumbsOnSand = (seed: number) => {
+    const world = createWorld(seed, { ...TANK, sand: sandAt(TANK.surface + 40) });
+    scatter(world, 700);
+    for (const crumb of world.crumbs) crumb.rest = 30;
+    runUntil(world, 10, () => world.crumbs.every(({ rested }) => rested !== undefined));
+    return world;
+};
 
 describe('feeding the fish', () => {
     it('drops a pinch at the surface where asked, a ring on the water there, in the tank', () => {
@@ -62,7 +71,7 @@ describe('feeding the fish', () => {
         ['right', 760],
         ['left', 420]
     ] as const)("lets a bubble out of the fish's mouth as it takes a crumb, facing %s", (facing, crumbs) => {
-        const world = createWorld(2, TANK);
+        const world = createWorld(4, TANK);
         const fish = fishIn(world, { facing });
         scatter(world, crumbs);
         expect(runUntil(world, 40, () => fish.eating.gulp > 0)).toBe(true);
@@ -200,11 +209,56 @@ describe('feeding the fish', () => {
         );
     });
 
+    it('leaves those on the sand to what lives there: not those in the water, nor those that fade', () => {
+        const world = crumbsOnSand(11);
+        const all = world.crumbs.length;
+        expect(leftovers(world)).toHaveLength(all);
+        const [first] = world.crumbs;
+        first!.rest = 0;
+        expect(leftovers(world)).toHaveLength(all - 1);
+        scatter(world, 200);
+        expect(world.crumbs.length).toBeGreaterThan(all);
+        expect(leftovers(world)).toHaveLength(all - 1);
+    });
+
+    it('lets one eaten there go in a few bites, a time of its own each', () => {
+        const took = new Set<string>();
+        for (let seed = 1; seed < 20; seed++) {
+            const world = crumbsOnSand(seed);
+            const [first, ...others] = world.crumbs;
+            clearSand(world, [first!.id], []);
+            expect(leftovers(world)).toEqual(others);
+            const from = world.t;
+            runUntil(world, 3, () => !world.crumbs.includes(first!));
+            expect(world.t - from).toBeGreaterThan(0.25);
+            expect(world.t - from).toBeLessThan(1);
+            expect(world.crumbs).toEqual(others);
+            took.add((world.t - from).toFixed(2));
+        }
+        expect(took.size).toBeGreaterThan(8);
+    });
+
+    it('keeps one that something is on its way to till it can be there, not for ever', () => {
+        const world = crumbsOnSand(12);
+        const [first, second] = world.crumbs;
+        for (const crumb of [first!, second!]) Object.assign(crumb, { rest: crumb.rested! + 2, fade: 1 });
+        clearSand(world, [], [{ id: first!.id, seconds: 8 }]);
+        // A little longer than asked: what comes may be a frame or two late
+        runUntil(world, 8.5, () => false);
+        expect(leftovers(world)).toContain(first);
+        expect(world.crumbs).not.toContain(second);
+        runUntil(world, 2.4, () => false);
+        expect(world.crumbs).not.toContain(first);
+    });
+
     it('keeps crumbs on the sand as it is drawn again', () => {
         const world = createWorld(10, { ...TANK, sand: sandAt(760) });
         scatter(world, 700);
         runUntil(world, 60, () => world.crumbs.every(({ rested }) => rested !== undefined));
         resize(world, { ...TANK, sand: sandAt(640) });
         for (const crumb of world.crumbs) expect(crumb.y).toBe(640);
+        // In the tank too, narrower now: what eats there goes no further
+        resize(world, { ...TANK, right: 500, sand: sandAt(640) });
+        for (const crumb of world.crumbs) expect(crumb.x).toBeLessThanOrEqual(500);
     });
 });

@@ -11,8 +11,11 @@ import { MOTIF_STYLES, mixOf } from '../world/mix.ts';
 import { HANDHELD } from '../world/screen-kind.ts';
 import { blow, createWorld } from '../world/sim.ts';
 import type { Box } from '../world/sim.ts';
+import type { Current } from '../world/sim/types.ts';
 import { TONES } from './characters.ts';
+import { createClouds } from './clouds.ts';
 import { HABITS } from './habits.ts';
+import { INK, MURK } from './ink.ts';
 import { MIDWAY } from './parts.ts';
 import type { Part } from './parts.ts';
 import { startPassers } from './passers.ts';
@@ -41,7 +44,10 @@ class FakeElement {
         this.children.push(...added);
     }
     before(added: FakeElement) {
-        this.parentElement!.append(added);
+        const parent = this.parentElement!;
+        added.remove();
+        added.parentElement = parent;
+        parent.children.splice(parent.children.indexOf(this), 0, added);
     }
     remove() {
         if (this.parentElement) this.parentElement.children = this.parentElement.children.filter((one) => one !== this);
@@ -131,6 +137,12 @@ function inked() {
     expect(met.ink()).not.toHaveLength(0);
     return met;
 }
+
+/** A current that blows its hardest to the right, all over the tank at `t`. */
+const steady = (t: number): Current => {
+    const took = 100;
+    return { way: 1, from: 0, t0: t - took / 2, force: 1, speed: 1e6, took, peak: 0.5, gusts: { count: 1, drop: 0 } };
+};
 
 /** The shapes a creature is drawn with, in its SVG's group. */
 const shapesOf = (creature: FakeElement) => creature.children[0]!.children[1]!.children;
@@ -303,6 +315,29 @@ describe('the creatures that pass by', { timeout: 15_000 }, () => {
         expect(cleared.ink()).toEqual([]);
     });
 
+    it('are carried along by a current, and their ink with them', () => {
+        const pushed = SEEDS.flatMap((seed) => {
+            const [calm, swept] = [meet(seed), meet(seed)];
+            swept.world.currents.now = steady(swept.world.t);
+            const places = [calm, swept].map(({ passers, creatures }) => {
+                passers.frame(FRAME);
+                return placeOf(creatures()[0]);
+            });
+            // Not one that waits its turn to come in, nowhere yet
+            return places[0] ? [places[1]!.x - places[0].x] : [];
+        });
+        expect(pushed.length).toBeGreaterThan(SEEDS.length / 2);
+        expect(Math.min(...pushed)).toBeGreaterThan(0);
+        const { world, passers, ink } = inked();
+        expect(ink()[0]!.parentElement!.children.at(-1)!.className).toBe('passer');
+        const before = placeOf(ink()[0])!.x;
+        passers.frame(FRAME);
+        expect(placeOf(ink()[0])!.x).toBeCloseTo(before);
+        world.currents.now = steady(world.t);
+        passers.frame(FRAME);
+        expect(placeOf(ink()[0])!.x).toBeGreaterThan(before);
+    });
+
     it('all go at once for a visitor who asks for less motion', () => {
         const { tank, world, passers, creatures, ink } = meet(3);
         for (let time = 0; time < 20; time += FRAME) passers.frame(FRAME);
@@ -347,6 +382,25 @@ describe('the creatures that pass by', { timeout: 15_000 }, () => {
     });
 });
 
+describe('the clouds in the water', () => {
+    it.each([
+        { name: 'ink', stuff: INK },
+        { name: 'murk', stuff: MURK }
+    ])('hide more or less of it, each its own, in $name', ({ name, stuff }) => {
+        const plane = new FakeElement();
+        const clouds = createClouds(name, stuff, () => 1);
+        const random = seeded(1);
+        const look = { style: 'ascii', size: 1, plane: real(plane), paints: tintsOf(random), random } as const;
+        for (let i = 0; i < 40; i++) clouds.leave(look, 0, 0);
+        clouds.frame(FRAME, visit(1).world);
+        const hidden = plane.children.map(({ style }) => Number(style['opacity']));
+        const [from, to] = stuff.hides;
+        expect(new Set(hidden).size).toBeGreaterThan(10);
+        expect(Math.min(...hidden)).toBeGreaterThanOrEqual(from);
+        expect(Math.max(...hidden)).toBeLessThanOrEqual(to);
+    });
+});
+
 describe('a drawing on the page', () => {
     const paints = tintsOf(seeded(1));
     const parts: readonly Part[] = [
@@ -386,6 +440,16 @@ describe('a drawing on the page', () => {
         const own = { '-': at('body', night, day), o: at('tip', night, day), '°': undefined };
         expect(new Set(drawn.map(({ text }) => text))).toEqual(new Set(Object.keys(own)));
         for (const { text, colour } of drawn) expect(colour).toBe(own[text as keyof typeof own]);
+    });
+
+    it('is drawn anew less often at a slower pace', () => {
+        const drawings = [1, 0.25].map((pace) => {
+            const look = { style: 'ascii', creature: () => parts, size: 1, pace } as const;
+            const drawing = drawIn(real(new FakeElement()), 'murk', look, seeded(1));
+            return Array.from({ length: 200 }, () => drawing.pose(0.05, () => MIDWAY, paints)).filter(Boolean).length;
+        });
+        expect(drawings[1]).toBeGreaterThan(1);
+        expect(drawings[1]! / drawings[0]!).toBeCloseTo(0.25, 1);
     });
 
     it.each(['facets', 'pixel'] as const)('has each of its shapes in a tone of a part of it, in %s', (style) => {

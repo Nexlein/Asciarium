@@ -8,12 +8,12 @@ import type { Phrase } from '../src/i18n/phrases.ts';
 import { ordinary } from '../tests/fixtures.ts';
 import { answer } from './answers.ts';
 import { expect, test } from './fixtures.ts';
-import { PASSERS, bootPaused, playUntil, transform } from './tank.ts';
+import { KEPT_OUT, LATER, bootPaused, playUntil, transform, swimsWithout } from './tank.ts';
 
 /** Visits (bootPaused) on which one comes some fifteen seconds after the page has arrived (WAITS, visits.ts), alone and
  * not on the far plane: an octopus that leaves its ink at one of the first presses and is soon gone, on a wide screen
  * and a phone, or a turtle that soon speaks. */
-const VISIT = { octopus: 793, turtle: 6913 } as const;
+const VISIT = { octopus: 14305, turtle: 6913 } as const;
 
 /** Opens the tank on this visit and plays it until the creature is there. */
 async function meet(page: Page, seed: number, path = '/') {
@@ -60,9 +60,11 @@ test.describe('a creature that passes by', () => {
         await playUntil(page, touch, 1, 60, 4);
         // It took the press: no ring on the water, no fish held
         await expect(page.locator('.card')).toBeHidden();
+        // It swims on, and may be gone before its ink
         const from = await transform(passer);
-        await playUntil(page, () => ink.count(), 0, 8);
+        await page.clock.runFor(1000);
         expect(await transform(passer)).not.toBe(from);
+        await playUntil(page, () => ink.count(), 0, 8);
         await playUntil(page, () => passer.count(), 0, 200, 5);
     });
 
@@ -120,20 +122,10 @@ test.describe('a creature that passes by', () => {
     });
 
     test.describe('whose script cannot be had', () => {
-        test.use({ allowedErrors: [PASSERS.kept] });
+        test.use({ allowedErrors: [KEPT_OUT] });
         test('stays away, and the fish swim on', async ({ page }) => {
-            let asked = 0;
-            await page.route(PASSERS.script, (route) => (asked++, route.abort()));
             await answer(page, { fish: ordinary(3) });
-            await bootPaused(page, VISIT.octopus);
-            await page.goto('/');
-            const fish = page.locator('.tank .fish');
-            await expect(fish).toHaveCount(3);
-            await page.clock.runFor(5000);
-            await expect.poll(() => asked).toBeGreaterThan(0);
-            const from = await transform(fish.first());
-            await page.clock.runFor(25_000);
-            expect(await transform(fish.first())).not.toBe(from);
+            await swimsWithout(page, LATER.passers, VISIT.octopus, 25);
             await expect(page.locator('.passer')).toHaveCount(0);
         });
     });

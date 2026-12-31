@@ -178,12 +178,27 @@ export async function bootPaused(page: Page, seed: number): Promise<void> {
     await page.clock.pauseAt(DAY);
 }
 
-/** The creatures that pass by: their script, which the page asks for once it has arrived, and what the console says as
- * a test keeps it out. */
-export const PASSERS = {
-    script: '**/assets/passers-*.js',
-    kept: /passers-|Failed to load resource|ERR_FAILED/
-} as const;
+/** The scripts the page asks for once it has arrived: the creatures that pass by, and the water's life. They come
+ * sooner or later: with them, each run on a paused clock would differ. */
+export const LATER = { passers: '**/assets/passers-*.js', waterLife: '**/assets/water-life-*.js' } as const;
+/** What the console says as a test keeps one of the tank's scripts out. */
+export const KEPT_OUT = /(passers|water-life|surface-view)-|Failed to load resource|ERR_FAILED/;
+
+/** Opens this visit (bootPaused) with one of the scripts of LATER kept out, though the page asks for it: its fish swim
+ * on all the same, so many seconds. */
+export async function swimsWithout(page: Page, script: string, visit: number, seconds: number): Promise<void> {
+    let asked = 0;
+    await page.route(script, (route) => (asked++, route.abort()));
+    await bootPaused(page, visit);
+    await page.goto('/');
+    const fish = page.locator('.tank .fish').first();
+    await expect(fish).toBeAttached();
+    await page.clock.runFor(5000);
+    await expect.poll(() => asked).toBeGreaterThan(0);
+    const from = await transform(fish);
+    await page.clock.runFor(seconds * 1000);
+    expect(await transform(fish)).not.toBe(from);
+}
 
 /** Every draw at random gives this, so the fish made goes into the water one way (src/tank/world/launch.ts): a third of
  * the draws each, in from a side (the left, under one half), swum off from the preview, dived from the surface (facing

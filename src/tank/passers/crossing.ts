@@ -4,7 +4,7 @@
 import { drawCount, drawOne, drawWeighted, within } from '../world/chance.ts';
 import type { Random, Range } from '../world/chance.ts';
 import type { Box } from '../world/sim.ts';
-import { smooth } from '../world/turns.ts';
+import { smooth } from '../world/easing.ts';
 import type { Habit, Held, Reaction, Way } from './habits.ts';
 import { LEVEL, TURN, pushAt } from './parts.ts';
 import type { Moment, Posture } from './parts.ts';
@@ -70,16 +70,18 @@ interface Course {
 /** Where its stops may be, as shares of the tank's width, and of the height it swims in; how many it draws, at most,
  * for one the words do not hide. */
 const STOPS = { across: [0.1, 0.9], down: [0.04, 0.96], tries: 5 } as const;
-/** What a creature draws for itself, beside its habits: seconds it takes to turn round; how fast it bobs up and down as
- * it goes, in pixels a second; how readily it takes up a new speed and a new posture, more at once each second; how
- * much slower it strokes as it rests; how many seconds it stays before it makes for its way out, whatever stops it has
- * left; and how often each stop finds it in another posture. */
+/** What a creature draws for itself, beside its habits: seconds it takes to turn round; how fast it bobs up and down
+ * as it goes, in pixels a second; how readily it takes up a new speed and a new posture, more at once each second; how
+ * much slower it strokes as it rests; how fast the strongest current carries it, in pixels a second; how many seconds
+ * it stays before it makes for its way out, whatever stops it has left; and how often each stop finds it in another
+ * posture. */
 const OWN = {
     turns: [0.5, 1.2],
     bobs: [0, 13],
     steers: [1.1, 2.4],
     settles: [1.3, 3],
     idles: [0.35, 0.7],
+    drifts: [12, 34],
     patience: [45, 150],
     shifts: 0.7
 } as const;
@@ -125,8 +127,9 @@ export interface Crossing {
     readonly glow: number;
     /** Whether it is out of the tank for good. */
     readonly isOver: boolean;
-    /** Moves it on by this many seconds, in this room; slower while it speaks. */
-    step(seconds: number, room: Room, isSpeaking?: boolean): void;
+    /** Moves it on by this many seconds, in this room; slower while it speaks; carried along as hard as the water flows
+     * where it is, `flow`, from -1 to 1. */
+    step(seconds: number, room: Room, isSpeaking?: boolean, flow?: number): void;
     /** The visitor touched it here: it does something, unless it is still at it. Whether it does. */
     touch(from: { x: number; y: number }): boolean;
 }
@@ -264,7 +267,8 @@ const drawOwn = (random: Random, habit: Habit) => ({
     bobs: within(random, OWN.bobs),
     steers: within(random, OWN.steers),
     settles: within(random, OWN.settles),
-    idles: within(random, OWN.idles)
+    idles: within(random, OWN.idles),
+    drifts: within(random, OWN.drifts)
 });
 
 /** A creature of these habits setting off through this room, all of it drawn with `random`. */
@@ -274,7 +278,7 @@ export function startCrossing(habit: Habit, random: Random, room: Waters, trail:
     const [least, most] = SCREEN.times;
     const times = Math.min(most, Math.max(least, Math.sqrt(room.width / SCREEN.width)));
     const speed = within(random, habit.speed) * pace * times;
-    const { beat, swayed, surge, follows, turns, bobs, steers, settles, idles } = drawOwn(random, habit);
+    const { beat, swayed, surge, follows, turns, bobs, steers, settles, idles, drifts } = drawOwn(random, habit);
     let patience = within(random, OWN.patience);
     const own = habit.glows && random() < habit.glows.chance ? within(random, habit.glows.by) : 0;
     let at = 1;
@@ -337,7 +341,7 @@ export function startCrossing(habit: Habit, random: Random, room: Waters, trail:
                 tilt: (posture.tilt + heading()) * (isAhead ? facing : 1) + spun
             };
         },
-        step(seconds, now, isSpeaking = false) {
+        step(seconds, now, isSpeaking = false, flow = 0) {
             if (isOver || !(seconds > 0)) return;
             patience -= seconds;
             if (patience < 0 && at < stops.length - 1) [at, rest] = [stops.length - 1, 0];
@@ -362,7 +366,7 @@ export function startCrossing(habit: Habit, random: Random, room: Waters, trail:
             const takes = eased(seconds, doing ? steers * 3 : steers);
             goX += (toX - goX) * takes;
             goY += (toY - goY) * takes;
-            x += goX * seconds;
+            x += (goX + drifts * flow) * seconds;
             y += (goY + Math.sin(TURN * bob) * bobs) * seconds;
 
             // There: a rest, or on to the next; gone past an edge, for good

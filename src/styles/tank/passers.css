@@ -1,15 +1,12 @@
 /* The creatures that pass by (src/tank/passers/, docs/adr/0077-passers-by.md): each on an element of no size, on its
    middle, moved by its transform as a fish is; its drawing hangs over it all round */
 .passer,
-.passer-ink {
+.passer-ink,
+.murk {
     position: absolute;
     left: 0;
     top: 0;
     will-change: transform;
-}
-
-.passer-ink {
-    pointer-events: none;
 }
 
 .passer-drawing {
@@ -19,9 +16,9 @@
     overflow: visible;
 }
 
-/* The water shows through the ink */
-.passer-ink .passer-drawing {
-    opacity: 0.8;
+/* The murk of too many crumbs (src/tank/draw/murk-view.ts): soft, without the edges of the ink */
+.murk .passer-drawing {
+    filter: blur(4px);
 }
 
 /* A shape's colour in each theme, as a facet's (tank/low-poly.css), or the page's own: an eye in characters */

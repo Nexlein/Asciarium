@@ -53,6 +53,7 @@
         "src/tank/seabed/budget.ts",
         "src/tank/seabed/compose.ts",
         "src/tank/seabed/figures.ts",
+        "src/tank/seabed/grazing.ts",
         "src/tank/seabed/grid.ts",
         "src/tank/seabed/ground.ts",
         "src/tank/seabed/looks.ts",

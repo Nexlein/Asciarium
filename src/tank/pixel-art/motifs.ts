@@ -1,7 +1,7 @@
 // The tank's own pixel motifs (docs/adr/0032-ascii-and-pixel-art-mixed.md): the pixel twins of a bubble, of its pop,
-// of a speck of snow, of a crumb of food and of a star, each standing in its character's place. Their letters name
-// tones (TONES in rows.ts), so they take the colour their character would. The seabed's motifs are its own
-// (src/tank/seabed/motifs.ts), and the weather's (weather.ts). Pure: no page.
+// of a speck of snow, of a crumb of food, of a shred of weed and of a star, each standing in its character's place.
+// Their letters name tones (TONES in rows.ts), so they take the colour their character would. The seabed's motifs are
+// its own (src/tank/seabed/motifs.ts), and the weather's (weather.ts). Pure: no page.
 import { drawCount, drawOne, drawUpTo } from '../world/chance.ts';
 import type { Random } from '../world/chance.ts';
 import { PIXEL, clear, drawn } from './rows.ts';
@@ -77,6 +77,24 @@ export function crumb(random: Random): Rows {
     const rows = grid.filter((row) => row.includes('o') || row.includes('d'));
     const columns = [0, 1, 2].filter((x) => rows.some((row) => row[x] !== '.'));
     return rows.map((row) => columns.map((x) => row[x]).join(''));
+}
+
+/** A shred of weed: how many pixels long, how often it goes on a row up or down, and how often a pixel is darker, from
+ * 0 to 1. */
+const SHRED = { long: [3, 6], bends: 0.55, dark: 0.35 } as const;
+
+/** A shred of weed a current carries: a thin line that winds. */
+export function shred(random: Random): Rows {
+    const long = drawCount(random, SHRED.long);
+    let row = 0;
+    const steps = Array.from({ length: long }, () => {
+        if (random() < SHRED.bends) row += random() < 0.5 ? -1 : 1;
+        return row;
+    });
+    const top = Math.min(...steps);
+    return drawn(long, Math.max(...steps) - top + 1, (x, y) =>
+        steps[x]! - top === y ? (random() < SHRED.dark ? 'd' : 'o') : '.'
+    );
 }
 
 /** A star about `radius` CSS pixels round, a point at the least. */

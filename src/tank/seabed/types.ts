@@ -66,7 +66,7 @@ export interface Seabed {
     /** Treasure chests, which open now and then. */
     chests: Creature[];
     /** A crab that crosses the floor now and then, from one side or the other, stopping on the way. */
-    crab?: { tempo: number; leftward: boolean; look: Look };
+    crab?: { tempo: number; look: Look };
     /** The sand the footer lies in: grains, and shells buried in it. */
     sediment: Sprite;
 }

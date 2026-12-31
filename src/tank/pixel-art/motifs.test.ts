@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { isDrawing } from '../../../tests/fixtures.ts';
 import { seeded } from '../world/chance.ts';
 import { GLYPHS } from '../world/glyphs.ts';
-import { BUBBLE_LINE, bubble, crumb, pop, speck, star, starRound } from './motifs.ts';
+import { BUBBLE_LINE, bubble, crumb, pop, shred, speck, star, starRound } from './motifs.ts';
 import { PIXEL } from './rows.ts';
 
 const SEEDS = Array.from({ length: 60 }, (_, i) => i + 1);
@@ -48,6 +48,24 @@ describe('the tank’s pixel motifs', () => {
             expect(isDrawing(rows)).toBe(true);
             expect(rows[2]![2]).toBe('.');
         }
+    });
+
+    it('draws a shred of weed as a line three to six pixels long that winds, unbroken, in many shapes', () => {
+        const shapes = new Set<string>();
+        for (const seed of SEEDS) {
+            const rows = shred(seeded(seed));
+            expect(isDrawing(rows)).toBe(true);
+            expect(rows[0]!.length).toBeGreaterThanOrEqual(3);
+            expect(rows[0]!.length).toBeLessThanOrEqual(6);
+            // One pixel a column, each a row off the one before it at most
+            const line = Array.from(rows[0]!, (_, x) => rows.flatMap((row, y) => (row[x] === '.' ? [] : [y])));
+            for (const [x, lit] of line.entries()) {
+                expect(lit).toHaveLength(1);
+                if (x > 0) expect(Math.abs(lit[0]! - line[x - 1]![0]!)).toBeLessThanOrEqual(1);
+            }
+            shapes.add(rows.join('/'));
+        }
+        expect(shapes.size).toBeGreaterThan(40);
     });
 
     it('draws a crumb of food as one to four pixels held together, three across at most, in its own shapes', () => {

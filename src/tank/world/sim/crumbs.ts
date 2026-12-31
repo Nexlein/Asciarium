@@ -1,9 +1,10 @@
 // Feeding the fish (docs/adr/0038-feeding-the-fish.md): a pinch of crumbs, drawn from ranges, each sinking in its own
-// way to the sand, where it rests a while and fades; and which crumb each hungry fish goes for. The world
+// way to the sand, where it rests till eaten there, or fades; and which crumb each hungry fish goes for. The world
 // (meals.ts) steers the fish and lets them eat. Pure: no page.
 import { between, drawCount, drawOne, within } from '../chance.ts';
 import type { Random, Range } from '../chance.ts';
 import { GLYPHS, glyph } from '../glyphs.ts';
+import { clamp } from './place.ts';
 
 /** A crumb in the water, from a pinch. Its place is the world's pixels, as a bubble's. */
 export interface Crumb {
@@ -20,13 +21,14 @@ export interface Crumb {
     wait: number;
     age: number;
     /** Where its sway is centred across, and how it sinks and sways: pixels a second down, pixels either side, radians
-     * a second, a phase, and a drift across, pixels a second. */
+     * a second, a phase, a drift across, and how fast the strongest current carries it, pixels a second. */
     centre: number;
     sink: number;
     sway: number;
     rate: number;
     phase: number;
     drift: number;
+    carried: number;
     /** Seconds on the sand, once it got there; how long it rests there before it fades, and how long it fades. */
     rested: number | undefined;
     rest: number;
@@ -43,16 +45,18 @@ export interface Pinch {
 }
 
 /** Crumbs at once, at most, in the water or on the sand: about four pinches. Past it a pinch drops only what there is
- * room for, then none, till the fish eat some or the crumbs on the sand fade; no crumb ever goes to make room. */
+ * room for, then none, till some are eaten or fade on the sand; no crumb ever goes to make room. */
 export const MAX_CRUMBS = 24;
 
 /** A kind of crumb: how fast it sinks (pixels a second), how wide and how fast it sways (pixels either side, radians
- * a second), how it drifts across (pixels a second) and how big it is, against a bubble. */
+ * a second), how it drifts across and how fast the strongest current carries it (pixels a second), and how big it is,
+ * against a bubble. */
 interface CrumbKind {
     sink: Range;
     sway: Range;
     rate: Range;
     drift: Range;
+    carried: Range;
     size: Range;
 }
 
@@ -62,8 +66,8 @@ export const PINCH = { count: [3, 8], scatter: [10, 34], trickle: 0.35 } as cons
 /** A pinch's kinds, each crumb drawn within its kind's ranges: flakes, which sink slowly and sway wide; pellets, which
  * sink fast and nearly straight, yet slower than a fish climbs to them (CHASE_CLIMB in swim.ts). */
 const KINDS: readonly [CrumbKind, ...CrumbKind[]] = [
-    { sink: [22, 34], sway: [6, 16], rate: [1.2, 2.4], drift: [-6, 6], size: [0.75, 1.1] },
-    { sink: [40, 55], sway: [1, 4], rate: [2, 3.5], drift: [-2, 2], size: [1, 1.35] }
+    { sink: [22, 34], sway: [6, 16], rate: [1.2, 2.4], drift: [-6, 6], carried: [46, 68], size: [0.75, 1.1] },
+    { sink: [40, 55], sway: [1, 4], rate: [2, 3.5], drift: [-2, 2], carried: [26, 44], size: [1, 1.35] }
 ];
 
 /** A crumb falls in slowly, as a flake on the surface, and sinks at its own pace after this many seconds. */
@@ -107,6 +111,7 @@ export function drawPinch(
             rate: within(random, kind.rate),
             phase: between(random, 0, 2 * Math.PI),
             drift: within(random, kind.drift),
+            carried: within(random, kind.carried),
             rested: undefined,
             rest: within(random, ON_SAND.rest),
             fade: within(random, ON_SAND.fade),
@@ -116,12 +121,14 @@ export function drawPinch(
 }
 
 /** Moves a crumb on by `seconds`: it sinks, sways and drifts, kept between `left` and `right`, till it rests on the
- * sand at `rest(x)`; there it fades. False once it has faded away. */
+ * sand at `rest(x)`; there it fades. On its way down a current carries it, as hard as the water flows there, `flow`,
+ * from -1 to 1. False once it has faded away. */
 export function moveCrumb(
     crumb: Crumb,
     seconds: number,
     walls: { left: number; right: number },
-    rest: (x: number) => number
+    rest: (x: number) => number,
+    flow: number
 ): boolean {
     if (crumb.wait > 0) {
         crumb.wait -= seconds;
@@ -133,11 +140,9 @@ export function moveCrumb(
         return crumb.rested < crumb.rest + crumb.fade;
     }
     crumb.age += seconds;
-    crumb.centre = Math.min(Math.max(crumb.centre + crumb.drift * seconds, walls.left), walls.right);
-    crumb.x = Math.min(
-        Math.max(crumb.centre + crumb.sway * Math.sin(crumb.rate * crumb.age + crumb.phase), walls.left),
-        walls.right
-    );
+    const { left, right } = walls;
+    crumb.centre = clamp(crumb.centre + (crumb.drift + crumb.carried * flow) * seconds, left, right);
+    crumb.x = clamp(crumb.centre + crumb.sway * Math.sin(crumb.rate * crumb.age + crumb.phase), left, right);
     crumb.y += crumb.sink * Math.min(crumb.age / SOAK, 1) * seconds;
     const floor = rest(crumb.x);
     if (crumb.y >= floor) {

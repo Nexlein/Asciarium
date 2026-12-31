@@ -1,6 +1,6 @@
 # ADR 0077: Creatures that pass by
 
-- Status: Accepted
+- Status: Superseded by [ADR 0086](0086-the-water-is-alive.md), partly: how many files a visit asks for
 - Date: 2026-12-24
 - Links: supersedes [ADR 0059](0059-lighter-frames-and-fewer-requests.md), partly; [ADR 0010](0010-accessibility-and-motion.md), [ADR 0018](0018-tank-engine.md), [ADR 0032](0032-ascii-and-pixel-art-mixed.md), [ADR 0036](0036-the-page-arrives-from-above-the-water.md), [ADR 0048](0048-the-seabed-s-budget-and-its-pieces-ranges.md), [ADR 0075](0075-low-poly.md), [ADR 0076](0076-low-poly-on-the-seabed.md)
 

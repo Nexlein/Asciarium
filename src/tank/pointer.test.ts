@@ -27,6 +27,7 @@ const NO_FISH: PointerHandlers = {
     hover: ignore,
     press: ignore,
     touch: () => false,
+    stir: ignore,
     feeding: () => false,
     feed: ignore
 };
@@ -89,6 +90,60 @@ describe('a mouse moving over the tank', () => {
         vi.stubGlobal('window', { matchMedia: () => ({ matches: false }) });
         tank.dispatchEvent(moved('mouse'));
         expect(world.mouse).toBeUndefined();
+    });
+});
+
+/** A tank whose stirs are told, over this part of the page, if not the open water. */
+function stirred(part?: string) {
+    const tank = Object.assign(water(), {
+        closest: (selector: string) => (part && selector.split(', ').includes(part) ? {} : null)
+    });
+    const stir = vi.fn();
+    const world = createWorld(1, { left: 16, right: 800, top: 130, bottom: 500, surface: 30 });
+    followPointer(tank, world, { ...NO_FISH, stir });
+    return { tank, stir };
+}
+/** A finger that drags. */
+const dragged = (identifier = 0) =>
+    Object.assign(new Event('touchmove'), { touches: [{ identifier, clientX: 410, clientY: 320 }] });
+
+describe('what stirs the water', () => {
+    it('is a mouse or a pen that moves, a finger that drags though the page scrolls with it, and a press', () => {
+        const { tank, stir } = stirred();
+        tank.dispatchEvent(moved('mouse'));
+        tank.dispatchEvent(moved('pen', 405));
+        // The browser sends a finger's moves twice, once as a pointer's, till it scrolls
+        tank.dispatchEvent(moved('touch'));
+        tank.dispatchEvent(dragged());
+        tank.dispatchEvent(pressed(0));
+        expect(stir.mock.calls).toEqual([
+            [400, 300, 'moves'],
+            [405, 300, 'moves'],
+            [410, 320, 'starts'],
+            [400, 300, 'presses']
+        ]);
+    });
+
+    it('starts a way of its own for each finger put down, and for the one left as another lifts', () => {
+        const { tank, stir } = stirred();
+        const flick = [new Event('touchstart'), dragged(), dragged()];
+        // The browser may number the next finger as the last
+        for (const event of [...flick, new Event('touchstart'), dragged(), dragged(1), dragged(1)])
+            tank.dispatchEvent(event);
+        expect(stir.mock.calls.map(([, , how]) => how)).toEqual(['starts', 'moves', 'starts', 'starts', 'moves']);
+    });
+
+    it.each(['button', '.card', '.fish-list', '.intro'])('is none of them over %s', (part) => {
+        const { tank, stir } = stirred(part);
+        for (const event of [moved('mouse'), moved('pen'), dragged()]) tank.dispatchEvent(event);
+        expect(stir).not.toHaveBeenCalled();
+    });
+
+    it('is nothing in a tank held still', () => {
+        vi.stubGlobal('document', { documentElement: { classList: { contains: () => true } } });
+        const { tank, stir } = stirred();
+        for (const event of [moved('mouse'), dragged(), pressed(0)]) tank.dispatchEvent(event);
+        expect(stir).not.toHaveBeenCalled();
     });
 });
 

@@ -277,6 +277,27 @@ describe('composeSeabed', () => {
         }
     });
 
+    it('has something to eat the crumbs left on its sand: a crab, or a snail in sight, which always moves', () => {
+        for (const [cols, screen] of [
+            [WIDE, 'wide'],
+            [PHONE, 'phone']
+        ] as const) {
+            const floors = SEEDS.map((seed) => floor(cols, screen, seed));
+            for (const { crab, snails } of floors)
+                expect(crab !== undefined || snails.some(({ moves }) => moves)).toBe(true);
+            // Not always the crab, nor always a snail
+            expect(floors.filter(({ crab }) => crab).length).toBeLessThan(SEEDS.length);
+            expect(floors.filter(({ snails }) => snails.length > 0).length).toBeGreaterThan(SEEDS.length * 0.1);
+            // Not by a reef alone
+            expect(floors.some(({ rocks, snails }) => rocks.length === 0 && snails.length > 0)).toBe(true);
+        }
+        const inSight = SEEDS.flatMap((seed) => floor(WIDEST, 'wide', seed).snails).filter(
+            ({ col }) => col > 20 && col < WIDEST - 20
+        );
+        expect(inSight.length).toBeGreaterThan(10);
+        for (const { moves } of inSight) expect(moves).toBe(true);
+    });
+
     it('writes its budget as ranges from least to most, and chances and shares from 0 to 1', () => {
         // Every pair of numbers in the budget is a range, wherever it sits
         const rangesIn = (value: unknown): (readonly [number, number])[] => {

@@ -57,7 +57,7 @@ export interface Budget {
         worms: number;
         /** A stalk of kelp drawn farther back. */
         farKelp: number;
-        /** A snail by the reef, a seahorse in its kelp. */
+        /** A snail by the reef or on open sand, a seahorse in its kelp. */
         snail: number;
         seahorse: number;
         /** The wreck: a bottle, else an anchor; a clam beside it, else a scallop now and then. */
@@ -118,7 +118,7 @@ export const BUDGET: Readonly<Record<Screen, Budget>> = {
             cave: 0.5,
             eyes: 0.7,
             worms: 0.55,
-            snail: 0.35,
+            snail: 0.5,
             seahorse: 0.3,
             bottle: 0.7,
             clam: 0.6,
@@ -151,7 +151,7 @@ export const BUDGET: Readonly<Record<Screen, Budget>> = {
             cave: 0.5,
             eyes: 0.7,
             worms: 0.55,
-            snail: 0.2,
+            snail: 0.45,
             seahorse: 0.2,
             bottle: 0.7,
             clam: 0.5,

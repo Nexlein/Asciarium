@@ -2,23 +2,24 @@
 
 Small changes, step by step. Each recipe names the files to touch and the checks that fail until it is done. A recipe that changes a decision ends with a new ADR: the one it changes becomes "Superseded by NNNN, partly" ([ADR 0000](adr/0000-record-decisions.md), [ADR 0016](adr/0016-errata-in-accepted-adrs.md)); the owner decides.
 
-| Recipe                                                             | For                                                                      |
-| ------------------------------------------------------------------ | ------------------------------------------------------------------------ |
-| [Add a shape to a part](#add-a-shape-to-a-part)                    | a tail, a body, an eye or a size                                         |
-| [Add a new part](#add-a-new-part)                                  | a part with its own list, such as a fin                                  |
-| [Add a kind of link](#add-a-kind-of-link)                          | a site a fish may link to, searchable or not                             |
-| [Retune a limit](#retune-a-limit)                                  | a limit, a wait or a cache                                               |
-| [Add a piece to the seabed](#add-a-piece-to-the-seabed)            | a piece in characters, in pixels or in low poly, still or alive, or sand |
-| [Add a way in or out](#add-a-way-in-or-out)                        | how a fish goes into the water or leaves it                              |
-| [Add a weather](#add-a-weather)                                    | something new in the sky or on the water                                 |
-| [Change the night sky](#change-the-night-sky)                      | the stars, the constellations                                            |
-| [Add a piece to the sky](#add-a-piece-to-the-sky)                  | something the page arrives under                                         |
-| [Add a style to the owner's fish](#add-a-style-to-the-owners-fish) | another way to draw his skeleton                                         |
-| [Change what the creatures say](#change-what-the-creatures-say)    | the lines of those that pass by                                          |
-| [Add a creature that passes by](#add-a-creature-that-passes-by)    | a kind beside the octopus, the shrimp, the jellyfish and the turtle      |
-| [Add a page or a string](#add-a-page-or-a-string)                  | a template, or words in both languages                                   |
-| [Add a theme](#add-a-theme)                                        | a third theme beside Midnight and Daylight                               |
-| [Add a language](#add-a-language)                                  | not supported                                                            |
+| Recipe                                                              | For                                                                      |
+| ------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| [Add a shape to a part](#add-a-shape-to-a-part)                     | a tail, a body, an eye or a size                                         |
+| [Add a new part](#add-a-new-part)                                   | a part with its own list, such as a fin                                  |
+| [Add a kind of link](#add-a-kind-of-link)                           | a site a fish may link to, searchable or not                             |
+| [Retune a limit](#retune-a-limit)                                   | a limit, a wait or a cache                                               |
+| [Add a piece to the seabed](#add-a-piece-to-the-seabed)             | a piece in characters, in pixels or in low poly, still or alive, or sand |
+| [Add a way in or out](#add-a-way-in-or-out)                         | how a fish goes into the water or leaves it                              |
+| [Add a weather](#add-a-weather)                                     | something new in the sky or on the water                                 |
+| [Change the night sky](#change-the-night-sky)                       | the stars, the constellations                                            |
+| [Add a piece to the sky](#add-a-piece-to-the-sky)                   | something the page arrives under                                         |
+| [Change what passes in the water](#change-what-passes-in-the-water) | currents, plankton, bubbles, what becomes of crumbs left on the sand     |
+| [Add a style to the owner's fish](#add-a-style-to-the-owners-fish)  | another way to draw his skeleton                                         |
+| [Change what the creatures say](#change-what-the-creatures-say)     | the lines of those that pass by                                          |
+| [Add a creature that passes by](#add-a-creature-that-passes-by)     | a kind beside the octopus, the shrimp, the jellyfish and the turtle      |
+| [Add a page or a string](#add-a-page-or-a-string)                   | a template, or words in both languages                                   |
+| [Add a theme](#add-a-theme)                                         | a third theme beside Midnight and Daylight                               |
+| [Add a language](#add-a-language)                                   | not supported                                                            |
 
 ## Add a shape to a part
 
@@ -110,7 +111,7 @@ A piece of the floor, still or alive ([The seabed](design.md#the-seabed)). Every
 | Lit pixels | `relief/`, `plants.ts`                                                                    | what grows and stands in the visit's light: `Growth` (`growth.ts`) of limbs in a tint of `tints.ts`, made pixels by `reliefsOf` (`src/tank/pixel-art/relief.ts`); a plant's limbs once in `plants.ts` for both styles ([ADR 0085](adr/0085-the-whole-seabed-in-three-styles.md))                                                                                                                                                                    |
 | Twin       | `twins.ts`, `scenes.ts`                                                                   | its pixel twin from the same shape and hue, or its lit pixels; its model in `garden.ts` or `landscape.ts`; its style drawn with `lay.style` (a coral: `model` and `pixels` in its `Coral` entry, `mixes` if some of its polyps may be motifs); its name in design.md's Style row ([The seabed](design.md#the-seabed)), the list of twins                                                                                                            |
 | Motif      | `motifs.ts`, `twins.ts`                                                                   | a drawing in a character's place, laid in by `withMotifs`; in low poly, `low-poly/motifs.ts`                                                                                                                                                                                                                                                                                                                                                        |
-| Held       | `types.ts`, `compose.ts`, `draw.ts`                                                       | its list in `Seabed` (a still drawing: `props`), filled by `compose.ts`, put in the page by `draw.ts`. Alive: its poses in `draw.ts` (`Posed`), its pace in `life.ts` (`PACE`, `FIRST_POSE`), its list in `livingOf` (`compose.ts`)                                                                                                                                                                                                                 |
+| Held       | `types.ts`, `compose.ts`, `draw.ts`                                                       | its list in `Seabed` (a still drawing: `props`), filled by `compose.ts`, put in the page by `draw.ts`. Alive: its poses in `draw.ts` (`Posed`), what leans in a current in its `leaning`, its pace in `life.ts` (`PACE`, `FIRST_POSE`), its list in `livingOf` (`compose.ts`)                                                                                                                                                                       |
 | Placed     | `scenes.ts`, `compose.ts`, `budget.ts`                                                    | where it stands: a `Part` of a scene's row; or a new scene, in the kinds `composeSeabed` draws from. Its count, size and chance in `BUDGET`, for both screens; a small thing on the open sand, its share in `trinkets.shares`                                                                                                                                                                                                                       |
 | CSS        | `src/styles/seabed.css`                                                                   | only for a class that needs a style of its own: `sb-` and its name, its colours in `light-dark()` for both themes. A tinted cell takes the `sb-tint` rule; a figure needs none                                                                                                                                                                                                                                                                      |
 | Tests      | `pieces.test.ts`, `figures.test.ts`, `compose.test.ts`, `twins.test.ts`, `motifs.test.ts` | the piece among every piece, its bounds if it takes a size; a figure's `BOUNDS` (and `INSIDE` if outlined); a model's `BOUNDS` (`low-poly/models.test.ts`), a rock's outline (`landscape.test.ts` of each style), a plant in lit pixels (`relief/plants.test.ts`), a motif's place (`low-poly/motifs.test.ts`); on the sand in `compose.test.ts` (`footed`); a twin counted by `twinsOf` (and `heldBack` if only the budget keeps it in characters) |
@@ -153,6 +154,24 @@ What it is: [The weather](design.md#the-weather).
 | `docs/design.md`         | its row                                                                                                                                                                                 |
 
 Checks: the types ask for its ranges in `SKY`; `src/tank/world/sky.test.ts`, `src/tank/world/surface.test.ts`, `e2e/tank-weather.spec.ts`.
+
+## Change what passes in the water
+
+What it is: [The water's life](design.md#the-waters-life).
+
+| To change                                            | Where                                                                                                                                                                                                                           |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| how often a current comes, how strong, how long      | `CURRENT` in `src/tank/world/sim/currents.ts`                                                                                                                                                                                   |
+| how much something drifts with it                    | a fish: `CARRIES` in the same file; a bubble or a crumb: `carried` in its `KINDS`; a creature that passes by: `drifts` in `OWN` (`src/tank/passers/crossing.ts`); its ink and the murk: `DRIFTS` (`src/tank/passers/clouds.ts`) |
+| how much something leans                             | `LEAN` in `src/tank/draw/current-view.ts`                                                                                                                                                                                       |
+| what it carries                                      | `CARRIED`, and `DRAWINGS` in each style, in `src/tank/draw/current-view.ts`                                                                                                                                                     |
+| the plankton's hues and sparks                       | `GLOW`, `SPARK` in `src/tank/world/plankton.ts`                                                                                                                                                                                 |
+| how many crumbs cloud the water, and its colours     | `RISES` in `src/tank/draw/murk-view.ts`; `MURK` in `src/tank/passers/ink.ts`                                                                                                                                                    |
+| how often they go for crumbs, how fast the crab does | `ANSWERS` in `src/tank/seabed/grazing.ts`; `HURRY` in `src/tank/seabed/crab.ts`                                                                                                                                                 |
+| how far a snail or a shrimp goes for them, how fast  | `NOTICES` in `src/tank/seabed/crawler.ts`; `CREEPS` in `src/tank/seabed/life.ts`                                                                                                                                                |
+| a kind of bubble                                     | `KINDS` in `src/tank/world/sim/bubbles.ts`                                                                                                                                                                                      |
+
+Checks: `currents.test.ts`, `bubbles.test.ts` and `swim.test.ts` in `src/tank/world/sim/`, `src/tank/world/plankton.test.ts`, `src/tank/draw/murk-view.test.ts`, `src/tank/seabed/crab.test.ts`, `src/tank/seabed/crawler.test.ts`, `src/tank/passers/ink-and-dye.test.ts`, `e2e/tank-water.spec.ts`; the engine's pinned worlds (`src/tank/world/sim/seeds.test.ts`) change: look at the tank, then `-u`.
 
 ## Change the night sky
 

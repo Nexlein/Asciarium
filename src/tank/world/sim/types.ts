@@ -1,6 +1,7 @@
 // What the world is made of (world.ts): the tank, the fish, the bubbles, the ripples and the vents. Plain data, no
 // DOM; the modules beside it move them.
 import type { Random } from '../chance.ts';
+import type { Bubbling } from './bubbles.ts';
 import type { Crumb, Pinch } from './crumbs.ts';
 import type { Personality } from '../personality.ts';
 import type { Turn, TurnStyle } from '../turns.ts';
@@ -102,7 +103,7 @@ export interface Swimmer {
     move: { now: { kind: 'pause' | 'hop'; left: number; took: number; height: number } | undefined; next: number };
     /** How far a hop lifts it now, in pixels. */
     lift: number;
-    /** A roamer on its way to another height: from and to which lane, seconds into it and how long it takes. Seconds
+    /** On its way to another height: from and to which lane, seconds into it and how long it takes. Seconds
      * to the next. */
     roam: { now: { from: number; to: number; time: number; took: number } | undefined; next: number };
     /** How far its nose is up, in degrees: below 0, down. */
@@ -233,18 +234,23 @@ export interface Bubble {
     /** Blown by the newest fish; by the owner's. */
     marked: boolean;
     gold: boolean;
-    /** Where it started, how long it has risen, how fast, and how much faster each second (a share of its rise); its
-     * sway's phase, how quickly it sways, in radians a second, and how fast across at most, in pixels a second. */
+    /** Where it started, how long it has risen, how fast, the seconds it takes to get to that, and how much faster each
+     * second (a share of its rise); its sway's phase, how quickly it sways, in radians a second, and how fast across at
+     * most, in pixels a second; how fast the strongest current carries it, in pixels a second. */
     from: number;
     life: number;
     rise: number;
+    start: number;
     speedUp: number;
     phase: number;
     swayRate: number;
     swayAcross: number;
+    carried: number;
     /** How much later than the others it shows each next look, a share of its way up (less than 0, sooner). */
     late: number;
-    /** Seconds its star still shows, once it reached the surface. */
+    /** How far up it pops, a share of its way: 1 at the surface, less on the way there. */
+    pops: number;
+    /** Seconds its star still shows, once it popped. */
     popping: number | undefined;
 }
 
@@ -257,6 +263,23 @@ interface Vent {
     next: number;
 }
 
+/** A current that passes through the tank (currents.ts). */
+export interface Current {
+    /** The way it blows: 1 right, -1 left. */
+    way: 1 | -1;
+    /** Where its front starts across, and when, in the world's time; how fast it crosses, in pixels a second. */
+    from: number;
+    t0: number;
+    speed: number;
+    /** How strong it is, a share of the strongest. */
+    force: number;
+    /** Seconds it blows at a place, and when it blows hardest there, a share of them. */
+    took: number;
+    peak: number;
+    /** It blows in so many gusts, weaker by `drop` between two, a share of its force. */
+    gusts: { count: number; drop: number };
+}
+
 export interface World {
     tank: Tank;
     /** Seconds simulated. */
@@ -266,6 +289,8 @@ export interface World {
      * still comes in past a wall. One at a time, like its card. */
     held: string | undefined;
     bubbles: Bubble[];
+    /** What the visit's bubbles are (bubbles.ts). */
+    bubbling: Bubbling;
     vents: Vent[];
     ripples: Ripple[];
     /** The id the next bubble takes. */
@@ -277,6 +302,9 @@ export interface World {
     ventRandom: Random;
     /** The minds' own sequence, so that a fish with nothing in mind swims as it would without one. */
     mindRandom: Random;
+    /** The current passing, if any, and seconds to the next one: none comes till they are let to (letCurrents). They
+     * have a sequence of their own, so the rest draws as it would without them. */
+    currents: { now: Current | undefined; next: number; random: Random };
     /** The mouse over the open water, and since when it is still, in the world's time; none on a phone or elsewhere. */
     mouse: { x: number; y: number; since: number } | undefined;
     /** When the fish trust the mouse again, in the world's time: a while after a tap (frights.ts). */

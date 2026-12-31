@@ -63,6 +63,13 @@ export function endless(element: Element, keyframes: Keyframe[], options: Keyfra
     return animation;
 }
 
+/** Holds these animations where they are, or lets them go on. */
+export function holdAll(animations: Iterable<Animation>, isHeld: boolean): void {
+    for (const animation of animations)
+        if (isHeld) animation.pause();
+        else animation.play();
+}
+
 /** Runs `fn` when holdStill() may have changed: the pause switched, or reduced motion turned on or off mid-visit. */
 export function onStillChange(fn: () => void): void {
     window.addEventListener(PAUSE_EVENT, fn);

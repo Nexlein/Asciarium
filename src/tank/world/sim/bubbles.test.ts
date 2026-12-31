@@ -8,6 +8,9 @@ import { STEP } from './place.ts';
 import type { Bubble, Depth } from './types.ts';
 import { advance, createWorld } from './world.ts';
 
+/** A plain bubble, as a fish blows it. */
+const BLOWN = { marked: false, gold: false, touched: false } as const;
+
 /** What a bubble that does not rise shows, `risen` of the way up from 450 px under the surface, `late` its own. */
 function shownAt(risen: number, late: number): string | undefined {
     const world = createWorld(1, TANK);
@@ -23,16 +26,26 @@ function shownAt(risen: number, late: number): string | undefined {
         from: 480,
         life: 0,
         rise: 0,
+        start: 1,
         speedUp: 0,
         phase: 0,
         swayRate: 0,
         swayAcross: 0,
+        carried: 0,
         late,
+        pops: 1,
         popping: undefined
     });
     run(world, STEP);
     return world.bubbles[0]?.glyph;
 }
+
+/** What `value` gives of these bubbles, on average. */
+const mean = (of: readonly Bubble[], value: (bubble: Bubble) => number) =>
+    of.reduce((sum, bubble) => sum + value(bubble), 0) / of.length;
+
+/** Those of the bubbles that pop near the surface. */
+const topmost = (popping: { y: number }[]) => popping.filter(({ y }) => y < 100);
 
 describe('bubbles', () => {
     it('sets vents and lets their bubbles out without changing the fish the world draws next', () => {
@@ -68,28 +81,98 @@ describe('bubbles', () => {
 
     it('grow as they rise, and pop at the surface', () => {
         const world = createWorld(1, TANK);
-        setVents(world, [{ x: 300, y: 650 }]);
+        blow(world, 300, 480, BLOWN, world.random);
+        const [bubble] = world.bubbles as [Bubble];
+        Object.assign(bubble, { pops: 1, looks: '.°oO*' });
         const glyphs: string[] = [];
-        let first: Bubble | undefined;
         run(world, 30, () => {
-            first ??= world.bubbles[0];
-            if (first && world.bubbles.includes(first) && glyphs.at(-1) !== first.glyph) glyphs.push(first.glyph);
+            if (world.bubbles.includes(bubble) && glyphs.at(-1) !== bubble.glyph) glyphs.push(bubble.glyph);
         });
-        expect(glyphs.join('')).toBe(first!.looks);
-        expect(world.bubbles).not.toContain(first);
+        expect(glyphs.join('')).toBe('.°oO*');
+        expect(world.bubbles).not.toContain(bubble);
+    });
+
+    it('pop at the surface, but for some on their way, anywhere on it', () => {
+        const world = createWorld(6, TANK);
+        // Where each popped, a share of its way up
+        const popped = new Map<number, number>();
+        for (let burst = 0; burst < 40; burst++) {
+            for (let k = 0; k < 10; k++) blow(world, 100 + 100 * k, 480, BLOWN, world.random);
+            run(world, 24, () => {
+                for (const { id, y, popping } of world.bubbles)
+                    if (popping !== undefined && !popped.has(id)) popped.set(id, (480 - y) / 450);
+            });
+        }
+        const early = [...popped.values()].filter((risen) => risen < 0.97);
+        expect(popped.size).toBe(400);
+        expect(Math.abs(early.length / popped.size - world.bubbling.early)).toBeLessThan(0.06);
+        expect(Math.min(...early)).toBeGreaterThanOrEqual(0.25);
+        expect(Math.max(...early) - Math.min(...early)).toBeGreaterThan(0.4);
+    });
+
+    it("are not the same mix twice: how often each kind comes, and pops on its way, is the visit's own", () => {
+        const visits = Array.from({ length: 60 }, (_, seed) => createWorld(seed + 1, TANK).bubbling);
+        const early = visits.map((visit) => visit.early);
+        expect(Math.min(...early)).toBeGreaterThanOrEqual(0.08);
+        expect(Math.max(...early)).toBeLessThanOrEqual(0.32);
+        expect(Math.max(...early) - Math.min(...early)).toBeGreaterThan(0.18);
+        // The share of the large ones, the last kind
+        const large = visits.map(
+            ({ kinds }) => kinds.at(-1)!.weight / kinds.reduce((sum, { weight }) => sum + weight, 0)
+        );
+        expect(Math.max(...large)).toBeGreaterThan(Math.min(...large) * 2);
+    });
+
+    it('set off gently, from rest, each in its own time', () => {
+        const world = createWorld(3, TANK);
+        for (let k = 0; k < 12; k++) blow(world, 100 + 100 * k, 690, BLOWN, world.random);
+        const all = [...world.bubbles];
+        run(world, STEP);
+        for (const { from, y, rise } of all) expect(from - y).toBeLessThan(rise * STEP * 0.05);
+        run(world, 2);
+        for (const { y, rise, id } of all) {
+            const was = y;
+            const now = world.bubbles.find((bubble) => bubble.id === id);
+            if (!now || now.popping !== undefined) continue;
+            run(world, STEP);
+            expect(was - now.y).toBeGreaterThanOrEqual(rise * STEP);
+        }
+        expect(new Set(all.map(({ start }) => start.toFixed(1))).size).toBeGreaterThan(4);
     });
 
     it('each draw their looks: round things growing a step or two at a time, then a star', () => {
         const random = seeded(3);
-        const looks = Array.from({ length: 200 }, () => bubbleLooks(random));
         const round = Array.from(GLYPHS.round);
+        const sizesOf = (look: string) => Array.from(look.slice(0, 4), (ch) => round.indexOf(ch));
+        const looks = Array.from({ length: 200 }, () => bubbleLooks(random, { first: [0, 2], step: [1, 2] }));
         for (const look of looks) {
-            const sizes = Array.from(look.slice(0, 4), (ch) => round.indexOf(ch));
+            const sizes = sizesOf(look);
             expect(sizes[0]).toBeLessThan(3);
             for (let i = 1; i < 4; i++) expect(sizes[i]! - sizes[i - 1]!).toBeOneOf([1, 2]);
             expect(GLYPHS.star).toContain(look[4]);
         }
         expect(new Set(looks).size).toBeGreaterThan(30);
+        // One that starts large stops at the largest there is
+        const large = Array.from({ length: 50 }, () => sizesOf(bubbleLooks(random, { first: [4, 4], step: [2, 2] })));
+        for (const sizes of large) expect(sizes.at(-1)).toBe(round.length - 1);
+    });
+
+    it('come in kinds: slow beads that stay small, usual ones, and large ones that wobble up fast', () => {
+        const world = createWorld(2, TANK);
+        const bubbles = Array.from({ length: 400 }, () => {
+            world.bubbles = [];
+            blow(world, 300, 480, BLOWN, world.random);
+            return world.bubbles[0]!;
+        });
+        const round = Array.from(GLYPHS.round);
+        const largest = ({ looks }: Bubble) => round.indexOf(looks[3]!);
+        const slow = bubbles.filter(({ rise }) => rise < 34);
+        const fast = bubbles.filter(({ rise }) => rise > 52);
+        for (const some of [slow, fast]) expect(some.length).toBeGreaterThan(30);
+        expect(mean(fast, largest)).toBeGreaterThan(mean(slow, largest) + 2);
+        expect(mean(fast, ({ swayAcross }) => swayAcross)).toBeGreaterThan(
+            mean(slow, ({ swayAcross }) => swayAcross) + 8
+        );
     });
 
     it.each([
@@ -114,11 +197,14 @@ describe('bubbles', () => {
         const open = [...popped.values()].filter(({ x }) => x >= 500);
         expect(under.length).toBeGreaterThan(0);
         expect(open.length).toBeGreaterThan(0);
-        for (const { y } of under) {
+        // But for those that pop on their way
+        expect(topmost(under).length).toBeGreaterThan(0);
+        expect(topmost(open).length).toBeGreaterThan(0);
+        for (const { y } of topmost(under)) {
             expect(y).toBeGreaterThan(60);
             expect(y).toBeLessThanOrEqual(70);
         }
-        for (const { y } of open) expect(y).toBeLessThanOrEqual(30);
+        expect(Math.min(...open.map(({ y }) => y))).toBeLessThanOrEqual(30);
     });
 
     it('come from middle and near fish, never from far ones', () => {
@@ -176,10 +262,10 @@ describe('bubbles', () => {
         }
         expect(seen.length).toBeGreaterThan(200);
         const bounds = {
-            rise: [34, 52],
+            rise: [20, 74],
             speedUp: [0.05, 0.11],
-            swayRate: [2, 4],
-            swayAcross: [18, 30],
+            swayRate: [1.2, 5.5],
+            swayAcross: [6, 44],
             late: [-0.08, 0.08]
         } as const;
         for (const [key, [least, most]] of Object.entries(bounds)) {
@@ -199,26 +285,26 @@ describe('bubbles', () => {
             const now = bubbleWait({ marked: false, fanfare: 0 }, random);
             expect(rush).toBeGreaterThanOrEqual(0.04);
             expect(rush).toBeLessThanOrEqual(0.16);
-            expect(stream).toBeGreaterThanOrEqual(0.6);
-            expect(stream).toBeLessThanOrEqual(1.4);
-            expect(now).toBeGreaterThanOrEqual(6);
-            expect(now).toBeLessThanOrEqual(18);
+            expect(stream).toBeGreaterThanOrEqual(0.5);
+            expect(stream).toBeLessThanOrEqual(1.7);
+            expect(now).toBeGreaterThanOrEqual(5);
+            expect(now).toBeLessThanOrEqual(22);
         }
     });
 
-    it('leave a vent every 2.2 to 4.2 seconds, the first within its wait and a half, in bursts of one to four', () => {
+    it('leave a vent every 2.2 to 6 seconds, the first within its wait and a half, in bursts of one to six', () => {
         for (let seed = 0; seed < 20; seed++) {
             const world = createWorld(seed, TANK);
             setVents(world, [{ x: 300, y: 650 }]);
             const [vent] = world.vents;
             expect(vent!.every).toBeGreaterThanOrEqual(2.2);
-            expect(vent!.every).toBeLessThanOrEqual(4.2);
+            expect(vent!.every).toBeLessThanOrEqual(6);
             expect(vent!.next).toBeLessThanOrEqual(1.5 * vent!.every);
         }
         const world = createWorld(3, TANK);
         setVents(world, [{ x: 300, y: 650 }]);
         const bursts: number[] = [];
-        run(world, 120, () => {
+        run(world, 200, () => {
             const fresh = world.bubbles.filter((bubble) => bubble.life <= STEP);
             if (fresh.length) bursts.push(fresh.length);
             // Up to 6 px right of the vent, and a step's sway
@@ -227,7 +313,7 @@ describe('bubbles', () => {
                 expect(x).toBeLessThanOrEqual(306.5);
             }
         });
-        expect(new Set(bursts)).toEqual(new Set([1, 2, 3, 4]));
+        expect(new Set(bursts)).toEqual(new Set([1, 2, 3, 4, 5, 6]));
     });
 
     it("rise in gold all along the owner's fish as it comes in, once half of it shows, a number drawn each time", () => {

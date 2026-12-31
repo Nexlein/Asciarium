@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { PLAIN_SWIM } from '../personality.ts';
 import type { Swim } from '../personality.ts';
+import { smooth } from '../easing.ts';
 import { addFish } from './entering.ts';
 import { TANK, cruising, plain, run, strokes } from './fixture.ts';
 import { STEP } from './place.ts';
 import { tap } from './frights.ts';
-import { hold, release } from './swim.ts';
+import { DASH_TIME, hold, release } from './swim.ts';
 import type { Depth, Swimmer, Tank, World } from './types.ts';
 import { advance, createWorld, settleWorld } from './world.ts';
 
@@ -251,7 +252,7 @@ function cruisingPace(fish: Swimmer): number {
 /** How many times a fish turns round in ten minutes, in a tank of the tests' size, when its habit is to turn of its
  * own accord once in `wander` seconds. */
 function ownTurns(wander: number): number {
-    const { world, fish } = swimmer({ habits: { wander, start: 0.6, dash: 1 } }, 1, TANK);
+    const { world, fish } = swimmer({ habits: { wander, start: 0.6, dash: 1, drift: 1 } }, 1, TANK);
     let count = 0;
     run(world, 600, () => {
         if (fish.turn && fish.turning === 0) count++;
@@ -406,8 +407,8 @@ describe("a fish's own swim", () => {
     });
 
     it('speeds up from rest in its own time, and darts off as hard as it does', () => {
-        const quick = swimmer({ habits: { wander: 40, start: 0.3, dash: 1.2 } });
-        const slow = swimmer({ habits: { wander: 40, start: 1.1, dash: 0.8 } });
+        const quick = swimmer({ habits: { wander: 40, start: 0.3, dash: 1.2, drift: 1 } });
+        const slow = swimmer({ habits: { wander: 40, start: 1.1, dash: 0.8, drift: 1 } });
         for (const { world, fish } of [quick, slow]) {
             fish.going = 0;
             run(world, 0.31);
@@ -419,8 +420,57 @@ describe("a fish's own swim", () => {
             run(world, STEP);
         }
         // Its dash on top of how far it has sped up
-        expect(quick.fish.pace / quick.fish.going).toBeCloseTo(1 + 2.5 * 1.2, 1);
-        expect(slow.fish.pace / slow.fish.going).toBeCloseTo(1 + 2.5 * 0.8, 1);
+        expect(quick.fish.pace / smooth(quick.fish.going)).toBeCloseTo(1 + 2.5 * 1.2, 1);
+        expect(slow.fish.pace / smooth(slow.fish.going)).toBeCloseTo(1 + 2.5 * 0.8, 1);
+    });
+
+    it('startled just after a turn or let go, gets to its pace at once, however slowly it sets off', () => {
+        const { world, fish } = swimmer({ habits: { wander: 40, start: 2.4, dash: 1, drift: 1 } });
+        fish.going = 0;
+        fish.dash = DASH_TIME;
+        const from = fish.x;
+        run(world, 0.5);
+        expect(fish.going).toBe(1);
+        // Nearly as far as a second of its cruise already
+        expect(fish.x - from).toBeGreaterThan(fish.speed * 0.8);
+    });
+
+    it('goes to another height now and then, whatever its path: a roamer often, the others seldom', () => {
+        const changes = (['roams', 'level', 'waves'] as const).map((style) => {
+            const { world, fish } = swimmer({
+                path: { ...PLAIN_SWIM.path, style, climb: 0.1 },
+                habits: { ...PLAIN_SWIM.habits, wander: Infinity }
+            });
+            fish.roam.next = 0;
+            let count = 0;
+            let was = fish.roam.now;
+            const lanes = trace(world, 600, () => {
+                if (fish.roam.now && fish.roam.now !== was) count++;
+                was = fish.roam.now;
+                return fish.lane;
+            });
+            expect(steepest(lanes)).toBeLessThan(0.01);
+            expect(span(lanes)).toBeGreaterThan(0.2);
+            return count;
+        }) as [number, number, number];
+        for (const seldom of changes.slice(1)) {
+            expect(seldom).toBeGreaterThan(4);
+            expect(seldom).toBeLessThan(changes[0] / 2);
+        }
+    });
+
+    it('sets off gently: hardly at first, most of it midway, then settling at its pace', () => {
+        const { world, fish } = swimmer({ habits: { wander: 40, start: 2, dash: 1, drift: 1 } });
+        fish.going = 0;
+        const paces = Array.from({ length: 4 }, () => {
+            run(world, 0.5);
+            return fish.pace;
+        });
+        const gains = paces.map((pace, at) => pace - (paces[at - 1] ?? 0));
+        expect(gains[0]).toBeGreaterThan(0);
+        for (const middle of [gains[1]!, gains[2]!])
+            for (const end of [gains[0]!, gains[3]!]) expect(middle).toBeGreaterThan(end * 1.5);
+        expect(fish.pace).toBeCloseTo(1, 1);
     });
 
     it('turns round of its own accord as often as its habit says', () => {

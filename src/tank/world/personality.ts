@@ -55,7 +55,7 @@ export interface Swim {
         rate: number;
         wobble: number;
         kick: number;
-        /** A roamer: how fast it climbs or dives to its next height, in the tank's heights per second. */
+        /** How fast it climbs or dives to its next height, in the tank's heights per second. */
         climb: number;
     };
     /** How far it tilts its nose up as it climbs, down as it dives: degrees per pixel a second, at most `most`
@@ -66,8 +66,9 @@ export interface Swim {
     /** The moves it makes, and how often: one in `every` seconds, on average. */
     moves: { kinds: readonly Move[]; every: number };
     /** How often it turns round of its own accord (once in `wander` seconds, on average), how many seconds it takes to
-     * speed up from rest, how hard it darts off a tap or in a sprint (a share of the tank's dash). */
-    habits: { wander: number; start: number; dash: number };
+     * speed up from rest, how hard it darts off a tap or in a sprint (a share of the tank's dash), and how readily it
+     * lets a current carry it (a share of what the others do). */
+    habits: { wander: number; start: number; dash: number; drift: number };
     /** A stroke's burst and its glide, shares of its cruise, and how quickly its pace eases from one stride to the
      * next, per second. */
     strides: { burst: number; glide: number; ease: number };
@@ -126,9 +127,9 @@ const BODIES: readonly [BodyKind, ...BodyKind[]] = [
     { head: [0, 0.02], growth: [4, 6], span: [14, 20], sway: [0.04, 0.06], quicker: 1.5 }
 ];
 
-/** What sets the swim, the ranges each draw is taken in. Speed, beat, how quickly it speeds up and how hard it darts
- * grow with the energy, from its calmest to its liveliest. A path's reach: a bob for one level or roaming, long waves
- * for the waves. */
+/** What sets the swim, the ranges each draw is taken in. Speed, beat, how quickly it speeds up, how hard it darts and
+ * how well it holds against a current grow with the energy, from its calmest to its liveliest. A path's reach: a bob
+ * for one level or roaming, long waves for the waves. */
 const DRAWN = {
     speed: [12, 44],
     beat: [4, 9],
@@ -146,7 +147,7 @@ const DRAWN = {
         ]
     },
     moves: { count: 2, every: [30, 80] },
-    habits: { wander: [20, 90], start: [1.1, 0.3], dash: [0.8, 1.2] },
+    habits: { wander: [20, 90], start: [2.4, 0.8], dash: [0.8, 1.2], drift: [1.3, 0.6] },
     strides: { burst: [1.15, 1.5], glide: [0.15, 0.45], ease: [1, 2.5] }
 } as const;
 
@@ -166,7 +167,7 @@ export const PLAIN_SWIM: Swim = {
     tilt: { gain: 0, most: 0, ease: 1 },
     mood: { swing: 0, periods: [60, 60] },
     moves: { kinds: [], every: Infinity },
-    habits: { wander: 40, start: 0.6, dash: 1 },
+    habits: { wander: 40, start: 0.6, dash: 1, drift: 1 },
     strides: { burst: 1.3, glide: 0.3, ease: 1.6 }
 };
 
@@ -236,7 +237,8 @@ function drawSwim(random: Random): Swim {
         habits: {
             wander: within(random, DRAWN.habits.wander),
             start: along(DRAWN.habits.start, energy),
-            dash: along(DRAWN.habits.dash, energy)
+            dash: along(DRAWN.habits.dash, energy),
+            drift: along(DRAWN.habits.drift, energy)
         },
         strides: {
             burst: within(random, DRAWN.strides.burst),

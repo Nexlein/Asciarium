@@ -5,7 +5,7 @@ import type { Personality } from '../personality.ts';
 import { FANFARE, bubbleWait } from './bubbles.ts';
 import { mindOf } from './minds.ts';
 import { bobReach, bobbed, clamp, heightTo, laneAt, lineOf, room, sway } from './place.ts';
-import { AROUND, ROAM_WAIT, moveWait, splash, strideTime } from './swim.ts';
+import { AROUND, moveWait, roamWait, splash, strideTime } from './swim.ts';
 import { nextStyle } from './turning.ts';
 import type { Depth, Swimmer, Tank, World } from './types.ts';
 
@@ -150,7 +150,7 @@ export function addFish(
         moods: [between(random, 0, 2 * Math.PI), between(random, 0, 2 * Math.PI)],
         move: { now: undefined, next: moveWait(random, ways.moves.every) },
         lift: 0,
-        roam: { now: undefined, next: within(random, ROAM_WAIT) },
+        roam: { now: undefined, next: roamWait(random, personality.swim.path) },
         pitch: dive ? -dive.nose : 0,
         dive,
         exit: undefined,
