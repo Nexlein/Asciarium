@@ -10,6 +10,9 @@ Small changes, step by step. Each recipe names the files to touch and the checks
 | [Retune a limit](#retune-a-limit)                                  | a limit, a wait or a cache                                               |
 | [Add a piece to the seabed](#add-a-piece-to-the-seabed)            | a piece in characters, in pixels or in low poly, still or alive, or sand |
 | [Add a way in or out](#add-a-way-in-or-out)                        | how a fish goes into the water or leaves it                              |
+| [Add a weather](#add-a-weather)                                    | something new in the sky or on the water                                 |
+| [Change the night sky](#change-the-night-sky)                      | the stars, the constellations                                            |
+| [Add a piece to the sky](#add-a-piece-to-the-sky)                  | something the page arrives under                                         |
 | [Add a style to the owner's fish](#add-a-style-to-the-owners-fish) | another way to draw his skeleton                                         |
 | [Change what the creatures say](#change-what-the-creatures-say)    | the lines of those that pass by                                          |
 | [Add a creature that passes by](#add-a-creature-that-passes-by)    | a kind beside the octopus, the shrimp, the jellyfish and the turtle      |
@@ -134,6 +137,49 @@ How a fish goes into the water or leaves it ([Ways in and out](design.md#ways-in
 | Exit: a fish swapped out                 | `src/tank/world/exits.ts`: its weight in `EXIT.ways`, `planExit`                                                                                                                                                    | in `src/tank/world/sim/leaving.ts`, its case in `Exit`, `leaveBy`, and `isOut` past a wall; its motion in `swim.ts` and `place.ts`; the fade in `school.ts`                                                                                                                           | `exits.test.ts`, `leaving.test.ts`, `seeds.test.ts`, `e2e/tank-swap.spec.ts`                              |
 
 A way under way is the swimmer's own state: `Swimmer.exit` (out) and `Swimmer.dive` (down or up) in `src/tank/world/sim/types.ts`, a case each for a new one. Held still, every way ends at once: `settleWorld` (`src/tank/world/sim/world.ts`) must end the new one too. `seeds.test.ts` goes over every way in and out by hand: add the new one there. Then the table in [Ways in and out](design.md#ways-in-and-out).
+
+## Add a weather
+
+What it is: [The weather](design.md#the-weather).
+
+| Where                    | What                                                                                                                                                                                    |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/tank/world/sky.ts`  | its name in `Weather`, its weight in each season of `WEATHER` (a draw of 0.5 stays "clouds": the visual tests' sky), its ranges in `SKY`                                                |
+| `src/styles/descent.css` | the sky's grey and the rays under it, by `data-weather`                                                                                                                                 |
+| If something falls       | its kind in `Fall` and its delay (`sky.ts`), how it falls (`MOTION.fall`, `paintFall` in `src/tank/draw/sky-view.ts`), its look in `LOOKS`                                              |
+| If it lands on the water | how many (`RATE`) and how (`LAND`) in `src/tank/world/surface.ts`; its drawing in each style (`DRAWINGS` in `src/tank/draw/surface-view.ts`), its colour in `src/styles/tank/water.css` |
+| `docs/design.md`         | its row                                                                                                                                                                                 |
+
+Checks: the types ask for its ranges in `SKY`; `src/tank/world/sky.test.ts`, `src/tank/world/surface.test.ts`, `e2e/tank-weather.spec.ts`.
+
+## Change the night sky
+
+What it is: [ADR 0083](adr/0083-a-night-sky-never-twice-the-same.md).
+
+| To change                                                                        | Where                                                                                                 |
+| -------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| how many stars and constellations                                                | `SKY` in `src/tank/world/sky.ts`                                                                      |
+| how a star looks, how the loose ones gather                                      | `STAR`, `NIGHT` in `src/tank/world/stars.ts`; its drawing in each style: `src/tank/draw/star-view.ts` |
+| the invented constellations, how often a real one comes, how the lines are drawn | `INVENTED`, `REAL_CHANCE`, `DASHES` in `src/tank/world/constellations.ts`                             |
+| how the lines come in                                                            | `LINES` in `src/tank/draw/constellations-view.ts`                                                     |
+| a real constellation's stars or lines                                            | its line in `src/tank/world/star-atlas.ts`, said in its header as a change                            |
+
+Checks: `src/tank/world/stars.test.ts`, `src/tank/world/constellations.test.ts`, `src/tank/world/star-atlas.test.ts`, `e2e/tank-descent.spec.ts`.
+
+## Add a piece to the sky
+
+What it is: [ADR 0084](adr/0084-the-whole-sky-in-three-styles.md).
+
+| Where                                                   | What                                                                                             |
+| ------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `src/tank/world/sky.ts`                                 | when it comes and where, in `planSky`; how large and how clear, in `LOOKS`                       |
+| `src/tank/world/sky-shapes.ts`                          | its shape, drawn from ranges, and what it is in characters                                       |
+| `src/tank/pixel-art/sky.ts`, `src/tank/low-poly/sky.ts` | the same shape in pixels, its letters tones; in flats                                            |
+| `src/tank/draw/sky-view.ts`                             | its three ways, given to `inStyle`; the size of its characters in `FONT`; how it moves, `MOTION` |
+| `src/styles/descent.css`                                | its colour, by the hour and the theme                                                            |
+| `docs/adr/0084-the-whole-sky-in-three-styles.md`        | its row                                                                                          |
+
+Checks: `src/tank/world/sky.test.ts`, `src/tank/world/sky-shapes.test.ts`, `src/tank/pixel-art/sky.test.ts`, `src/tank/low-poly/sky.test.ts`, `e2e/tank-descent.spec.ts`.
 
 ## Add a style to the owner's fish
 

@@ -149,17 +149,22 @@ export const seedRandom = (page: Page, value = 0.5) =>
     }, value);
 
 /** A seeded random for the tank: its draws differ, as on a visit, and are the same on every run (mulberry32, as
- * `seeded` in src/tank/world/chance.ts). An init script: call it before `goto`. */
-export const seedSequence = (page: Page, seed: number) =>
-    page.addInitScript((start) => {
-        let state = start;
-        Math.random = () => {
-            state = (state + 0x6d_2b_79_f5) | 0;
-            let t = Math.imul(state ^ (state >>> 15), 1 | state);
-            t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-            return ((t ^ (t >>> 14)) >>> 0) / 4_294_967_296;
-        };
-    }, seed);
+ * `seeded` in src/tank/world/chance.ts). With `low`, that share of them come under a twentieth, so that what is rare
+ * comes often. An init script: call it before `goto`. */
+export const seedSequence = (page: Page, seed: number, low = 0) =>
+    page.addInitScript(
+        ([start, share]) => {
+            let state = start;
+            Math.random = () => {
+                state = (state + 0x6d_2b_79_f5) | 0;
+                let t = Math.imul(state ^ (state >>> 15), 1 | state);
+                t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+                const drawn = ((t ^ (t >>> 14)) >>> 0) / 4_294_967_296;
+                return drawn < share ? (drawn / share) * 0.05 : drawn;
+            };
+        },
+        [seed, low] as const
+    );
 
 /** The tank booted the same way on every run: its draws seeded (seedSequence), on the fixed day (DAY), and its clock
  * paused before the page loads. The page loads and the fish come in, drawn where they start; then only the time a

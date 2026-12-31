@@ -1,6 +1,7 @@
 // Low poly drawings that stand in a character's place and take its colour (docs/adr/0076-low-poly-on-the-seabed.md), as
-// the pixel motifs do (src/tank/pixel-art/motifs.ts): a bubble, its pop, a crumb of food, each drawn from rules and
-// ranges, a unit a CSS pixel. The seabed's are its own: src/tank/seabed/low-poly/motifs.ts. Pure: no page.
+// the pixel motifs do (src/tank/pixel-art/motifs.ts): a bubble, its pop, a crumb of food, a star, each drawn from
+// rules and ranges, a unit a CSS pixel. The seabed's are its own (src/tank/seabed/low-poly/motifs.ts), and the
+// weather's (weather.ts). Pure: no page.
 import { drawCount, within } from '../world/chance.ts';
 import type { Random } from '../world/chance.ts';
 import { cap, facesOf, near, quad, ring, roundAt } from './solids.ts';
@@ -8,7 +9,7 @@ import type { Place, Point, Solid } from './solids.ts';
 
 /** What a motif's face is painted with: the colour around it, at the tone its light gives it; or that colour held
  * lighter, darker or thin, as a pixel motif's (TONES in src/tank/pixel-art/rows.ts). */
-type MotifTint = 'own' | 'light' | 'dark' | 'glow';
+export type MotifTint = 'own' | 'light' | 'dark' | 'glow';
 export type Motif = Solid<MotifTint>;
 
 /** A bubble: its sides; how even its rim is; how far in the rim's inner edge is, a share of its radius; under this
@@ -31,6 +32,13 @@ export const glint = (random: Random, [x, y]: Place, radius: number): Point[] =>
         near(random, [x + radius * across, y + radius * down, 0], radius * GLINT.stray)
     );
 
+/** A round's rim cut in flats: its edge, and the same points further in. */
+export const flats = (edge: readonly Point[], inside: readonly Point[]): Point[][] =>
+    edge.flatMap((from, at) => {
+        const next = (at + 1) % edge.length;
+        return quad(from, edge[next]!, inside[next]!, inside[at]!);
+    });
+
 /** A bubble `radius` pixels round: a rim cut in flats, thin inside, a glint; a small one a cut stone. */
 export function bubble(random: Random, radius: number): Motif {
     const middle: Point = [radius, radius, 0];
@@ -49,13 +57,9 @@ export function bubble(random: Random, radius: number): Motif {
         radius + (y - radius) * inner,
         radius * 0.4
     ]);
-    const flats = rim.flatMap((from, at) => {
-        const next = (at + 1) % rim.length;
-        return quad(from, rim[next]!, inside[next]!, inside[at]!);
-    });
     return {
         ...box,
-        faces: facesOf<MotifTint>('own', flats).concat(
+        faces: facesOf<MotifTint>('own', flats(rim, inside)).concat(
             facesOf('glow', [inside]),
             facesOf('light', [glint(random, [radius, radius], radius)])
         )
@@ -103,3 +107,22 @@ export function stone(random: Random, sides: number, across: number, stray: numb
     const off = () => across * within(random, HEART);
     return { wide: 2 * across, high: 2 * across, faces: facesOf('own', cap(rim, [off(), off(), across])) };
 }
+
+/** A star: how many arms it has; how far out the corners between them are, a share of its radius. */
+const STAR = { arms: [4, 8], between: [0.25, 0.55] } as const;
+
+/** A star `radius` pixels round, of as many arms as told or drawn, cut to its middle. */
+export function star(random: Random, radius: number, arms = drawCount(random, STAR.arms)): Motif {
+    const turn = random() * Math.PI;
+    const short = radius * within(random, STAR.between);
+    const points = Array.from({ length: 2 * arms }, (_, at) =>
+        roundAt([radius, radius], turn + (at * Math.PI) / arms, at % 2 ? short : radius)
+    );
+    return { wide: 2 * radius, high: 2 * radius, faces: facesOf('own', cap(points, [radius, radius, radius / 2])) };
+}
+
+/** How many arms a snowflake has, always. */
+const FLAKE_ARMS = 6;
+
+/** A snowflake `radius` pixels round. */
+export const flake = (random: Random, radius: number): Motif => star(random, radius, FLAKE_ARMS);

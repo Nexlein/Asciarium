@@ -1,8 +1,7 @@
-// The shooting star's flight (descent-view.ts): either way, drawn within its ranges, a phone's shorter; the rain's
-// drops, leaning alike either way. The browser
-// tests (e2e/tank-descent.spec.ts) fly it in the page.
+// The shooting star's flight (sky-view.ts): either way, drawn within its ranges, a phone's shorter. The browser tests
+// (e2e/tank-descent.spec.ts) show the sky in the page.
 import { describe, expect, it } from 'vitest';
-import { dropGlyph, meteorFlight } from './descent-view.ts';
+import { meteorFlight } from './sky-view.ts';
 import { seeded } from '../world/chance.ts';
 import type { Screen } from '../world/screen-kind.ts';
 
@@ -18,19 +17,17 @@ const PHONE_SKY = 22.5;
 describe.each(['wide', 'phone'] as const)('a shooting star on a %s screen', (screen) => {
     const flights = Array.from({ length: 200 }, (_, seed) => meteorFlight(seeded(seed), screen));
 
-    it('flies either way, its tail behind its head, its slant down the way it flies', () => {
+    it('flies either way, its slant down the way it flies', () => {
         const right = flights.filter((flight) => !flight.left);
         const left = flights.filter((flight) => flight.left);
         // About half each way
         expect(right.length).toBeGreaterThan(70);
         expect(left.length).toBeGreaterThan(70);
-        for (const { translate, rotate, text } of right) {
-            expect(text).toBe('----*');
+        for (const { translate, rotate } of right) {
             expect(translate).toMatch(/^\d/);
             expect(rotate).toBeGreaterThan(0);
         }
-        for (const { translate, rotate, text } of left) {
-            expect(text).toBe('*----');
+        for (const { translate, rotate } of left) {
             expect(translate).toMatch(/^-\d/);
             expect(rotate).toBeLessThan(0);
         }
@@ -64,7 +61,6 @@ describe('a shooting star', () => {
         expect(meteorFlight(() => 0.5, 'wide')).toMatchObject({
             translate: '14.00rem 4.00rem',
             took: 0.8,
-            text: '----*',
             left: false
         });
     });
@@ -76,19 +72,5 @@ describe('a shooting star', () => {
             const along = Math.abs(Number.parseFloat(translate));
             expect(from * PHONE_SKY + along).toBeLessThan(PHONE_SKY);
         }
-    });
-});
-
-describe('a rain drop', () => {
-    it('leans alike either way, straight down between, and as it always did at the middle of the slant', () => {
-        for (const slant of [0, 0.05, 0.1, 0.12, 0.2, 0.35]) {
-            const [left, right] = [dropGlyph(-slant), dropGlyph(slant)];
-            expect(left === '|').toBe(right === '|');
-        }
-        expect(dropGlyph(0.1)).toBe('|');
-        expect(dropGlyph(0.2)).toBe('\\');
-        expect(dropGlyph(-0.2)).toBe('/');
-        // The middle of the old range, -0.125
-        expect(dropGlyph(-0.125)).toBe('/');
     });
 });

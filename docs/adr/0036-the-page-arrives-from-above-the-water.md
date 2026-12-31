@@ -1,6 +1,6 @@
 # ADR 0036: The page arrives from above the water
 
-- Status: Superseded by [ADR 0051](0051-the-tank-when-the-store-is-slow-or-fails.md), partly: the visitor's own fish when `/api/me` is late; by [ADR 0081](0081-a-shorter-arrival-the-same-day.md), partly: how long it is, how high it starts, and what the words and the first fish draw
+- Status: Superseded by [ADR 0051](0051-the-tank-when-the-store-is-slow-or-fails.md), partly: the visitor's own fish when `/api/me` is late; by [ADR 0081](0081-a-shorter-arrival-the-same-day.md), partly: how long it is, how high it starts, and what the words and the first fish draw; by [ADR 0082](0082-weather-at-the-surface.md), partly: the weather, and what of it shows under the water
 - Date: 2026-12-13
 - Links: [ADR 0010](0010-accessibility-and-motion.md), [ADR 0030](0030-the-decor-is-generated-from-rules.md), [ADR 0035](0035-three-ways-into-the-water.md)
 
@@ -35,3 +35,4 @@ The page opened straight on the tank, every fish already swimming. The owner wan
 - 2026-12-15, Consequences, the water: `water` in `src/tank/tank.ts` → in `src/tank/arrivals.ts`, the boot split out of tank.ts ([#116](https://github.com/Nexlein/Asciarium/pull/116))
 - 2026-12-15, Consequences, the world and its tests: `src/tank/sim.ts`, `src/tank/sim.test.ts` → `src/tank/sim/entering.ts`, `src/tank/sim/entering.test.ts`, sim.ts split into `src/tank/sim/` ([#117](https://github.com/Nexlein/Asciarium/pull/117))
 - 2026-12-15, Decision, The camera and The sky, and Consequences: `src/tank/descent.ts`, `src/tank/sky.ts`, `src/tank/sim/entering.ts`, `src/tank/school.ts`, `src/tank/descent-view.ts`, `src/tank/sky.test.ts`, `src/tank/descent.test.ts`, `src/tank/sim/entering.test.ts`, `src/tank/school.test.ts` → `src/tank/world/descent.ts`, `src/tank/world/sky.ts`, `src/tank/world/sim/entering.ts`, `src/tank/world/school.ts`, `src/tank/draw/descent-view.ts`, `src/tank/world/sky.test.ts`, `src/tank/world/descent.test.ts`, `src/tank/world/sim/entering.test.ts`, `src/tank/world/school.test.ts`, src/tank/ sorted into folders by job ([#118](https://github.com/Nexlein/Asciarium/pull/118))
+- 2026-12-30, Consequences, the four layers: painted by `src/tank/draw/descent-view.ts` → the sky by `src/tank/draw/sky-view.ts`, the sea by `src/tank/draw/sea-view.ts`, the splash and the rush by `src/tank/draw/descent-view.ts`, split as the sky took three styles ([#210](https://github.com/Nexlein/Asciarium/pull/210))

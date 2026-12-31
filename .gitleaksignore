@@ -1,0 +1,3 @@
+# False alarms of the secret scan (docs/checks.md), each looked at: the scan reads every commit, so one stays in it.
+# The name of a file, src/tank/draw/keyed.ts, in the code map: "key" and what follows it passed for a key and its value
+05a99e8b4407710f042bc2d3c4da10bfe9665e02:.claude/codemap.md:generic-api-key:433

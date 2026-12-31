@@ -3,6 +3,7 @@
 // (src/tank/low-poly/light.ts); facets.ts makes flat shapes of it. Pure: no page.
 import { within } from '../world/chance.ts';
 import type { Random } from '../world/chance.ts';
+import type { Place } from '../world/stars.ts';
 
 /** A point: across, down, and toward the viewer. */
 export type Point = readonly [x: number, y: number, z: number];
@@ -52,7 +53,7 @@ export const near = (random: Random, [x, y, z]: Point, by: number): Point => [
 ];
 
 /** A place on the drawing: across, and down. */
-export type Place = readonly [x: number, y: number];
+export type { Place };
 /** A place, or a point as seen from the front. */
 export type Seen = readonly [x: number, y: number, ...out: unknown[]];
 
@@ -254,22 +255,28 @@ export function mesh(outline: readonly Point[], inside: readonly Point[]): Trian
     return cut;
 }
 
+/** Quads between each two cuts beside each other, from point to point down them. */
+export function slats(cuts: readonly (readonly Point[])[]): Point[][] {
+    return cuts
+        .slice(1)
+        .flatMap((cut, at) =>
+            cut.slice(1).flatMap((foot, row) => quad(cuts[at]![row]!, cut[row]!, foot, cuts[at]![row + 1]!))
+        );
+}
+
 /** A limb along a line, half as wide at each of its points as told, a ridge down its middle that comes out `rise` times
  * as far: a stretch from one point to the next is two triangles either side. */
 export function limb(line: readonly Place[], widths: readonly number[], rise = 0.9): Point[][] {
-    const cuts = line.map(([x, y], at) => {
+    const cuts = line.map(([x, y], at): Point[] => {
         const wide = widths[at]!;
         const [acrossX, acrossY] = acrossAt(line, at).map((way) => way * wide) as [number, number];
-        return {
-            left: [x + acrossX, y + acrossY, 0],
-            ridge: [x, y, wide * rise],
-            right: [x - acrossX, y - acrossY, 0]
-        } as const satisfies Record<string, Point>;
+        return [
+            [x + acrossX, y + acrossY, 0],
+            [x, y, wide * rise],
+            [x - acrossX, y - acrossY, 0]
+        ];
     });
-    return cuts.slice(1).flatMap((to, at) => {
-        const from = cuts[at]!;
-        return quad(from.left, to.left, to.ridge, from.ridge).concat(quad(from.ridge, to.ridge, to.right, from.right));
-    });
+    return slats(cuts);
 }
 
 /** Across, or down: where in a point each is. */

@@ -19,6 +19,7 @@ import {
     light,
     nextFrames,
     seedRandom,
+    seedSequence,
     simWait
 } from './tank.ts';
 
@@ -45,7 +46,8 @@ test('each visit draws the stalks, the rays and the surface anew, the stalks dra
                 ),
                 facets: document.querySelectorAll('.kelp .facet').length,
                 rays: [...document.querySelectorAll<HTMLElement>('.ray')].map(({ style }) => style.cssText),
-                surface: document.querySelector('.tank-wave')!.textContent.slice(0, 28)
+                // Its characters, or its drawings
+                surface: document.querySelector('.tank-wave')!.innerHTML
             }))
         );
     }
@@ -55,6 +57,62 @@ test('each visit draws the stalks, the rays and the surface anew, the stalks dra
     // The other visit's in low poly
     expect(one!.facets).toBe(0);
     expect(other!.facets).toBeGreaterThan(4);
+});
+
+test('the surface comes in each style, past both sides of the widest screens as it drifts', async ({ page }) => {
+    await page.setViewportSize({ width: 3840, height: 900 });
+    const styles = new Set<string>();
+    for (const seed of [1, 2, 3, 4, 5, 6, 7, 8]) {
+        await seedSequence(page, seed);
+        await page.goto('/');
+        const { style, left, right, length, high } = await page.evaluate(() => {
+            const wave = document.querySelector('.tank-wave')!;
+            const { left: from, right: to, height } = wave.getBoundingClientRect();
+            const path = wave.querySelector('path')?.getAttribute('d');
+            // Two of its lengths side by side, or its characters: as far as it drifts before it starts again
+            const lengths = wave.children.length || wave.textContent.length / 28;
+            return {
+                // Pixels are squares, their sides level; flats, slanted
+                style: path ? (path.includes('h') ? 'pixel' : 'facets') : 'ascii',
+                left: from,
+                right: to,
+                length: (to - from) / lengths,
+                high: height
+            };
+        });
+        styles.add(style);
+        expect(left).toBeLessThanOrEqual(1);
+        expect(right - length).toBeGreaterThan(3840 - length);
+        expect(length).toBeCloseTo(28 * 9, 0);
+        expect(high).toBeLessThan(40);
+        if (styles.size === 3) break;
+    }
+    expect(styles.size).toBe(3);
+});
+
+test('the rays slant, and the surface drifts, one way or the other from visit to visit', async ({ page }) => {
+    const seen = { rays: new Set<number>(), surface: new Set<string>() };
+    for (let visit = 1; visit <= 12 && seen.rays.size + seen.surface.size < 4; visit++) {
+        await seedSequence(page, visit);
+        await page.goto('/');
+        const { rays, surface, width } = await page.evaluate(() => ({
+            rays: [...document.querySelectorAll<HTMLElement>('.ray')].map((ray) => ({
+                slant: Number.parseFloat(ray.style.rotate),
+                middle: ray.offsetLeft + ray.offsetWidth / 2
+            })),
+            surface: document.querySelector('.tank-wave')!.getAnimations()[0]!.effect!.getTiming().direction!,
+            width: document.querySelector<HTMLElement>('.tank')!.offsetWidth
+        }));
+        const ways = new Set(rays.map(({ slant }) => Math.sign(slant)));
+        // All one way, the first by the side their feet lean to
+        expect(ways.size).toBe(1);
+        const [way] = [...ways] as [number];
+        const [first] = rays;
+        expect(way > 0 ? first!.middle : width - first!.middle).toBeLessThan(width / 2);
+        seen.rays.add(way);
+        seen.surface.add(surface);
+    }
+    expect(seen).toEqual({ rays: new Set([1, -1]), surface: new Set(['normal', 'reverse']) });
 });
 
 test('the decor’s stalks keep their line height under the visitor’s text spacing', async ({ page }) => {

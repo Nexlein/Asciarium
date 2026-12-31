@@ -1,8 +1,8 @@
 // The tank's own pixel motifs (docs/adr/0032-ascii-and-pixel-art-mixed.md): the pixel twins of a bubble, of its pop,
-// of a speck of snow and of a crumb of food, each standing in its character's place. Their letters name tones (TONES
-// in rows.ts), so they take the colour their character would. The seabed's motifs are its own:
-// src/tank/seabed/motifs.ts. Pure: no page.
-import { drawCount, drawOne } from '../world/chance.ts';
+// of a speck of snow, of a crumb of food and of a star, each standing in its character's place. Their letters name
+// tones (TONES in rows.ts), so they take the colour their character would. The seabed's motifs are its own
+// (src/tank/seabed/motifs.ts), and the weather's (weather.ts). Pure: no page.
+import { drawCount, drawOne, drawUpTo } from '../world/chance.ts';
 import type { Random } from '../world/chance.ts';
 import { PIXEL, clear, drawn } from './rows.ts';
 import type { Rows } from './rows.ts';
@@ -77,4 +77,20 @@ export function crumb(random: Random): Rows {
     const rows = grid.filter((row) => row.includes('o') || row.includes('d'));
     const columns = [0, 1, 2].filter((x) => rows.some((row) => row[x] !== '.'));
     return rows.map((row) => columns.map((x) => row[x]).join(''));
+}
+
+/** A star about `radius` CSS pixels round, a point at the least. */
+export const starRound = (random: Random, radius: number): Rows => star(random, Math.round(radius / PIXEL - 0.5));
+
+/** A star whose arms reach `arms` pixels, none for a point: straight, slanted or, on a large one, both, the slanted
+ * ones shorter; its middle lit. */
+export function star(random: Random, arms: number): Rows {
+    const kind = drawUpTo(random, Math.min(arms, 2));
+    return drawn(2 * arms + 1, 2 * arms + 1, (x, y) => {
+        const [dx, dy] = [Math.abs(x - arms), Math.abs(y - arms)];
+        if (dx + dy === 0) return 'l';
+        const isStraight = kind !== 1 && (dx === 0 || dy === 0);
+        const isSlanted = kind > 0 && dx === dy && (kind === 1 || 2 * dx <= arms);
+        return isStraight || isSlanted ? 'o' : '.';
+    });
 }
