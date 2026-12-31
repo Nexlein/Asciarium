@@ -25,7 +25,7 @@ type Rgb = readonly [red: number, green: number, blue: number];
  * ink on it; and the lightness and the most chroma of a fish's hue. tests/tokens.test.ts holds them to the page's. */
 export const MIDNIGHT = {
     ink: [230, 234, 240],
-    onWater: [180, 184, 190],
+    onWater: [195, 199, 205],
     gold: [243, 186, 37],
     goldInk: [27, 20, 5],
     fish: { lightness: 0.74, vivid: 0.17 }

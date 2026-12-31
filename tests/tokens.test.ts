@@ -199,6 +199,14 @@ function rayAt(depth: number, tokens: Record<string, string>): [Rgb, number] {
     return [ray, Math.max(0, full * (1 - (above + 100 * depth) / height / (fadesBy / 100)))];
 }
 
+/** This water under no ray, one, two and three that cross, their cores lined up: about the most that do; lower
+ * down, where each is fainter, a little more very rarely (src/tank/draw/decor.ts places, slants and sways them). */
+function underRays(water: Rgb, [ray, alpha]: [Rgb, number]): Rgb[] {
+    const lit = [water];
+    for (let rays = 1; rays <= 3; rays++) lit.push(over(ray, alpha, lit.at(-1)!));
+    return lit;
+}
+
 /** The water `depth` down the tank, 0 at the top to 1 at the floor, as its gradient mixes it (water.css). */
 function waterAt(depth: number, tokens: Record<string, string>): Rgb {
     const [, stop] = /var\(--water-mid\) (\d+)%/.exec(waterCss) ?? [];
@@ -340,18 +348,14 @@ describe('themes', () => {
     );
 
     it.each(all)(
-        '%s: on the water at the top, under no ray, one, or two that cross, and the vignette, the bar reads at AA',
+        '%s: on the water at the top, under up to three rays that cross, and the vignette, the bar reads at AA',
         (_, tokens) => {
-            // At the top, where the bar floats, a ray has faded some already
-            const [ray, alpha] = rayAt(0, tokens);
-            const water = evaluate('var(--water-top)', tokens);
-            const oneRay = over(ray, alpha, water);
+            // At the top, where the bar floats, a ray has faded some already. Three can cross there on a window 640 to
+            // 700 px wide, or on a portrait one near 1080×1920
+            const lit = underRays(evaluate('var(--water-top)', tokens), rayAt(0, tokens));
             // The vignette darkens the corners, where the bar's controls sit: counted at its darkest
             const [shade, depth] = seeThrough(forScheme(derived['--vignette'] ?? '', tokens), tokens);
-            const unders = [water, oneRay, over(ray, alpha, oneRay)].flatMap((under) => [
-                under,
-                over(shade, depth, under)
-            ]);
+            const unders = lit.flatMap((under) => [under, over(shade, depth, under)]);
             const texts: [string, Rgb][] = [
                 ['on-water, its text', evaluate(derived['--on-water'] ?? '', tokens)],
                 ['ink, a control the mouse is over', fromHex(tokens['--ink'])]
@@ -407,10 +411,7 @@ describe('themes', () => {
                     const share = Math.round((100 * from) / stop + ((100 - (100 * from) / stop) * tenth) / 10);
                     const depth = (stop * share) / 100;
                     const water = evaluate(`color-mix(in oklab, var(--water-mid) ${share}%, var(--water-top))`, tokens);
-                    const [ray, alpha] = rayAt(depth, tokens);
-                    const oneRay = over(ray, alpha, water);
-                    const twoRays = over(ray, alpha, oneRay);
-                    for (const behind of [water, oneRay, twoRays, over(ray, alpha, twoRays)]) {
+                    for (const behind of underRays(water, rayAt(depth, tokens))) {
                         const ratio = contrast(text, over(calm, Math.min(1, strength), behind));
                         if (ratio < 4.5)
                             failing.push(`${name}, ${Math.round(depth * 100)}% down: ${ratio.toFixed(2)}:1`);
