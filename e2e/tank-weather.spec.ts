@@ -84,16 +84,20 @@ test('the pause holds the rain where it is, and lets it go again', async ({ page
 
 test('snow melts under the surface, and ice floats by on some visits', async ({ page }) => {
     await openOnIce(page);
-    // Flakes of many sizes
-    const sizes = new Set<string>();
-    const seen = async () => {
-        const sized = await page
-            .locator('.weather-flake')
-            .evaluateAll((all) => all.map((flake) => (flake as HTMLElement).style.fontSize));
-        for (const size of sized) sizes.add(size);
-        return sizes.size;
+    // Flakes large and small, however they are drawn: a character's font, or a drawing's width
+    const sizes = { ascii: new Set<string>(), pixel: new Set<string>(), facets: new Set<string>() };
+    const fewest = async () => {
+        const seen = await page.locator('.weather-flake').evaluateAll((all) =>
+            (all as HTMLElement[]).map(({ style, firstElementChild: drawing }) => {
+                if (!drawing) return ['ascii', style.fontSize] as const;
+                const isPixel = drawing.querySelector('path')!.getAttribute('d')!.includes('h');
+                return [isPixel ? 'pixel' : 'facets', drawing.getAttribute('width')!] as const;
+            })
+        );
+        for (const [style, size] of seen) sizes[style].add(size);
+        return Math.min(...Object.values(sizes).map(({ size }) => size));
     };
-    await expect.poll(seen, simWait(5)).toBeGreaterThan(3);
+    await expect.poll(fewest, simWait(6)).toBeGreaterThan(1);
     const floe = page.locator('.weather-floe').first();
     const before = await floe.evaluate((ice) => ice.style.transform);
     await expect.poll(() => floe.evaluate((ice) => ice.style.transform), simWait(1)).not.toBe(before);

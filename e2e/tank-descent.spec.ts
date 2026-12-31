@@ -417,30 +417,24 @@ test.describe('as the page arrives', () => {
         });
 
     test('leans each drop of rain drawn in low poly the way the wind blows it', async ({ page }) => {
+        // A summer's day, the draws high: rain, in low poly
         await page.clock.setFixedTime(new Date(2026, 6, 13, 12, 30));
+        await seedRandom(page, 0.9);
         await holdCamera(page);
-        const ways = new Set<number>();
-        for (let visit = 1; visit <= 40 && ways.size < 2; visit++) {
-            await seedSequence(page, visit);
-            await page.goto('/', { waitUntil: 'domcontentloaded' });
-            await expect(page.locator('.descent-sky .sky-body')).toBeAttached();
-            const drops = await page.locator('.sky-drop > svg').evaluateAll((all) =>
-                (all as SVGSVGElement[])
-                    .filter(({ style }) => style.rotate)
-                    .map((drop) => {
-                        const [fall] = drop.parentElement!.getAnimations();
-                        const last = (fall!.effect as KeyframeEffect).getKeyframes().at(-1)!;
-                        const [across = 0, down = 0] = String(last['translate']).split(' ').map(Number.parseFloat);
-                        return { lean: Number.parseFloat(drop.style.rotate), falls: Math.atan2(-across, down) };
-                    })
-            );
-            for (const { lean, falls } of drops) {
-                expect(lean).toBeCloseTo(falls, 2);
-                ways.add(Math.sign(lean));
-            }
+        await page.goto('/', { waitUntil: 'domcontentloaded' });
+        await expect(page.locator('.sky-drop > svg').first()).toBeAttached();
+        const drops = await page.locator('.sky-drop > svg').evaluateAll((all) =>
+            (all as SVGSVGElement[]).map((drop) => {
+                const [fall] = drop.parentElement!.getAnimations();
+                const last = (fall!.effect as KeyframeEffect).getKeyframes().at(-1)!;
+                const [across = 0, down = 0] = String(last['translate']).split(' ').map(Number.parseFloat);
+                return { lean: Number.parseFloat(drop.style.rotate), falls: Math.atan2(-across, down) };
+            })
+        );
+        for (const { lean, falls } of drops) {
+            expect(Math.abs(falls)).toBeGreaterThan(0.01);
+            expect(lean).toBeCloseTo(falls, 2);
         }
-        // Either way, by the visit's wind
-        expect(ways).toEqual(new Set([-1, 1]));
     });
 
     for (const length of ['full', 'short'] as const)

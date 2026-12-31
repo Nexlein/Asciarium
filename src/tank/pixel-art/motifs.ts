@@ -79,7 +79,7 @@ export function crumb(random: Random): Rows {
     return rows.map((row) => columns.map((x) => row[x]).join(''));
 }
 
-/** A star `radius` pixels of the page round, a point under that. */
+/** A star about `radius` CSS pixels round, a point at the least. */
 export const starRound = (random: Random, radius: number): Rows => star(random, Math.round(radius / PIXEL - 0.5));
 
 /** A star whose arms reach `arms` pixels, none for a point: straight, slanted or, on a large one, both, the slanted

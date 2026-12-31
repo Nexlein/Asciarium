@@ -29,10 +29,10 @@ const SNOW = { wide: [22, 30], phone: [9, 15] } as const;
  * in its part of the width, in percent, the near ones each this many pixels in from its side; how many times as
  * large as the seabed's they come in low poly, as their characters do. Rays: the first `first` percent in, each next
  * `gap` further, as the page places them (src/styles/tank/water.css), up to `stray` percent off its place, slanted
- * and as wide as drawn; all of them the other way round, from the right, on half of the visits. The surface: one
- * length of its wave, in characters, which it drifts by (`startStill`), and how many times it comes, past the widest
- * screen; how large they are, in pixels, as its font is; a run of `~` is drawn at `runs` of the draws, else a ripple
- * on its own, and a gap of spaces after each, as long as drawn. */
+ * and as wide as drawn; on half of the visits, all of them mirrored. The surface: one length of its wave, in
+ * characters, which it drifts by (`startStill`), and how many times it comes, past the widest screen; how large they
+ * are, in pixels, as its font is; a run of `~` is drawn at `runs` of the draws, else a ripple on its own, and a gap
+ * of spaces after each, as long as drawn. */
 export const DRAWN = {
     far: {
         rows: [9, 16],
@@ -128,14 +128,14 @@ function dress(tank: HTMLElement, random: Random, mix: Mix): void {
             // The first at the left side, the second at the right, its own width in from it
             kelp.style.left = i === 0 ? `${inset}px` : `calc(100% - ${inset}px - 1ch)`;
         });
-    const fromRight = random() < 0.5;
+    const isMirrored = random() < 0.5;
     [...tank.querySelectorAll('.ray')]
         .filter((ray) => ray instanceof HTMLElement)
         .forEach((ray, i) => {
             const { first, gap, stray } = DRAWN.ray;
             const inset = `${(first + gap * i + between(random, -stray, stray)).toFixed(1)}%`;
-            Object.assign(ray.style, fromRight ? { left: 'auto', right: inset } : { left: inset });
-            ray.style.rotate = `${(within(random, DRAWN.ray.slant) * (fromRight ? -1 : 1)).toFixed(1)}deg`;
+            Object.assign(ray.style, isMirrored ? { left: 'auto', right: inset } : { left: inset });
+            ray.style.rotate = `${(within(random, DRAWN.ray.slant) * (isMirrored ? -1 : 1)).toFixed(1)}deg`;
             ray.style.width = `${within(random, DRAWN.ray.width).toFixed(0)}px`;
         });
     const surface = tank.querySelector('.tank-wave');

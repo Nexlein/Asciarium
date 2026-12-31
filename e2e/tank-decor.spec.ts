@@ -104,7 +104,7 @@ test('the rays slant, and the surface drifts, one way or the other from visit to
             width: document.querySelector<HTMLElement>('.tank')!.offsetWidth
         }));
         const ways = new Set(rays.map(({ slant }) => Math.sign(slant)));
-        // All one way, further into the tank from the side they start at
+        // All one way, the first by the side their feet lean to
         expect(ways.size).toBe(1);
         const [way] = [...ways] as [number];
         const [first] = rays;
