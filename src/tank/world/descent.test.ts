@@ -7,7 +7,7 @@ import { seeded } from './chance.ts';
 import type { Range } from './chance.ts';
 import { DESCENT, ENTRY, isUnderWay, planDescent, planEntries, planEntry, playedFrom } from './descent.ts';
 import type { CastPlan, DescentPlan, Entry, First, Length } from './descent.ts';
-import { mixOf } from './mix.ts';
+import { MOTIF_STYLES, mixOf } from './mix.ts';
 
 /** A visit's mix of styles. */
 const MIX = mixOf(1);
@@ -120,9 +120,10 @@ describe('planDescent', () => {
     });
 
     it("rushes bubbles in characters, in pixels and in low poly, as the visit's mix has them", () => {
-        const { rush } = planDescent(seeded(9), 'wide', MIX, 'full');
-        for (const style of ['ascii', 'pixel', 'facets'])
-            expect(rush.filter((bubble) => bubble.style === style).length / rush.length, style).toBeGreaterThan(0.15);
+        const even = { ascii: 1, pixel: 1, facets: 1, mixed: 0 };
+        const { rush } = planDescent(seeded(9), 'wide', even, 'full');
+        for (const style of MOTIF_STYLES)
+            expect(rush.filter((bubble) => bubble.style === style).length / rush.length, style).toBeGreaterThan(0.2);
     });
 });
 

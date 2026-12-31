@@ -1,6 +1,6 @@
 # ADR 0076: Low poly on the seabed
 
-- Status: Accepted
+- Status: Superseded by [ADR 0085](0085-the-whole-seabed-in-three-styles.md), partly: which things come in pixels, and how many may be drawn
 - Date: 2026-12-24
 - Links: supersedes [ADR 0032](0032-ascii-and-pixel-art-mixed.md), partly, and [ADR 0029](0029-small-creatures-are-pixel-art.md), partly; [ADR 0075](0075-low-poly.md), [ADR 0030](0030-the-decor-is-generated-from-rules.md), [ADR 0036](0036-the-page-arrives-from-above-the-water.md), [ADR 0037](0037-download-a-fish-as-a-picture.md), [ADR 0010](0010-accessibility-and-motion.md)
 

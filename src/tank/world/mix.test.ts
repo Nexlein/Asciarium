@@ -20,14 +20,14 @@ describe('the visit’s mix', () => {
             expect(mixed).toBeGreaterThanOrEqual(0.1);
             expect(mixed).toBeLessThanOrEqual(0.35);
         }
-        // Each of the three: a third of what may come in all, never rare, never nearly all, now less, now more
+        // Each of the three: a third of what may come in all; on one visit little of it, on another most, never all
         for (const style of ['ascii', 'pixel', 'facets'] as const) {
             const drawn = mixes.map((mix) => mix[style] / (mix.ascii + mix.pixel + mix.facets));
             expect(drawn.reduce((sum, share) => sum + share, 0) / drawn.length, style).toBeCloseTo(1 / 3, 1);
-            expect(Math.min(...drawn), style).toBeGreaterThan(0.14);
-            expect(Math.min(...drawn), style).toBeLessThan(0.24);
-            expect(Math.max(...drawn), style).toBeGreaterThan(0.45);
-            expect(Math.max(...drawn), style).toBeLessThan(0.61);
+            expect(Math.min(...drawn), style).toBeGreaterThan(0.05);
+            expect(Math.min(...drawn), style).toBeLessThan(0.15);
+            expect(Math.max(...drawn), style).toBeGreaterThan(0.6);
+            expect(Math.max(...drawn), style).toBeLessThan(0.82);
         }
         expect(mixOf(9)).toEqual(mixOf(9));
     });
@@ -38,7 +38,6 @@ describe('the visit’s mix', () => {
             ['ascii'],
             ['ascii', 'pixel'],
             ['pixel', 'facets'],
-            ['ascii', 'mixed', 'facets'],
             ['ascii', 'pixel', 'mixed', 'facets']
         ];
         for (const styles of lists)
@@ -58,9 +57,6 @@ describe('the visit’s mix', () => {
         // Low poly beside the others, twice as readily
         expect(shares(mix, ['pixel', 'facets']).facets).toBeCloseTo(2 / 3, 1);
         expect(shares(mix, ['ascii', 'pixel', 'mixed', 'facets']).facets).toBeCloseTo(0.8 * 0.5, 1);
-        // A thing with no pixel twin comes mixed as often as another comes in pixels
-        expect(shares(mix, ['ascii', 'mixed']).mixed).toBeCloseTo(0.5, 1);
-        expect(shares(mix, ['ascii', 'mixed', 'facets']).mixed).toBeCloseTo(0.25, 1);
     });
 
     it('draws in characters once a floor holds the most it may otherwise, room given back counting again', () => {

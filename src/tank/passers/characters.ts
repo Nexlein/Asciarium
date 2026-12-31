@@ -3,7 +3,7 @@
 import { acrossAt, boundsOf } from '../low-poly/solids.ts';
 import type { Place } from '../low-poly/solids.ts';
 import type { Step } from '../low-poly/tones.ts';
-import type { Tint } from '../seabed/low-poly/tints.ts';
+import type { Tint } from '../seabed/tints.ts';
 import { MIDWAY, isInside } from './parts.ts';
 import type { Creature, Moment, Part } from './parts.ts';
 

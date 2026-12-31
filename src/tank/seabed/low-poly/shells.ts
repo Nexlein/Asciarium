@@ -7,7 +7,7 @@ import { drawCount, within } from '../../world/chance.ts';
 import type { Random, Range } from '../../world/chance.ts';
 import { framed, stone } from './model.ts';
 import type { Faces, Model } from './model.ts';
-import type { Tint } from './tints.ts';
+import type { Tint } from '../tints.ts';
 
 /** A shell coiled in one plane: how many turns, in how many stretches each; how fast it closes on its middle, how thick
  * its tube is at its mouth and how much of that it loses on the way in. */

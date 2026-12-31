@@ -1,12 +1,13 @@
-// The colours of the seabed's low poly things (docs/adr/0076-low-poly-on-the-seabed.md), drawn as the pixel ones' are
+// The colours of what takes the visit's light on the seabed, in low poly (docs/adr/0076-low-poly-on-the-seabed.md) or
+// in pixels (docs/adr/0085-the-whole-seabed-in-three-styles.md), drawn as the pixel creatures' are
 // (docs/adr/0030-the-decor-is-generated-from-rules.md): each thing has a hue of its own and what goes with it; what
 // comes in several, a shell, iron, glass, one of those; what has one in nature, a leaf, wood, a rock, strays from it.
 // For both themes: the light gives each its tones (src/tank/low-poly/tones.ts). Pure: no page.
-import { between, drawUpTo, within } from '../../world/chance.ts';
-import type { Random } from '../../world/chance.ts';
-import type { Lch, Paint } from '../../low-poly/tones.ts';
-import { drawHue } from '../../pixel-art/dyes.ts';
-import type { Hues } from '../../pixel-art/dyes.ts';
+import { between, drawUpTo, within } from '../world/chance.ts';
+import type { Random } from '../world/chance.ts';
+import type { Lch, Paint } from '../low-poly/tones.ts';
+import { drawHue } from '../pixel-art/dyes.ts';
+import type { Hues } from '../pixel-art/dyes.ts';
 
 type Theme = 'night' | 'day';
 
@@ -16,6 +17,7 @@ const NATURE = {
     rock: { stray: 40, night: { l: 0.45, c: 0.045, h: 268 }, day: { l: 0.66, c: 0.066, h: 74 } },
     leaf: { stray: 26, night: { l: 0.626, c: 0.12, h: 162 }, day: { l: 0.54, c: 0.111, h: 160 } },
     farLeaf: { stray: 26, night: { l: 0.42, c: 0.07, h: 172 }, day: { l: 0.69, c: 0.066, h: 196 } },
+    moss: { stray: 34, night: { l: 0.48, c: 0.075, h: 150 }, day: { l: 0.58, c: 0.09, h: 138 } },
     cork: { stray: 14, night: { l: 0.667, c: 0.09, h: 69 }, day: { l: 0.586, c: 0.092, h: 68 } },
     paper: { stray: 14, night: { l: 0.896, c: 0.064, h: 91 }, day: { l: 0.914, c: 0.064, h: 91 } },
     pearl: { stray: 60, night: { l: 0.95, c: 0.014, h: 308 }, day: { l: 0.981, c: 0.011, h: 308 } },
@@ -147,6 +149,7 @@ export function tintsOf(random: Random, hue: number = drawUpTo(random, 359)): Re
         ...FIXED,
         stone: { ...dyed.stone, calm: 0.75 },
         rock: { ...natural.rock, calm: 0.55 },
+        moss: { ...natural.moss, calm: 0.6 },
         body,
         petal: both((theme) => ({ ...body[theme], h: hue + turn })),
         under,

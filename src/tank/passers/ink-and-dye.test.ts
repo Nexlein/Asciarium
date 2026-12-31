@@ -1,6 +1,6 @@
 // The ink an octopus leaves (src/tank/passers/ink.ts) and the colours it takes (dye.ts).
 import { describe, expect, it } from 'vitest';
-import { tintsOf } from '../seabed/low-poly/tints.ts';
+import { tintsOf } from '../seabed/tints.ts';
 import { seeded } from '../world/chance.ts';
 import { dyed } from './dye.ts';
 import type { Paints } from './dye.ts';

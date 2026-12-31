@@ -4,7 +4,8 @@
 import { describe, expect, it } from 'vitest';
 import { hash } from '../../../tests/fixtures.ts';
 import { lightOf } from '../low-poly/light.ts';
-import { tintsOf } from '../seabed/low-poly/tints.ts';
+import { runsOf } from '../pixel-art/relief.ts';
+import { tintsOf } from '../seabed/tints.ts';
 import { seeded } from '../world/chance.ts';
 import { glyphsOfCreature } from './characters.ts';
 import { startCrossing } from './crossing.ts';
@@ -16,7 +17,7 @@ import type { Kind } from './habits.ts';
 import { inkCloud } from './ink.ts';
 import { MIDWAY } from './parts.ts';
 import type { Creature, Moment } from './parts.ts';
-import { pixelsOf, runsOf } from './pixels.ts';
+import { pixelsOf } from './pixels.ts';
 import { whole } from './whole.ts';
 
 const SEEDS = [1, 2, 3, 5, 8, 13, 21, 34, 55, 89];

@@ -8,9 +8,9 @@ import { keysOf } from '../../../shared/json.ts';
 import { OVERHANG } from '../bounds.ts';
 import type { Screen } from '../world/screen-kind.ts';
 import { clamp } from '../world/sim.ts';
-import { drawCount, drawNear, drawOne, drawUpTo, drawWeighted, seeded, shuffled, within } from '../world/chance.ts';
+import { drawNear, drawOne, drawUpTo, drawWeighted, seeded, shuffled, within } from '../world/chance.ts';
 import type { Range } from '../world/chance.ts';
-import { styler } from '../world/mix.ts';
+import { MOTIF_STYLES, styler } from '../world/mix.ts';
 import type { Mix } from '../world/mix.ts';
 import * as facetMotifs from './low-poly/motifs.ts';
 import * as motifs from './motifs.ts';
@@ -107,10 +107,10 @@ export function composeSeabed(cols: number, screen: Screen, random: () => number
     // The scenes: about one per so many columns, of kinds in a drawn order so a floor has a little of each, now and
     // then one twice; one that would not fit beside those before it gives way to the next
     const { columnsEach, stray } = budget.scenes;
-    const count = clamp(
-        drawNear(random, [cols / columnsEach - stray, cols / columnsEach + stray]),
-        ...budget.scenes.count
-    );
+    const [least, greatest] = budget.scenes.count;
+    // On the widest screens too, now and then fewer than the most
+    const about = Math.min(cols / columnsEach, greatest - stray);
+    const count = clamp(drawNear(random, [about - stray, about + stray]), least, greatest);
     const edge = SIDE - budget.overhang;
     const inside = cols - 2 * edge;
     const kept: (Part & { spent: number })[] = [];
@@ -130,8 +130,8 @@ export function composeSeabed(cols: number, screen: Screen, random: () => number
         hasReef ||= make === reef;
     }
     const scenes = shuffled(kept, random);
-    // Without a reef, an anemone of its own between the first scene and the next, all of them in sight so it is: the
-    // widest scenes give way to it if it does not fit
+    // Without a reef, an anemone of its own beside any of the scenes, all of them in sight so it is: the widest scenes
+    // give way to it if it does not fit
     // Measured as the scenes are, though it draws its style only once laid, and is never given back
     const bed = hasReef ? undefined : measured(() => anemoneBed(lay));
     if (bed) {
@@ -141,7 +141,7 @@ export function composeSeabed(cols: number, screen: Screen, random: () => number
             used -= widest.width;
             styles.refund(widest.spent);
         }
-        scenes.splice(1, 0, bed);
+        scenes.splice(drawUpTo(random, scenes.length), 0, bed);
     }
     spread(scenes, cols, bed ? SIDE : edge, random).forEach((col, i) => {
         const scene = scenes[i]!;
@@ -172,13 +172,15 @@ export function composeSeabed(cols: number, screen: Screen, random: () => number
         taken.push({ col, width: thing.width });
         thing.put(col);
     };
+    // More anemones, now and then, than the one every floor has
+    for (let i = 0, n = drawNear(random, per100(cols, budget.moreAnemones)); i < n; i++)
+        layOpen(measured(() => anemoneBed(lay)));
     // Now and then a shrimp, walking or curled up still, and a hermit crab, each somewhere it fits
     if (random() < budget.chance.shrimp) layOpen(measured(() => shrimpPart(lay)));
     if (random() < budget.chance.hermit) layOpen(measured(() => creature(lay, made(lay, 'hermit'), seabed.hermits)));
     // Small things: a starfish, a few flowers, pebbles or a shell, each by its share, in one draw
-    const { per100, shares } = budget.trinkets;
-    const small = keysOf(SMALL).map((kind) => ({ weight: shares[kind], kind }));
-    for (let i = 0, n = drawNear(random, [(cols / 100) * per100[0], (cols / 100) * per100[1]]); i < n; i++) {
+    const small = keysOf(SMALL).map((kind) => ({ weight: budget.trinkets.shares[kind], kind }));
+    for (let i = 0, n = drawNear(random, per100(cols, budget.trinkets.per100)); i < n; i++) {
         const { kind } = drawWeighted(random, small);
         layOpen(measured(() => SMALL[kind](lay)));
     }
@@ -205,6 +207,9 @@ function spread(scenes: Part[], cols: number, edge: number, random: () => number
     });
 }
 
+/** How many of what comes this many times per 100 columns a floor `cols` wide has. */
+const per100 = (cols: number, [least, most]: Range): Range => [(cols / 100) * least, (cols / 100) * most];
+
 /** The footer's sand: grains thickening downwards, and a few shells buried in it, in characters or a motif in
  * pixels or in low poly; one that would lie on another is left out, before its style is drawn. */
 function sediment(cols: number, { random, twin, style, budget }: Lay): Sprite {
@@ -216,13 +221,13 @@ function sediment(cols: number, { random, twin, style, budget }: Lay): Sprite {
                 line[col] = { ch: random() < SEDIMENT.dot ? '.' : random() < SEDIMENT.colon ? ':' : "'", cls: '' };
         })
     );
-    for (let i = 0, n = drawCount(random, budget.buried); i < n; i++) {
+    for (let i = 0, n = drawNear(random, per100(cols, budget.buried)); i < n; i++) {
         const cells = trinket(random, random() < budget.chance.shell)[0];
         if (!cells) continue;
         const line = sprite[1 + drawUpTo(random, SEDIMENT.rows - 2)]!;
         const col = drawUpTo(random, cols - cells.length);
         if (line.slice(col, col + cells.length).some(({ cls }) => cls === 'fossil')) continue;
-        const drawnAs = style(['ascii', 'pixel', 'facets']);
+        const drawnAs = style(MOTIF_STYLES);
         if (drawnAs !== 'ascii') {
             const [shell, bead] =
                 drawnAs === 'pixel' ? [motifs.shell, motifs.bead] : [facetMotifs.shell, facetMotifs.pebble];

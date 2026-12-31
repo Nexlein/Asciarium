@@ -3,7 +3,7 @@
 // (src/tank/seabed/budget.ts bounds it per screen); a cell marked `tint` takes the piece's hue when it is laid out
 // (compose.ts). Each is built from rules, its characters drawn from their families (glyphs.ts), never picked from a
 // list of finished shapes; the ranges and looks it is drawn within are named below (SHAPES, LOOKS). Pure: no page.
-import { drawCount, drawNear, drawOne, within } from '../world/chance.ts';
+import { drawCount, drawNear, drawUpTo, drawOne, within } from '../world/chance.ts';
 import type { Random, Range } from '../world/chance.ts';
 import { GLYPHS, glyph, glyphs } from '../world/glyphs.ts';
 import { art, blank, edge, narrowed, trimmed } from './grid.ts';
@@ -13,12 +13,13 @@ import type { Sprite } from './grid.ts';
  * the ends included; a share or an angle any number between. A size's own part (`size`) adds to them where said. A
  * range marked "by size" is not drawn: the piece's size picks the number in it (`scaled`), 0 its least, 1 its most. */
 const SHAPES = {
-    /** A rock: its width and its height, by size, never more than a third of its width high; how far it leans (a
+    /** A rock: its width and its height, by size, how much flatter or taller than that it is; how far it leans (a
      * share of its width), and its bump: where (a share across), how high (a share of its height, either way) and how
      * wide (a share of its width). Its cave's mouth: how wide, and where under it (a share of the room left). */
     rock: {
         cols: [12, 34],
         rows: [2.6, 6.6],
+        tall: [0.75, 1.3],
         lean: [-0.25, 0.25],
         bumpAt: [0.25, 0.75],
         bumpHeight: [-0.18, 0.18],
@@ -31,9 +32,9 @@ const SHAPES = {
     /** A sea fan: its rows, by size; how wide its rays spread (columns a row), its lattice's share of the room between
      * them, its rays. */
     fan: { rows: [3, 5], spread: [0.7, 1.15], lattice: [0.1, 0.4], rays: [3, 7] },
-    /** Sponge tubes: how many pipes, by size; each pipe's width inside, and the middle one's height, `size` × 2 rows
-     * more, the others `SIDE_PIPE` of theirs. */
-    tubes: { pipes: [2, 4], inside: [0, 1], height: [2, 3.5] },
+    /** Sponge tubes: how many pipes, by size; each pipe's width inside, and the tallest one's height, `size` × 2 rows
+     * more, the others a share of theirs. */
+    tubes: { pipes: [2, 4], inside: [0, 1], height: [2, 3.5], shorter: [0.5, 0.85] },
     /** Sea flowers: how many more than one, the range's ends growing by `grows` × `size` (0 to 1); their tallest stem,
      * by size. */
     flowers: { count: [0, 1], grows: [1, 3], tall: [2, 4] },
@@ -53,8 +54,6 @@ const LOOKS = { early: 0.15, thick: 0.3, letter: 0.2, fork: 0.3, bent: 0.4, rim:
 const BUSH_REACH = 7;
 /** The size past which a coral bush forks its most times (`forks` in SHAPES). */
 const BRANCHY = 0.55;
-/** Sponge tubes' side pipes, a share of the middle one's height. */
-const SIDE_PIPE = 0.7;
 /** How far apart a tuft of seagrass's blades stand at its foot, in columns. */
 const BLADES_APART = 0.8;
 
@@ -65,20 +64,26 @@ export function scaled([least, most]: Range, size: number): number {
     return least + size * (Math.round((most - least) * 1e9) / 1e9);
 }
 
+/** A number near what a range gives a thing of this size: up to `STRAY` of it off. */
+export const bySize = (random: Random, range: Range, size: number) => scaled(range, size) * within(random, STRAY);
+const STRAY = [0.88, 1.12] as const;
+
 /** A rock in the house style: a dome with `_.-'` shoulders and a `:` body lit from above and the left, leaning a
  * little, a bump on it; a cave at its foot if asked. `profile` gives its height in rows at each column, for the solid
  * mass drawn under its characters. */
 export interface Rock {
     sprite: Sprite;
     profile: number[];
+    /** How much flatter or taller than its size has it. */
+    tall: number;
     /** The cave's mouth, in columns from the rock's left, when it has one. */
     cave?: { col: number; width: number };
 }
 
-export function rock(random: Random, size: number, cave: boolean): Rock {
+export function rock(random: Random, size: number, cave: boolean, tall = within(random, SHAPES.rock.tall)): Rock {
     const { lean: leaning, bumpAt, bumpHeight, bumpWidth } = SHAPES.rock;
     const cols = Math.round(scaled(SHAPES.rock.cols, size));
-    const rows = Math.min(scaled(SHAPES.rock.rows, size), cols / 3);
+    const rows = scaled(SHAPES.rock.rows, size) * tall;
     const lean = within(random, leaning);
     const bump = {
         at: within(random, bumpAt),
@@ -112,7 +117,7 @@ export function rock(random: Random, size: number, cave: boolean): Rock {
         }
     });
     const mouth = cave && rows > 4.2 && cols > 18 ? carve(sprite, random) : undefined;
-    return { sprite: trimmed(sprite), profile: heights, cave: mouth };
+    return { sprite: trimmed(sprite), profile: heights, tall, cave: mouth };
 }
 
 /** A cave at a rock's foot: an arch over a dark mouth two rows high. */
@@ -201,7 +206,7 @@ export function fan(random: Random, size: number): Sprite {
     return trimmed(sprite);
 }
 
-/** Sponge tubes' shape: open pipes of their own heights and widths, side by side, the tallest in the middle; their
+/** Sponge tubes' shape: open pipes of their own heights and widths, side by side, any of them the tallest; their
  * rims round or square, their walls thin or thick. Drawn in characters (tubeArt), or in pixels
  * (src/tank/seabed/twins.ts). */
 export interface TubeShape {
@@ -216,9 +221,9 @@ export function tubeShape(random: Random, size: number): TubeShape {
     const round = random() < 0.5;
     const thick = random() < LOOKS.thick;
     const [low, high] = SHAPES.tubes.height;
+    const tallest = drawUpTo(random, count - 1);
     const pipes = Array.from({ length: count }, (_, i) => {
-        // The middle pipe the tallest, the others SIDE_PIPE of it
-        const share = i === Math.floor(count / 2) ? 1 : SIDE_PIPE;
+        const share = i === tallest ? 1 : within(random, SHAPES.tubes.shorter);
         return {
             inside: drawCount(random, SHAPES.tubes.inside),
             height: drawNear(random, [(low + size * 2) * share, (high + size * 2) * share])

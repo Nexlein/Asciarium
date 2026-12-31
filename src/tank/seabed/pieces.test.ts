@@ -3,7 +3,7 @@ import { seeded } from '../world/chance.ts';
 import { GLYPHS } from '../world/glyphs.ts';
 import { hasClass, textOf, widthOf } from './grid.ts';
 import type { Sprite } from './grid.ts';
-import { anemoneShape, bush, fan, flowers, grass, rock, starfish, trinket, tubes } from './pieces.ts';
+import { anemoneShape, bush, fan, flowers, grass, rock, starfish, trinket, tubeShape, tubes } from './pieces.ts';
 
 /** Each piece that takes a size, by name. */
 const SIZED = {
@@ -59,7 +59,7 @@ describe('every piece', () => {
             tubes: [6, 15],
             grass: [4, 9],
             flowers: [5, 11],
-            rock: [8, 34]
+            rock: [10, 34]
         };
         for (const [name, make] of Object.entries(SIZED)) {
             expect(textOf(make(seeded(9), 0.5))).toBe(textOf(make(seeded(9), 0.5)));
@@ -101,7 +101,28 @@ describe('every piece', () => {
     });
 });
 
+describe('tubes', () => {
+    it('make any of their pipes the tallest, the others shorter by more or less', () => {
+        const drawn = Array.from({ length: 80 }, (_, i) =>
+            tubeShape(seeded(i + 1), 1).pipes.map(({ height }) => height)
+        );
+        const tallest = drawn.map((heights) => heights.indexOf(Math.max(...heights)));
+        expect(new Set(tallest)).toEqual(new Set([0, 1, 2, 3]));
+        const shares = drawn.flatMap((heights) => heights.map((height) => height / Math.max(...heights)));
+        expect(new Set(shares.map((share) => share.toFixed(2))).size).toBeGreaterThan(5);
+    });
+});
+
 describe('rock', () => {
+    it('comes flat or tall for its width, not only small or large', () => {
+        const shares = Array.from({ length: 80 }, (_, i) => {
+            const { profile } = rock(seeded(i + 1), 0.8, false);
+            return Math.max(...profile) / profile.length;
+        });
+        expect(Math.min(...shares)).toBeLessThan(0.17);
+        expect(Math.max(...shares)).toBeGreaterThan(0.25);
+    });
+
     it('gives its height at every column, and a cave only when asked and big enough', () => {
         const big = rock(seeded(3), 1, true);
         expect(big.profile).toHaveLength(widthOf(big.sprite));

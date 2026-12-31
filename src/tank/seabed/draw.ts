@@ -10,8 +10,8 @@ import type { AnemoneShape } from './pieces.ts';
 import type { AnemoneDrawing } from './twins.ts';
 import type { Cell, CellMotif, Sprite } from './grid.ts';
 import { ROAM, cellsOf, facesLeft, pose } from './looks.ts';
-import type { Look } from './looks.ts';
-import { facetArt, motifFacets } from '../low-poly/svg.ts';
+import type { Look, Painted, Shaded } from './looks.ts';
+import { facetArt, motifFacets, reliefArt } from '../low-poly/svg.ts';
 import { motifArt, pixelArt } from '../pixel-art/svg.ts';
 
 /** How far a rock's solid mass keeps under its characters' outline, in pixels: the outline stays drawn over it. The
@@ -100,10 +100,14 @@ function motifOf(motif: CellMotif): SVGSVGElement {
 }
 
 /** A pose of a thing, in its style. */
-function art(look: Look, index = 0): SVGSVGElement {
+export function art(look: Look, index = 0): SVGSVGElement {
     const drawn = pose(look, index);
-    return 'solid' in drawn ? facetArt(drawn.solid, drawn.paints, 'seabed-facets') : pixelArt(drawn);
+    return 'palette' in drawn ? pixelArt(drawn) : litArt(drawn);
 }
+
+/** A drawing in the visit's light: in pixels, or in low poly. */
+const litArt = (drawn: Shaded | Painted): SVGSVGElement =>
+    'relief' in drawn ? reliefArt(drawn.relief, drawn.paints) : facetArt(drawn.solid, drawn.paints, 'seabed-facets');
 
 /** Writes a drawing into a block of text: a span per run of characters that share their classes and hue, and one for
  * each motif, drawn in its character's place and colour. A tint cell's hue goes in --hue, which .sb-tint colours it by
@@ -186,17 +190,21 @@ function stepsOf(look: Look, parent: HTMLElement): [Styled, Styled] {
     return steps;
 }
 
-/** Draws a rock: in low poly over its columns, whatever their width on the page, or the solid mass under its
- * characters. */
+/** Draws a rock: in pixels, cut for the page's own columns; in low poly over them, whatever their width; or the solid
+ * mass under its characters. */
 function rockOf({ col, row, profile, cut }: Seabed['rocks'][number], parent: HTMLElement, cell: number): void {
     if (!cut) {
         const foot = `${GRID.base + row * GRID.line}px`;
         mass('seabed-rock', parent, cell, col, 0, profile, ROCK_LIFT).style.bottom = foot;
         return;
     }
-    const svg = facetArt(cut.solid, cut.paints, 'seabed-facets');
-    svg.setAttribute('width', (profile.length * cell).toFixed(1));
-    svg.setAttribute('preserveAspectRatio', 'none');
+    const svg = litArt(cut);
+    // Named for the browser tests alone (e2e/tank-seabed.spec.ts)
+    svg.classList.add('seabed-cut');
+    if ('solid' in cut) {
+        svg.setAttribute('width', (profile.length * cell).toFixed(1));
+        svg.setAttribute('preserveAspectRatio', 'none');
+    }
     stand(svg, cell, col, row);
     parent.append(svg);
 }

@@ -6,13 +6,35 @@ import { GRID } from '../src/tank/seabed/grid.ts';
 import { ordinary } from '../tests/fixtures.ts';
 import { answer } from './answers.ts';
 import { expect, test } from './fixtures.ts';
-import { QUIET, TEXT_SPACING, addRules, seedRandom } from './tank.ts';
+import { QUIET, TEXT_SPACING, addRules, seedRandom, seedSequence } from './tank.ts';
 
-/** A fixed draw whose floor holds something of every style on a wide screen, whatever its font's width: things and
- * motifs in pixels and in low poly. */
-const EVERY_STYLE = 0.74;
-/** A rock in low poly, the one drawing stretched to its columns' width on the page. */
-const CUT_ROCK = '.seabed > svg[preserveAspectRatio="none"]';
+/** A rock in pixels or in low poly. */
+const CUT_ROCK = '.seabed > .seabed-cut';
+/** A motif, on the floor or in the sand under it. */
+const MOTIF = ':is(.seabed, .seabed-sediment) svg.motif';
+
+/** Opens the page on a wide screen, its creatures still, on the floor of this seed. */
+async function openFloor(page: Page, seed: number): Promise<void> {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await seedSequence(page, seed);
+    await page.goto('/');
+    await expect(page.locator('.seabed-ground')).toBeAttached();
+}
+
+/** How many floors a test looks at for what it is about: one in seven holds a rock of a given style, the rarest. */
+const FLOORS = 40;
+
+/** Opens one floor after another until one holds all of this. A floor changes with how many columns it has, so with the
+ * browser's font: no seed holds the same in every browser. */
+async function openWith(page: Page, ...shown: string[]): Promise<void> {
+    for (let seed = 1; seed <= FLOORS; seed++) {
+        await openFloor(page, seed);
+        const counts = await Promise.all(shown.map((what) => page.locator(what).count()));
+        if (counts.every(Boolean)) return;
+    }
+    throw new Error(`no floor in ${FLOORS} holds ${shown.join(' and ')}`);
+}
 
 /** The seabed's characters, as text; how many columns its rows hold, how wide they are drawn, and how wide the floor's
  * plane is. */
@@ -41,19 +63,17 @@ test("the seabed takes the page's own floor's place, and its sand runs on under 
 });
 
 test('the sand comes up to the rocks: no strip of water under them', async ({ page }) => {
-    // Wide enough for these seeds to draw rocks, on a phone's project too: in characters, then in low poly
-    await page.setViewportSize({ width: 1280, height: 800 });
-    for (const [value, rocks] of [
-        [0.375, '.seabed-rock'],
-        [0.05, CUT_ROCK]
-    ] as const) {
-        await seedRandom(page, value);
-        await page.goto('/');
-        await expect(page.locator('.seabed-ground')).toBeAttached();
-        const gaps = await page.evaluate(gapsUnder, rocks);
-        expect(gaps.length, rocks).toBeGreaterThan(0);
-        for (const gap of gaps) expect(gap, rocks).toBeLessThanOrEqual(0.5);
+    // In characters, in low poly and in pixels, whichever floor each comes on
+    const left = new Set(['.seabed-rock', `${CUT_ROCK}.seabed-facets`, `${CUT_ROCK}.relief`]);
+    for (let seed = 1; left.size && seed <= FLOORS; seed++) {
+        await openFloor(page, seed);
+        for (const rocks of left) {
+            const gaps = await page.evaluate(gapsUnder, rocks);
+            for (const gap of gaps) expect(gap, rocks).toBeLessThanOrEqual(0.5);
+            if (gaps.length) left.delete(rocks);
+        }
     }
+    expect([...left]).toEqual([]);
 });
 
 /** How far below each rock the sand under it starts, in pixels. */
@@ -242,23 +262,17 @@ test('in forced colours, the sand and the footer lie on the page’s own ground'
 test('a motif draws its tones lighter and darker, and in forced colours all in its character’s one colour', async ({
     page
 }) => {
-    // The floor of one seed on a wide screen, which draws it with motifs in pixels and in low poly
-    // (docs/adr/0032-ascii-and-pixel-art-mixed.md, docs/adr/0076-low-poly-on-the-seabed.md); a phone's narrower floor
-    // may hold none
-    await seedRandom(page, EVERY_STYLE);
-    await page.setViewportSize({ width: 1440, height: 900 });
+    // In pixels and in low poly (docs/adr/0032-ascii-and-pixel-art-mixed.md, docs/adr/0076-low-poly-on-the-seabed.md),
+    // each in more than one tone
+    await openWith(page, `${MOTIF}:not(.motif-facets):has(path + path)`, `${MOTIF}.motif-facets:has(path + path)`);
     const fills = () =>
-        page.evaluate(() =>
-            [...document.querySelectorAll<SVGSVGElement>('.seabed svg.motif, .seabed-sediment svg.motif')].map(
-                (motif) => ({
-                    isFacets: motif.classList.contains('motif-facets'),
-                    colour: getComputedStyle(motif).color,
-                    fills: [...new Set([...motif.querySelectorAll('path')].map((path) => getComputedStyle(path).fill))]
-                })
-            )
+        page.locator(MOTIF).evaluateAll((drawn) =>
+            drawn.map((motif) => ({
+                isFacets: motif.classList.contains('motif-facets'),
+                colour: getComputedStyle(motif).color,
+                fills: [...new Set([...motif.querySelectorAll('path')].map((path) => getComputedStyle(path).fill))]
+            }))
         );
-    await page.goto('/');
-    await expect(page.locator('.seabed svg.motif').first()).toBeAttached();
     for (const style of [false, true])
         expect((await fills()).some(({ isFacets, fills: tones }) => isFacets === style && tones.length > 1)).toBe(true);
     await page.emulateMedia({ forcedColors: 'active' });
@@ -270,10 +284,7 @@ test('a motif draws its tones lighter and darker, and in forced colours all in i
 test('pixel art is drawn as square pixels, a path per letter, sized from its rows (src/tank/pixel-art/svg.ts)', async ({
     page
 }) => {
-    await seedRandom(page, EVERY_STYLE);
-    await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto('/');
-    await expect(page.locator('.seabed svg.motif').first()).toBeAttached();
+    await openWith(page, `${MOTIF}:not(.motif-facets)`, '.seabed svg.seabed-pixels');
     const drawings = await page.evaluate(() =>
         [...document.querySelectorAll<SVGSVGElement>('svg.motif:not(.motif-facets), svg.seabed-pixels')].map((svg) => {
             const [, , across, down] = svg.getAttribute('viewBox')!.split(' ').map(Number);
@@ -289,8 +300,6 @@ test('pixel art is drawn as square pixels, a path per letter, sized from its row
             };
         })
     );
-    expect(drawings.some(({ motif }) => motif)).toBe(true);
-    expect(drawings.some(({ motif }) => !motif)).toBe(true);
     for (const { motif, scale, hidden, squares, letters } of drawings) {
         expect(scale).toEqual([2, 2]);
         expect(hidden).toBe('true');
@@ -302,14 +311,73 @@ test('pixel art is drawn as square pixels, a path per letter, sized from its row
     }
 });
 
+/** Checks that these shapes come in shades of one colour, several of them: in each of its shares of the text's, one
+ * alone, whatever the thing. */
+async function checkShades(page: Page, shapes: string): Promise<void> {
+    const shades = async () => {
+        const inks = await page.locator(shapes).evaluateAll((paths) =>
+            paths.map((path) => {
+                const style = getComputedStyle(path);
+                return { share: style.getPropertyValue('--text-share'), fill: style.fill };
+            })
+        );
+        const same = [...Map.groupBy(inks, ({ share }) => share).values()];
+        return same.map((each) => new Set(each.map(({ fill }) => fill)).size);
+    };
+    // A media change reaches the page a moment later
+    await expect.poll(async () => new Set(await shades())).toEqual(new Set([1]));
+    expect((await shades()).length).toBeGreaterThan(3);
+}
+
+test('what takes the light in pixels is drawn as square pixels, a path per tone, in its tones by theme and in shades of grey in forced colours (src/tank/low-poly/svg.ts)', async ({
+    page
+}) => {
+    await page.emulateMedia({ colorScheme: 'dark' });
+    // A rock, and what grows round it
+    await openWith(page, `${CUT_ROCK}.relief`, '.seabed .relief:not(.seabed-cut)');
+    const drawings = () =>
+        page.evaluate(() =>
+            [...document.querySelectorAll<SVGSVGElement>('.seabed .relief')].map((svg) => {
+                const [, , across, down] = svg.getAttribute('viewBox')!.split(' ').map(Number);
+                const paths = [...svg.querySelectorAll('path')];
+                const styles = paths.map((path) => getComputedStyle(path));
+                return {
+                    // Two CSS pixels a pixel
+                    scale: [Number(svg.getAttribute('width')) / across!, Number(svg.getAttribute('height')) / down!],
+                    hidden: svg.getAttribute('aria-hidden'),
+                    rendering: getComputedStyle(svg).shapeRendering.toLowerCase(),
+                    squares: paths.every((path) => /^(M\d+ \d+h(\d+)v1h-\d+z)+$/.test(path.getAttribute('d')!)),
+                    strokes: [...new Set(styles.map(({ stroke }) => stroke))],
+                    fills: styles.map(({ fill }) => fill)
+                };
+            })
+        );
+    const night = await drawings();
+    for (const { fills, ...drawn } of night) {
+        expect(drawn).toEqual({
+            scale: [2, 2],
+            hidden: 'true',
+            rendering: 'crispedges',
+            squares: true,
+            strokes: ['none']
+        });
+        expect(new Set(fills).size).toBeGreaterThan(1);
+    }
+    // A media change reaches the page a moment later: each reading waits for its own
+    await page.emulateMedia({ colorScheme: 'light' });
+    await expect
+        .poll(async () => (await drawings()).filter(({ fills }, at) => fills.join() === night[at]?.fills.join()))
+        .toEqual([]);
+    await page.emulateMedia({ forcedColors: 'active' });
+    await checkShades(page, '.seabed .relief > path');
+});
+
 test('low poly is drawn as flat faces, a pixel a unit, closed by lines of their own colour, in its tones by theme and in shades of grey in forced colours (src/tank/low-poly/svg.ts)', async ({
     page
 }) => {
-    await seedRandom(page, EVERY_STYLE);
-    await page.setViewportSize({ width: 1440, height: 900 });
     await page.emulateMedia({ colorScheme: 'dark' });
-    await page.goto('/');
-    await expect(page.locator('.seabed .facet').first()).toBeAttached();
+    // A rock, and what stands round it
+    await openWith(page, `${CUT_ROCK}.seabed-facets`, '.seabed .seabed-facets:not(.seabed-cut)');
     const drawings = () =>
         page.evaluate(
             ({ rock, narrowest }) => {
@@ -338,20 +406,13 @@ test('low poly is drawn as flat faces, a pixel a unit, closed by lines of their 
                         rendering: getComputedStyle(svg).shapeRendering,
                         shapes: paths.every((path) => /^(M[\d. -]+(L[\d. -]+){2,}z)+$/.test(path.getAttribute('d')!)),
                         closed: styles.every(({ fill, stroke }) => fill === stroke),
-                        fills: styles.map(({ fill }) => fill),
-                        inks: styles.map((style) => ({
-                            share: style.getPropertyValue('--text-share'),
-                            fill: style.fill
-                        }))
+                        fills: styles.map(({ fill }) => fill)
                     };
                 });
             },
             { rock: CUT_ROCK, narrowest: GRID.narrowest }
         );
     const night = await drawings();
-    // Creatures, a reef's or a garden's pieces, an anemone's tentacles, eyes: several of them; a rock too
-    expect(night.length).toBeGreaterThan(5);
-    expect(night.some(({ isRock }) => isRock)).toBe(true);
     for (const { scale, hidden, rendering, shapes, closed, fills } of night) {
         expect(scale).toEqual([1, 1]);
         expect(hidden).toBe('true');
@@ -368,16 +429,7 @@ test('low poly is drawn as flat faces, a pixel a unit, closed by lines of their 
     const day = await drawings();
     expect(day.map(({ fills }) => fills.length)).toEqual(night.map(({ fills }) => fills.length));
     await page.emulateMedia({ forcedColors: 'active' });
-    // One shade for each share of the text's colour, whatever the thing
-    const shades = async () => {
-        const inks = Map.groupBy(
-            (await drawings()).flatMap((drawing) => drawing.inks),
-            ({ share }) => share
-        );
-        return [...inks.values()].map((same) => new Set(same.map(({ fill }) => fill)).size);
-    };
-    await expect.poll(async () => new Set(await shades())).toEqual(new Set([1]));
-    expect((await shades()).length).toBeGreaterThan(3);
+    await checkShades(page, '.seabed .facet');
 });
 
 test('the seabed keeps its own spacing under the visitor’s text spacing, its characters on their columns', async ({
@@ -418,7 +470,7 @@ test.describe('with reduced motion', () => {
                 // Hit-tests the floor's shapes, which the page leaves to the pointer's way otherwise
                 for (const element of document.querySelectorAll<HTMLElement>('.seabed *'))
                     element.style.pointerEvents = 'auto';
-                const rocks = `.seabed-rock, ${rock} > .facet`;
+                const rocks = `.seabed-rock, ${rock} > path`;
                 const solids = (x: number, y: number) =>
                     document.elementsFromPoint(x, y).filter((shape) => shape.matches(`.seabed-ground, ${rocks}`));
                 const width = document.documentElement.clientWidth;

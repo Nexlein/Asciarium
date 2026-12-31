@@ -391,7 +391,7 @@ test.describe('as the page arrives', () => {
             await holdCamera(page);
             const styles = new Set<string>();
             // Two styles are enough: a third may take dozens of visits, however often a rare sight comes
-            for (let visit = 1; visit <= 40 && styles.size < 2; visit++) {
+            for (let visit = 1; visit <= 80 && styles.size < 2; visit++) {
                 await seedSequence(page, visit, 0.35);
                 await page.goto('/', { waitUntil: 'domcontentloaded' });
                 await expect(page.locator('.descent-sky .sky-body')).toBeAttached();

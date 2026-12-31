@@ -7,7 +7,6 @@ import * as animals from './low-poly/animals.ts';
 import type { Model } from './low-poly/model.ts';
 import * as shells from './low-poly/shells.ts';
 import * as wreck from './low-poly/wreck.ts';
-import type { Thing } from './looks.ts';
 import type { Figure } from './pixels.ts';
 
 /** Each kind, by its name, and what draws it in either style. */
@@ -31,4 +30,5 @@ export const THINGS = {
 export type Kind = keyof typeof THINGS;
 
 /** A thing of this kind, drawn in this style with `random`. */
-export const drawThing = (kind: Kind, style: 'pixel' | 'facets', random: Random): Thing => THINGS[kind][style](random);
+export const drawThing = (kind: Kind, style: 'pixel' | 'facets', random: Random): Figure | Model =>
+    THINGS[kind][style](random);

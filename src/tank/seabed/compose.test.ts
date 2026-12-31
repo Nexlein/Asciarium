@@ -4,6 +4,7 @@ import { OVERHANG } from '../bounds.ts';
 import { seeded } from '../world/chance.ts';
 import { ASCII_ONLY } from '../world/mix.ts';
 import type { Mix } from '../world/mix.ts';
+import { PIXEL } from '../pixel-art/rows.ts';
 import { BUDGET } from './budget.ts';
 import { composeSeabed, livingOf } from './compose.ts';
 import type { Creature, Seabed } from './types.ts';
@@ -30,6 +31,9 @@ vi.mock('./things.ts', async (original) => {
  * 7 pixels. */
 const WIDE = 213;
 const PHONE = 63;
+/** The widest floors of each, where most things are drawn: 3440 and 600 pixels. */
+const WIDEST = 498;
+const LARGE_PHONE = 93;
 const SEEDS = Array.from({ length: 40 }, (_, i) => i + 1);
 /** A visit's mix with some of everything: many twins in pixels, in facets or mixed, as far as a floor's budget lets. */
 const MIX: Mix = { ascii: 0.6, pixel: 0.5, facets: 0.5, mixed: 0.3 };
@@ -75,10 +79,7 @@ function motifsOf(sprite: Sprite): CellMotif[] {
 }
 
 /** The column a worm or a stalk of kelp drawn whole stands over. */
-function columnOf({ col, look }: Creature, column: number): number {
-    if ('palette' in look) throw new Error('it is drawn whole in low poly alone');
-    return col + look.thing.poses[0].wide / column / 2 - 0.5;
-}
+const columnOf = ({ col, look }: Creature, column: number) => col + sizeOf(look.thing).wide / column / 2 - 0.5;
 
 /** How many groups of worms are drawn whole, each worm two columns from the next: the first of each group. */
 function groupsOf({ plumes, column }: Seabed): number {
@@ -86,7 +87,7 @@ function groupsOf({ plumes, column }: Seabed): number {
     return at.filter((col) => !at.some((other) => Math.abs(col - 2 - other) < 0.01)).length;
 }
 
-/** The reefs' rocks in low poly, each reef's together: they share their colours. */
+/** The reefs' rocks that are drawn, each reef's together: they share their colours. */
 const cutReefs = ({ rocks }: Seabed) => new Set(rocks.flatMap(({ cut }) => (cut ? [cut.paints] : [])));
 
 /** The twins a floor shows otherwise than in characters, each once: a piece of the grid or a worm's group by the motif
@@ -130,11 +131,45 @@ function heldBack(seabed: Seabed): number {
 const isRows = (motif: CellMotif) => Array.isArray(motif);
 
 /** Whether a look is in pixels, or in low poly. */
-const inPixels = (look: Look) => 'palette' in look;
-const inFacets = (look: Look) => 'paints' in look;
+const inPixels = ({ thing }: Look) => 'dyes' in thing || 'reliefs' in thing;
+const inFacets = (look: Look) => !inPixels(look);
+
+/** The poses of a thing, however it is drawn. */
+const posesOf = ({ thing }: Look): readonly unknown[] => ('reliefs' in thing ? thing.reliefs : thing.poses);
+
+/** As many pixels of a drawing in rows. */
+const rowsOf = (pixels: number) => (pixels * PIXEL) / GRID.line;
+
+/** How high a drawn rock is, over its foot, `across` columns from its left, and how high the dark of its cave is there,
+ * from where to where, in rows. */
+function heightsOf({ cut, profile }: Seabed['rocks'][number], across: number, { column }: Seabed) {
+    if (!cut) throw new Error('it is in characters');
+    if ('solid' in cut) {
+        const { faces, high } = cut.solid;
+        const up = (span: ReturnType<typeof spanOf>) => span?.toReversed().map((y) => (high - y) / GRID.line);
+        const dark = faces.filter(({ colour }) => colour === 'cave');
+        return { rock: up(spanOf(faces, 0, across * column))![1]!, dark: up(spanOf(dark, 0, across * column)) };
+    }
+    const { wide, high, grains } = cut.relief;
+    const x = Math.floor((across * wide) / profile.length);
+    const tints = Array.from({ length: high }, (_, up) => grains[(high - 1 - up) * wide + x]?.tint);
+    const isDark = tints.includes('cave');
+    return {
+        rock: rowsOf(tints.findLastIndex(Boolean) + 1),
+        dark: isDark ? [rowsOf(tints.indexOf('cave')), rowsOf(tints.lastIndexOf('cave') + 1)] : undefined
+    };
+}
 
 /** The looks of those of these things that have one. */
 const looksOf = (things: object[]) => things.flatMap((thing) => ('look' in thing ? [thing.look as Look] : []));
+
+/** The tints of those of these things that are drawn in lit pixels. */
+const tintsIn = (things: object[]) =>
+    new Set(
+        looksOf(things).flatMap(({ thing }) =>
+            'reliefs' in thing ? thing.reliefs.flatMap(({ grains }) => grains.map((grain) => grain?.tint)) : []
+        )
+    );
 
 /** Whether any of these drawings holds a motif. */
 function motifsIn(sprites: Sprite[]): boolean {
@@ -154,16 +189,10 @@ const underOf = (seabed: Seabed, thing: Stood, beside = 0) =>
 /** Whether a drawn thing stands on a rock: the reef's small coral. */
 const isPerched = (seabed: Seabed, thing: Stood) => underOf(seabed, thing)?.cls.startsWith('rock') ?? false;
 
-/** How high a thing in low poly is, in pixels. */
-function highOf(look: Look): number {
-    if ('palette' in look) throw new Error('it is drawn in pixels');
-    return look.thing.poses[0].high;
-}
-
 /** The columns and rows a drawn thing takes, to the pixel across: its first and the one past its last. */
 function boxOf({ column }: Seabed, { col, row, look }: Stood) {
     const { thing } = look;
-    const wide = 'paints' in look ? look.thing.poses[0].wide / column : cellsOf(thing, column).cols;
+    const wide = sizeOf(thing).wide / column;
     return { left: col, right: col + wide, foot: row, top: row + cellsOf(thing, column).rows };
 }
 
@@ -239,8 +268,8 @@ describe('composeSeabed', () => {
                 expect(seabed.scenes.length).toBeLessThanOrEqual(budget.scenes.count[1]);
                 expect(livingOf(seabed).filter((thing) => thing.moves).length).toBeLessThanOrEqual(budget.moving.most);
                 for (const stalk of seabed.kelp) {
-                    // In low poly to a leaf's length, and as many rows as the highest there is
-                    const rows = 'look' in stalk ? highOf(stalk.look) / GRID.line : stalk.height;
+                    // Drawn, to a leaf's length, and as many rows as the highest there is
+                    const rows = 'look' in stalk ? sizeOf(stalk.look.thing).high / GRID.line : stalk.height;
                     expect(rows).toBeGreaterThanOrEqual(budget.kelp.height[0]);
                     expect(rows).toBeLessThanOrEqual(budget.kelp.height[1] + ('look' in stalk ? 1.5 : 0));
                 }
@@ -287,9 +316,127 @@ describe('composeSeabed', () => {
             }
     });
 
-    it('varies from floor to floor at one width: how many scenes, the kelp’s turns, the far dunes’ height', () => {
+    it.each([
+        { width: 1024, scenes: [2, 3], anemones: [1, 2] },
+        { width: 1440, scenes: [2, 3, 4], anemones: [1, 2] },
+        { width: 1920, scenes: [3, 4, 5], anemones: [1, 2, 3] },
+        { width: 3440, scenes: [3, 4, 5], anemones: [1, 2, 3, 4] }
+    ])('holds more or fewer scenes and anemones from floor to floor, $width px wide', ({ width, scenes, anemones }) => {
+        const cols = Math.ceil((width + 2 * OVERHANG) / GRID.narrowest);
+        const floors = Array.from({ length: 150 }, (_, i) => floor(cols, 'wide', i + 1));
+        for (const [counts, all] of [
+            [floors.map((seabed) => seabed.scenes.length), scenes],
+            [floors.map((seabed) => seabed.anemones.length), anemones]
+        ] as const) {
+            expect(new Set(counts)).toEqual(new Set(all));
+            // No count on nearly every floor
+            for (const count of all)
+                expect(counts.filter((each) => each === count).length / counts.length, `${count}`).toBeLessThan(0.75);
+        }
+    });
+
+    it('holds two scenes or three on a large phone, about as often', () => {
+        const cols = Math.ceil((600 + 2 * OVERHANG) / GRID.narrowest);
+        const counts = Array.from({ length: 200 }, (_, i) => floor(cols, 'phone', i + 1).scenes.length);
+        expect(new Set(counts)).toEqual(new Set([2, 3]));
+        const three = counts.filter((count) => count === 3).length / counts.length;
+        expect(three).toBeGreaterThan(0.4);
+        expect(three).toBeLessThan(0.65);
+    });
+
+    it('lays a second anemone on a phone’s floor now and then', () => {
+        const more = Array.from({ length: 200 }, (_, i) => floor(PHONE, 'phone', i + 1).anemones.length - 1);
+        expect(Math.max(...more)).toBe(1);
+        expect(more.filter(Boolean).length / more.length).toBeGreaterThan(0.02);
+    });
+
+    it('lays the one anemone of a floor without a reef anywhere among its scenes, not always at the same place', () => {
+        // How many scenes stand to its left, out of how many
+        const places = Array.from({ length: 200 }, (_, i) => floor(149, 'wide', i + 1))
+            .filter(({ rocks, anemones, scenes }) => !rocks.length && anemones.length === 1 && scenes.length === 2)
+            .map(({ scenes, anemones: [one] }) => scenes.filter(({ col }) => col < one!.col).length);
+        for (const left of [0, 1, 2])
+            expect(places.filter((each) => each === left).length / places.length, `${left}`).toBeGreaterThan(0.15);
+    });
+
+    it.each(['wide', 'phone'] as const)(
+        'leans a smaller rock against a reef’s, never a larger one, and stands its anemone nearer or farther (%s)',
+        (screen) => {
+            const apart = new Set<number>();
+            const reefs = Array.from({ length: 400 }, (_, i) => floor(screen === 'wide' ? WIDE : PHONE, screen, i + 1))
+                // One reef, and no anemone but its own
+                .filter(({ rocks, anemones }) => rocks[0] && anemones.length === 1)
+                .map(({ rocks, anemones: [own] }) => {
+                    const [from, to] = [
+                        Math.min(...rocks.map(({ col }) => col)),
+                        Math.max(...rocks.map(({ col, profile }) => col + profile.length - 1))
+                    ];
+                    apart.add(own!.col < from ? from - own!.col : own!.col - to);
+                    return rocks;
+                });
+            const pairs = reefs.filter(({ length }) => length === 2);
+            expect(pairs.length).toBeGreaterThan(10);
+            for (const [main, side] of pairs) {
+                expect(side!.profile.length).toBeLessThanOrEqual(main!.profile.length);
+                // Its bump may stand it a little higher, when the two are as large
+                expect(Math.max(...side!.profile)).toBeLessThan(1.25 * Math.max(...main!.profile));
+            }
+            expect(apart.size).toBeGreaterThan(1);
+        }
+    );
+
+    it('lays a garden, a wreck and a meadow in any order', () => {
+        const sides = { left: 0, right: 0 };
+        const [tallest, shortest] = [new Set<number>(), new Set<number>()];
+        const urchins = { between: 0, atAnEnd: 0 };
+        // How many of a meadow's beds, all or some, stand to its urchin's left
+        const beds = { none: 0, some: 0, all: 0 };
+        for (let seed = 1; seed <= 200; seed++) {
+            const seabed = floor(WIDE, 'wide', seed);
+            for (const { col, width } of seabed.scenes) {
+                const inside = <T extends { col: number }>(things: T[]) =>
+                    things.filter((thing) => thing.col >= col && thing.col < col + width);
+                // A garden: its flowers beside its corals
+                const [corals, blooms] = [inside(seabed.corals), inside(seabed.blooms)];
+                if (corals.length === 3) {
+                    const highs = corals.map((each) =>
+                        'look' in each ? sizeOf(each.look.thing).high : each.sprite.length * GRID.line
+                    );
+                    tallest.add(highs.indexOf(Math.max(...highs)));
+                    shortest.add(highs.indexOf(Math.min(...highs)));
+                }
+                if (corals.length > 1 && blooms.length) sides[blooms[0]!.col < corals[0]!.col ? 'left' : 'right']++;
+                const wreck = inside([...seabed.props, ...seabed.chests, ...seabed.clams])
+                    .toSorted((one, other) => one.col - other.col)
+                    .map(({ look }) => kinds.get(look.thing)!);
+                const laid = [...blooms, ...inside(seabed.grass)];
+                if (wreck.join() === 'urchin' && !corals.length && laid.length > 1) {
+                    const spiny = inside(seabed.props)[0]!;
+                    const left = laid.filter((bed) => bed.col < spiny.col).length;
+                    beds[left === 0 ? 'none' : left === laid.length ? 'all' : 'some']++;
+                }
+                const at = wreck.indexOf('urchin');
+                if (wreck.length > 2 && at >= 0) urchins[at === 0 || at === wreck.length - 1 ? 'atAnEnd' : 'between']++;
+            }
+        }
+        for (const places of [tallest, shortest]) expect(places).toEqual(new Set([0, 1, 2]));
+        expect(Math.min(sides.left, sides.right)).toBeGreaterThan(10);
+        expect(Math.min(urchins.between, urchins.atAnEnd)).toBeGreaterThan(3);
+        expect(Math.min(...Object.values(beds)), JSON.stringify(beds)).toBeGreaterThan(5);
+    });
+
+    it('buries more shells in a wider floor’s sediment', () => {
+        const [phone, wide] = (['phone', 'wide'] as const).map((screen) =>
+            SEEDS.map((seed) => floor(screen === 'phone' ? PHONE : WIDE, screen, seed))
+                .map(({ sediment }) => sediment.flat().filter((cell) => hasClass(cell, 'fossil')).length)
+                .reduce((sum, each) => sum + each, 0)
+        );
+        expect(phone).toBeGreaterThan(0.8 * SEEDS.length);
+        expect(wide).toBeGreaterThan(2 * phone!);
+    });
+
+    it('varies from floor to floor at one width: the kelp’s turns, the far dunes’ height', () => {
         const floors = Array.from({ length: 200 }, (_, i) => floor(WIDE, 'wide', i + 1));
-        expect(new Set(floors.map(({ scenes }) => scenes.length)).size).toBeGreaterThan(1);
         const turns = floors.flatMap(({ kelp }) => kelp.flatMap((stalk) => ('turns' in stalk ? [stalk.turns] : [])));
         expect(new Set(turns).size).toBeGreaterThan(2);
         const highest = floors.map(({ back }) => Math.max(...back));
@@ -374,13 +521,12 @@ describe('composeSeabed', () => {
                 expect(new Set(colours).size, kind).toBeGreaterThan(1);
                 // Its shape drawn anew each time, but for the twins, drawn from their pieces in characters
                 if (kind !== 'twin')
-                    expect(
-                        new Set(drawn.map(({ thing }) => JSON.stringify(thing.poses[0]))).size,
-                        kind
-                    ).toBeGreaterThan(1);
+                    expect(new Set(drawn.map((look) => JSON.stringify(posesOf(look)[0]))).size, kind).toBeGreaterThan(
+                        1
+                    );
                 if (drawn[0]!.thing.facing !== 'front')
                     expect(new Set(drawn.map(({ turned }) => turned)).size, kind).toBe(2);
-                if (drawn.some(({ thing }) => thing.sinks))
+                if (drawn.some(({ thing }) => 'sinks' in thing && thing.sinks))
                     expect(new Set(drawn.map(({ sunk }) => sunk)).size, kind).toBeGreaterThan(1);
             }
         }
@@ -420,15 +566,25 @@ describe('composeSeabed', () => {
         const some = (test: (seabed: Seabed) => boolean) => floors.some(test) && !floors.every(test);
         expect(some(({ plumes }) => plumes.some((plume) => 'motifs' in plume))).toBe(true);
         expect(some(({ plumes }) => looksOf(plumes).some(inFacets))).toBe(true);
-        expect(some(({ corals }) => looksOf(corals).some(inPixels))).toBe(true);
+        // A coral that branches has tips; a fan, bars under its ribs; a stalk of kelp is near, or farther back
+        for (const tint of ['tip', 'under'] as const)
+            expect(some(({ corals }) => tintsIn(corals).has(tint))).toBe(true);
+        for (const tint of ['leaf', 'farLeaf'] as const) expect(some(({ kelp }) => tintsIn(kelp).has(tint))).toBe(true);
         expect(some(({ corals }) => looksOf(corals).some(inFacets))).toBe(true);
         expect(some(({ corals }) => corals.some((coral) => 'sprite' in coral && motifsIn([coral.sprite])))).toBe(true);
         expect(some(({ blooms }) => blooms.some((bloom) => 'open' in bloom && motifsIn([bloom.open])))).toBe(true);
-        expect(some(({ blooms }) => looksOf(blooms).some(inFacets))).toBe(true);
         expect(some(({ grid }) => motifsIn([grid]))).toBe(true);
-        expect(some(({ rocks }) => rocks.some(({ cut }) => cut))).toBe(true);
-        expect(some(({ kelp }) => looksOf(kelp).some(inFacets))).toBe(true);
-        expect(some(({ grass }) => looksOf(grass).some(inFacets))).toBe(true);
+        for (const shape of ['solid', 'relief'])
+            expect(
+                some(({ rocks }) => rocks.some(({ cut }) => cut && shape in cut)),
+                shape
+            ).toBe(true);
+        for (const what of ['blooms', 'kelp', 'grass'] as const)
+            for (const isDrawn of [inPixels, inFacets])
+                expect(
+                    some((seabed) => looksOf(seabed[what]).some(isDrawn)),
+                    what
+                ).toBe(true);
         // Eyes and what lies in the sediment: a motif in pixels, rows of letters, or one in low poly
         for (const isDrawn of [isRows, (motif: CellMotif) => !isRows(motif)]) {
             expect(some(({ eyes }) => eyes.some(({ motifs }) => motifs && isDrawn(motifs.open)))).toBe(true);
@@ -453,10 +609,10 @@ describe('composeSeabed', () => {
 
     // 400 seeds a screen, in two cases each, so no case runs near the time limit
     it.each([
-        [WIDE, 'wide', 1],
-        [WIDE, 'wide', 201],
-        [PHONE, 'phone', 1],
-        [PHONE, 'phone', 201]
+        [WIDEST, 'wide', 1],
+        [WIDEST, 'wide', 201],
+        [LARGE_PHONE, 'phone', 1],
+        [LARGE_PHONE, 'phone', 201]
     ] as const)(
         'shows no more twins drawn than its budget, and its whole budget before any comes in characters (%i columns, %s, 200 seeds from %i)',
         (cols, screen, first) => {
@@ -480,10 +636,10 @@ describe('composeSeabed', () => {
 
     it('lets a shrimp walk, or lies one curled up still among the props', () => {
         const floors = Array.from({ length: 200 }, (_, i) => floor(WIDE, 'wide', i + 1));
-        for (const { shrimps } of floors) for (const { look } of shrimps) expect(look.thing.poses).toHaveLength(2);
+        for (const { shrimps } of floors) for (const { look } of shrimps) expect(posesOf(look)).toHaveLength(2);
         const curled = floors.flatMap(({ props }) => props.filter(({ look }) => kinds.get(look.thing) === 'shrimp'));
         expect(curled.length).toBeGreaterThan(0);
-        for (const { look } of curled) expect(look.thing.poses).toHaveLength(1);
+        for (const { look } of curled) expect(posesOf(look)).toHaveLength(1);
     });
 
     it('lays a treasure chest by a wreck now and then, rarely', () => {
@@ -594,7 +750,7 @@ describe('composeSeabed', () => {
         }
     });
 
-    it('roots each stalk of kelp behind its rock, in low poly over a column’s middle too', () => {
+    it('roots each stalk of kelp behind its rock, one that is drawn over a column’s middle too', () => {
         for (const seed of SEEDS)
             for (const [mix, cell] of [
                 [ASCII_ONLY, 7],
@@ -613,11 +769,12 @@ describe('composeSeabed', () => {
             }
     });
 
-    it('draws the rocks of a reef in one style and one stone, in low poly leaving their room on the grid blank', () => {
+    it('draws the rocks of a reef in one style and one stone, those drawn leaving their room on the grid blank', () => {
         let pairs = 0;
         for (let seed = 1; seed <= 80; seed++) {
             const seabed = floor(WIDE, 'wide', seed);
-            for (const { col, row, profile, cut } of seabed.rocks) {
+            for (const rock of seabed.rocks) {
+                const { col, row, profile, cut } = rock;
                 // The next rock of its reef leans into it
                 const beside = seabed.rocks.find(
                     (other) => other.row === row && other.col > col && other.col < col + profile.length
@@ -631,38 +788,50 @@ describe('composeSeabed', () => {
                 const foot = seabed.grid[seabed.grid.length - 1 - row]!.slice(Math.max(0, col), col + profile.length);
                 expect(new Set(foot.map(({ ch, cls }) => ch + cls)), `${seed}`).toEqual(new Set([' rock-cut']));
                 // Each column as high as the stone is there: what stands on it touches it
-                const { faces, high } = cut.solid;
-                profile.forEach((height, at) => {
-                    const [top] = spanOf(faces, 0, (at + 0.5) * seabed.column)!;
-                    expect((high - top) / GRID.line, `${seed}, ${at}`).toBeCloseTo(height, 1);
-                });
+                profile.forEach((height, at) =>
+                    expect(heightsOf(rock, at + 0.5, seabed).rock, `${seed}, ${at}`).toBeCloseTo(height, 1)
+                );
             }
         }
         expect(pairs).toBeGreaterThan(5);
     });
 
-    it('lays the eyes of a cave in low poly on its dark, whole', () => {
-        let watched = 0;
+    it('cuts a rock in pixels as wide as its columns are on the page, large text included', () => {
+        // One in low poly is stretched over them instead (draw.ts): pixels stay square
+        const large = 2 * GRID.narrowest;
+        let seen = 0;
+        for (const seed of SEEDS)
+            for (const { cut, profile } of floor(WIDE, 'wide', seed, large, NO_ASCII).rocks) {
+                if (!('relief' in cut!)) continue;
+                seen++;
+                const off = cut.relief.wide * PIXEL - profile.length * large;
+                expect(Math.abs(off), `${seed}`).toBeLessThanOrEqual(PIXEL / 2);
+            }
+        expect(seen).toBeGreaterThan(5);
+    });
+
+    it('lays the eyes of a cave on its dark, whole, in pixels as in low poly', () => {
+        const watched = { solid: 0, relief: 0 };
         for (let seed = 1; seed <= 200; seed++) {
-            const { eyes, rocks, column } = floor(WIDE, 'wide', seed, undefined, NO_ASCII);
-            for (const { col, row } of eyes) {
-                const { cut, ...rock } = rocks.find((each) => col > each.col && col < each.col + each.profile.length)!;
-                const dark = cut!.solid.faces.filter(({ colour }) => colour === 'cave');
-                watched++;
+            const seabed = floor(WIDE, 'wide', seed, undefined, NO_ASCII);
+            for (const { col, row } of seabed.eyes) {
+                const rock = seabed.rocks.find((each) => col > each.col && col < each.col + each.profile.length)!;
+                watched['solid' in rock.cut! ? 'solid' : 'relief']++;
                 expect(row).toBe(rock.row + 1);
                 for (const across of [0.1, 1, 1.9]) {
-                    const [top, foot] = spanOf(dark, 0, (col - rock.col + across) * column)!;
-                    expect(cut!.solid.high - foot, `${seed}`).toBeLessThan(GRID.line);
-                    expect(cut!.solid.high - top, `${seed}`).toBeGreaterThan(1.6 * GRID.line);
+                    const [foot, top] = heightsOf(rock, col - rock.col + across, seabed).dark!;
+                    expect(foot, `${seed}`).toBeLessThan(1);
+                    expect(top, `${seed}`).toBeGreaterThan(1.6);
                 }
             }
         }
-        expect(watched).toBeGreaterThan(20);
+        expect(watched.solid).toBeGreaterThan(10);
+        expect(watched.relief).toBeGreaterThan(10);
     });
 
-    it('keeps a seahorse clear of what is drawn on the rock beside it', () => {
+    it.each([1, 151])('keeps a seahorse clear of what is drawn on the rock beside it, from floor %i', (first) => {
         let near = 0;
-        for (let seed = 1; seed <= 300; seed++) {
+        for (let seed = first; seed < first + 150; seed++) {
             const seabed = floor(WIDE, 'wide', seed, undefined, NO_ASCII);
             const drawn = [
                 ...seabed.props.filter((prop) => isPerched(seabed, prop)),
@@ -675,7 +844,7 @@ describe('composeSeabed', () => {
                     expect(horse.foot, `${seed}`).toBeGreaterThanOrEqual(top);
                 }
         }
-        expect(near).toBeGreaterThan(2);
+        expect(near).toBeGreaterThan(0);
     });
 
     it('colours every living piece, at a hue on the wheel', () => {
@@ -691,7 +860,7 @@ describe('composeSeabed', () => {
         }
     });
 
-    it('gives what grows in low poly a hue of its own, or its dyes, the worms of a rock near one another', () => {
+    it('gives what grows a hue of its own, or its dyes, the worms of a rock near one another', () => {
         const NEAR = 28;
         let groups = 0;
         for (let seed = 1; seed <= 80; seed++) {

@@ -2,7 +2,7 @@
 import { facesOf, limb, mesh } from '../low-poly/solids.ts';
 import type { Face, Point } from '../low-poly/solids.ts';
 import { eye, stone } from '../seabed/low-poly/model.ts';
-import type { Tint } from '../seabed/low-poly/tints.ts';
+import type { Tint } from '../seabed/tints.ts';
 import { seeded } from '../world/chance.ts';
 import { MIDWAY, TURN } from './parts.ts';
 import type { Creature, Moment, Part } from './parts.ts';

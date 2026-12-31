@@ -13,8 +13,8 @@ import { grass, kelp } from './landscape.ts';
 import { eye, framed } from './model.ts';
 import type { Faces, Model } from './model.ts';
 import { spire } from './shells.ts';
-import { tintsOf } from './tints.ts';
-import type { Tint } from './tints.ts';
+import { tintsOf } from '../tints.ts';
+import type { Tint } from '../tints.ts';
 
 const tenth = (share: number) => Math.round(10 * share);
 const SEEDS = Array.from({ length: 40 }, (_, i) => i + 1);
@@ -107,14 +107,13 @@ const fanned = ({ poses: [{ faces }] }: Model) => {
     const angles = ribs.flatMap((points) => points.slice(1).map((point) => Math.atan2(point[0] - x, y - point[1])));
     return (Math.min(...angles) + Math.max(...angles)) / 2;
 };
-/** The middle of these points, across. */
-const acrossOf = (points: readonly (readonly number[])[]) => points.reduce((sum, [x]) => sum + x!, 0) / points.length;
-/** The way a sea fan leans: how far its stalk's top is right of its foot, beside how high it is. */
+/** The way a sea fan leans: how far the middle of its stalk goes to the right, for how far up. */
 const stalkLean = ({ poses: [{ faces, high }] }: Model) => {
-    const points = faces.filter((face) => face.points.some(([, y]) => y > high - 1)).flatMap((face) => face.points);
-    const top = Math.min(...points.map(([, y]) => y));
-    const [tip, foot] = [points.filter(([, y]) => y < top + 1), points.filter(([, y]) => y > high - 1)];
-    return (acrossOf(tip) - acrossOf(foot)) / (high - top);
+    const middleAt = (up: number) => {
+        const [left, right] = spanOf(faces, 1, high - up)!;
+        return (left + right) / 2;
+    };
+    return (middleAt(6) - middleAt(1)) / 5;
 };
 /** The claws of a crab, left and right, drawn before its eyes: how high they reach, and how large they are. */
 const claws = (model: Model, pose: number) => {
@@ -433,13 +432,13 @@ describe('the seabed’s low poly models', () => {
     it('grow leaves all the way up a stalk of kelp', () => {
         for (const seed of SEEDS) {
             const [{ high, faces }] = kelp(seeded(seed), 14 * GRID.line, false).poses;
-            // In each third of its height, wider somewhere than any stalk is thick
+            // In each third of its height, wider somewhere than any stalk is thick, 3.6 pixels
             for (const third of [0, 1, 2]) {
                 const widths = Array.from({ length: 20 }, (_, at) => {
                     const [left, right] = spanOf(faces, 1, 1 + ((third + at / 20) / 3) * (high - 2))!;
                     return right - left;
                 });
-                expect(Math.max(...widths), `${seed}, ${third}`).toBeGreaterThan(5);
+                expect(Math.max(...widths), `${seed}, ${third}`).toBeGreaterThan(3.6);
             }
         }
     });

@@ -1,16 +1,17 @@
 // The seabed's landscape in low poly (docs/adr/0076-low-poly-on-the-seabed.md): a rock with its cave, a stalk of kelp,
 // a tuft of grass, each drawn from rules and ranges (docs/adr/0030-the-decor-is-generated-from-rules.md) and as large
 // as its characters are (src/tank/seabed/pieces.ts). Pure: no page.
-import { facesOf, limb, mesh, quad, upFrom } from '../../low-poly/solids.ts';
-import type { Place, Point, Solid } from '../../low-poly/solids.ts';
+import { facesOf, mesh, quad } from '../../low-poly/solids.ts';
+import type { Point, Solid } from '../../low-poly/solids.ts';
 import { between, within } from '../../world/chance.ts';
-import type { Random, Range } from '../../world/chance.ts';
+import type { Random } from '../../world/chance.ts';
 import { GRID } from '../grid.ts';
 import { scaled } from '../pieces.ts';
 import type { Rock } from '../pieces.ts';
-import { framed, rooted } from './model.ts';
+import * as plants from '../plants.ts';
+import { framed, limbsOf, rooted } from './model.ts';
 import type { Faces, Model } from './model.ts';
-import type { Tint } from './tints.ts';
+import type { Tint } from '../tints.ts';
 
 /** How a rock is cut, its places and heights as shares of its own. Its outline's corners: how far apart they are, in
  * columns, the fewest it has, how far off its place each may be, a share of the room between two, and how far off its
@@ -143,91 +144,12 @@ function caveOf(random: Random, cave: Cave, column: number, tall: number, rock: 
     return [...facesOf('rock', walls), ...facesOf('cave', [inside])];
 }
 
-/** A stalk of kelp: how far apart its leaves are, in pixels, one side then the other, and how often one is missing;
- * how thick it is at its foot, and how much of that is gone at its tip; how far it winds either way, and how far on in
- * its turn each leaf stands, in radians. The lowest leaf's length, in pixels, how much shorter the highest is, a share
- * of it, and how far off its length each may be; how wide each is for its length, and where it is widest; how far it
- * leans from upright, in radians. */
-const KELP = {
-    apart: [11, 15],
-    missing: 0.08,
-    thick: [1.2, 1.8],
-    thinner: 0.65,
-    winds: { far: [1.4, 3.6], each: [0.6, 1.05] },
-    leaf: {
-        long: [11, 16],
-        shorter: [0.25, 0.5],
-        stray: [0.85, 1.1],
-        wide: [0.17, 0.24],
-        widest: 0.42,
-        lean: [0.42, 1.02]
-    }
-} as const;
-
-/** A stalk of kelp `high` pixels high, a leaf at each bend, in the colour of what stands near or farther back. */
+/** A stalk of kelp `high` pixels high, in the colour of what stands near or farther back. */
 export function kelp(random: Random, high: number, isFar: boolean): Model {
-    const { apart, missing, thick, thinner, winds, leaf } = KELP;
-    const count = Math.max(3, Math.round(high / within(random, apart)));
-    const [far, each, from] = [within(random, winds.far), within(random, winds.each), random() * 2 * Math.PI];
-    const [long, shorter, foot] = [within(random, leaf.long), within(random, leaf.shorter), within(random, thick)];
-    const side = random() < 0.5 ? 1 : -1;
-    const line = Array.from({ length: count + 1 }, (_, at): Place => {
-        const share = at / count;
-        // From its foot, winding farther and farther
-        return [Math.sin(from + at * each) * far * Math.min(1, 2 * share), -share * high];
-    });
-    const leaves = line.slice(1).flatMap((bend, at) => {
-        // The last one goes on from the stalk's tip
-        if (at < count - 1 && random() < missing) return [];
-        const reach = long * (1 - (shorter * (at + 1)) / count) * within(random, leaf.stray);
-        const lean = (at % 2 ? side : -side) * within(random, leaf.lean);
-        const leafAt = (share: number) => upFrom(bend, lean, reach * share);
-        return limb([bend, leafAt(leaf.widest), leafAt(1)], [0.4, reach * within(random, leaf.wide), 0.1]);
-    });
-    const stem = limb(
-        line,
-        line.map((_, at) => foot * (1 - (thinner * at) / count))
-    );
-    return { poses: [rooted(facesOf(isFar ? 'farLeaf' : 'leaf', [...leaves, ...stem]))], facing: 'front' };
+    const { leaves, stem } = plants.kelp(random, high);
+    return { poses: [rooted(limbsOf(isFar ? 'farLeaf' : 'leaf', [...leaves, stem]))], facing: 'front' };
 }
 
-/** Grass: its blades, by size, about as many as in characters, and how far off that a tuft may be; how high the middle
- * ones are, by size, in pixels, and how far off that they may be, a share; how much shorter one may be, and how much
- * those at the edges are. How far they fan out either side, in radians, and how far off its place in the fan one may
- * lean; how far each bends outward, and where, a share of its length; how far apart they stand, how thick they are at
- * the foot. */
-const GRASS = {
-    blades: [3, 6],
-    more: [-0.5, 1],
-    high: [20, 34],
-    stray: [0.9, 1.15],
-    shorter: [0.6, 1],
-    edge: 0.2,
-    fan: [0.45, 0.8],
-    lean: [-0.12, 0.12],
-    bend: [0.15, 0.55],
-    bent: 0.55,
-    apart: [1.6, 2.6],
-    thick: [1.1, 1.7]
-} as const satisfies Record<string, Range | number>;
-
-/** A tuft of seagrass: blades fanned out from one foot, each bent its own way outward. */
-export function grass(random: Random, size: number): Model {
-    const { blades, more, high, stray, shorter, edge, fan, lean, bend, bent, apart, thick } = GRASS;
-    const count = Math.max(blades[0], Math.round(scaled(blades, size) + within(random, more)));
-    const tall = scaled(high, size) * within(random, stray);
-    const [spread, gap] = [within(random, fan), within(random, apart)];
-    const shapes = Array.from({ length: count }, (_, at) => {
-        // From -1, the leftmost, to 1
-        const aside = (2 * at) / (count - 1) - 1;
-        const outward = Math.sign(aside) || (random() < 0.5 ? -1 : 1);
-        const long = tall * within(random, shorter) * (1 - edge * Math.abs(aside));
-        const angle = aside * spread + within(random, lean);
-        const foot: Place = [(aside * gap * count) / 2, 0];
-        const half = upFrom(foot, angle, long * bent);
-        const tip = upFrom(half, angle + outward * within(random, bend), long * (1 - bent));
-        const wide = within(random, thick);
-        return limb([foot, half, tip], [wide, wide * 0.85, 0.12]);
-    });
-    return framed([facesOf('leaf', shapes.flat())], 'front');
-}
+/** A tuft of seagrass. */
+export const grass = (random: Random, size: number): Model =>
+    framed([limbsOf('leaf', plants.grass(random, size))], 'front');

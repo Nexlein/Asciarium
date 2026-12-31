@@ -5,7 +5,7 @@ import { seeded } from '../../world/chance.ts';
 import { GRID } from '../grid.ts';
 import { rock } from '../pieces.ts';
 import { cutRock } from './landscape.ts';
-import { tintsOf } from './tints.ts';
+import { tintsOf } from '../tints.ts';
 
 const COLUMN = GRID.narrowest;
 /** How many rows high a rock may be over the side of its cave, at its lowest. */

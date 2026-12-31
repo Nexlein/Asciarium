@@ -78,7 +78,7 @@
 [data-theme] {
     --raised: color-mix(in oklab, var(--surface) 92%, var(--ink));
 
-    /* Quiet text: a dark theme's a step nearer the ink, so the words read at AA on the water where two rays cross
+    /* Quiet text: a dark theme's a step nearer the ink, so the words read at AA on the water where rays cross
        (tests/tokens.test.ts) */
     --muted: light-dark(color-mix(in oklab, var(--ink) 66%, var(--bg)), color-mix(in oklab, var(--ink) 69%, var(--bg)));
     --hair: color-mix(in oklab, var(--ink) 10%, transparent);
@@ -86,9 +86,12 @@
     --line-hover: color-mix(in oklab, var(--ink) 40%, var(--bg));
     --snow: color-mix(in oklab, var(--ink) 45%, transparent);
 
-    /* The bar's text on the water (tank/water.css), where the rays cross: a step nearer the ink than --muted, so
-       it reads at AA (tests/tokens.test.ts) */
-    --on-water: color-mix(in oklab, var(--ink) 80%, var(--bg));
+    /* The bar's text on the water (tank/water.css), nearer the ink than --muted, so it reads at AA where three rays
+       cross, which light a dark theme's water the most (tests/tokens.test.ts) */
+    --on-water: light-dark(
+        color-mix(in oklab, var(--ink) 80%, var(--bg)),
+        color-mix(in oklab, var(--ink) 86%, var(--bg))
+    );
 
     /* The name under the visitor's own fish, straight on the water: in a light theme --signal a step nearer the ink, so
        it reads at AA down to the lowest a fish swims (tests/tokens.test.ts) */

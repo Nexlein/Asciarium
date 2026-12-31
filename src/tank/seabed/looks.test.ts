@@ -3,14 +3,15 @@ import { seeded } from '../world/chance.ts';
 import { cellsOf, dress, facesLeft, pose } from './looks.ts';
 import type { Thing } from './looks.ts';
 import type { Model } from './low-poly/model.ts';
-import { tintsOf } from './low-poly/tints.ts';
+import { tintsOf } from './tints.ts';
 import type { Figure } from './pixels.ts';
+import { seaFlowers } from './relief/garden.ts';
 import { THINGS, drawThing } from './things.ts';
 import type { Kind } from './things.ts';
 
 /** A thing of each kind the floor draws, in each style, from one seed, by name. */
 const DRAWN = Object.keys(THINGS).flatMap((kind) =>
-    (['pixel', 'facets'] as const).map((style): [string, Thing] => [
+    (['pixel', 'facets'] as const).map((style): [string, Figure | Model] => [
         `${kind}, ${style}`,
         drawThing(kind as Kind, style, seeded(1))
     ])
@@ -47,7 +48,7 @@ describe('dress', () => {
     it('sinks only a thing that lies still, by up to as much as it may, its top always out', () => {
         for (const [name, thing] of DRAWN) {
             const sunk = SEEDS.map((seed) => dress(thing, seeded(seed)).sunk);
-            const most = thing.sinks ?? 0;
+            const most = ('sinks' in thing && thing.sinks) || 0;
             // To the row for a figure; anywhere up to it for a model
             expect(Math.max(...sunk), name).toBeLessThanOrEqual(most);
             expect(Math.max(...sunk), name).toBeGreaterThanOrEqual(0.9 * most);
@@ -106,6 +107,18 @@ describe('pose', () => {
         });
     });
 
+    it('stands what grows as it is, whole, in the pose asked for or its first', () => {
+        const thing = seaFlowers(seeded(1), 0.5);
+        const look = dress(thing, seeded(2));
+        expect(look).toMatchObject({ turned: false, sunk: 0 });
+        for (const [index, relief] of [
+            [0, thing.reliefs[0]],
+            [1, thing.reliefs[1]],
+            [2, thing.reliefs[0]]
+        ] as const)
+            expect(pose(look, index)).toEqual({ relief, paints: 'paints' in look && look.paints });
+    });
+
     it('faces the way it is drawn, the other when turned, and a front never', () => {
         const look = { thing: figure, palette, turned: false, sunk: 0 };
         expect(facesLeft(look)).toBe(true);
@@ -125,6 +138,9 @@ describe('cellsOf', () => {
         expect(cellsOf(figure, 7)).toEqual({ cols: 6, rows: 3 });
         // A narrower font: 40 px over 6 px columns
         expect(cellsOf(figure, 6)).toEqual({ cols: 7, rows: 3 });
+        // As one whose pixels take the light
+        const grown: Thing = { reliefs: [{ wide: 20, high: 13, grains: [] }], facing: 'front' };
+        expect(cellsOf(grown, 7)).toEqual({ cols: 6, rows: 3 });
         // A model's units are pixels
         expect(cellsOf({ poses: [{ wide: 40, high: 26, faces: [] }], facing: 'front' }, 7)).toEqual({
             cols: 6,
