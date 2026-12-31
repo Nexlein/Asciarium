@@ -14,7 +14,7 @@ import { facesOfCreature } from './facets.ts';
 import { PHONE, WIDE } from './fixture.ts';
 import { HABITS, KINDS } from './habits.ts';
 import type { Kind } from './habits.ts';
-import { inkCloud } from './ink.ts';
+import { INK, cloudOf } from './ink.ts';
 import { MIDWAY } from './parts.ts';
 import type { Creature, Moment } from './parts.ts';
 import { pixelsOf } from './pixels.ts';
@@ -113,7 +113,7 @@ describe('a few seeds', { timeout: 15_000 }, () => {
     });
 
     it('draw the same ink, as pinned', () => {
-        expect(drawings((seed) => inkCloud(seeded(seed)))).toMatchInlineSnapshot(`
+        expect(drawings((seed) => cloudOf(INK, seeded(seed)))).toMatchInlineSnapshot(`
           {
             "ascii": "4ee690fb00cfb",
             "facets": "100ee95d086aa0",
@@ -128,20 +128,20 @@ describe('a few seeds', { timeout: 15_000 }, () => {
         expect(Object.fromEntries(taken)).toMatchInlineSnapshot(`
           {
             "jellyfish": {
-              "phone": "1cbe6a1f17ed7e",
-              "wide": "1a472ee092b63e",
+              "phone": "8ae55d51397ce",
+              "wide": "76b3d856331d8",
             },
             "octopus": {
-              "phone": "1ca1e2b88e162a",
-              "wide": "874666ab26187",
+              "phone": "1ccfdfae27f1e3",
+              "wide": "92dcca87dd807",
             },
             "shrimp": {
-              "phone": "10b4db2c4ce568",
-              "wide": "1f6ffdc9f6b008",
+              "phone": "112a7694baa52d",
+              "wide": "6a3dfdcedbc7c",
             },
             "turtle": {
-              "phone": "f0bdf80fe977c",
-              "wide": "1d5992e63b19bd",
+              "phone": "1f2921136d65cc",
+              "wide": "45985e28fe2c7",
             },
           }
         `);

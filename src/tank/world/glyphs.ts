@@ -29,6 +29,8 @@ export const GLYPHS = {
     crumb: ",:;'`",
     /** Specks: a bud, a grain, snow. */
     speck: ".·,:'`°",
+    /** A shred of weed a current carries along. */
+    shred: `~,'()¬`,
     /** A stem's line, plain or broken. */
     stem: '│╎┆┊¦',
     /** A coral fan's lattice. */
@@ -44,6 +46,8 @@ export const GLYPHS = {
     starpoint: '·',
     starhead: '*+•×',
     starline: '·•',
+    /** The plankton that glows. */
+    spark: '·•°*+×',
     /** Flakes of snow. */
     flake: '*+×·°',
     /** An ice floe's top. */

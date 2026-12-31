@@ -38,7 +38,7 @@ test.describe("the owner's fish", () => {
         // More than a minute of the tank's time, played frame by frame: a visit where it stays little
         test.slow();
         await answer(page, { fish: withOwners(40) });
-        await bootPaused(page, 34);
+        await bootPaused(page, 8);
         await page.goto('/');
         const cast = await castSize(page);
         const fish = page.locator('.tank .fish');
@@ -127,10 +127,11 @@ test.describe("the owner's fish", () => {
             expect(await measure()).toEqual(before);
         });
 
-    // How its jaw opens in each style that is drawn: a pixel down, or turned
-    for (const [style, opened] of [
-        ['pixels', '0px 1px none'],
-        ['facets', 'none 11deg']
+    // How its jaw opens in each style that is drawn, a pixel down, or turned; and a draw that has it come so, and eat
+    // soon
+    for (const [style, draw, opened] of [
+        ['pixels', KING.pixels.draw, '0px 1px none'],
+        ['facets', 0.62, 'none 11deg']
     ] as const)
         test(`opens its jaw on a crumb, its skull whole, in ${style}`, async ({ page, desktopOnly }) => {
             desktopOnly('a mouse');
@@ -138,7 +139,7 @@ test.describe("the owner's fish", () => {
             test.slow();
             await answer(page, { fish: [OWNERS] });
             await bootPaused(page, 3);
-            await seedRandom(page, KING[style].draw);
+            await seedRandom(page, draw);
             await page.goto('/');
             const king = page.locator('.tank .fish');
             await playUntil(page, () => king.count(), 1, 40, 2);

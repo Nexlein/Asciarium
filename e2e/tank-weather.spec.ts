@@ -5,7 +5,7 @@ import type { Page } from '@playwright/test';
 import { en } from '../src/i18n/en.ts';
 import { ICE } from '../src/tank/world/surface.ts';
 import { expect, test } from './fixtures.ts';
-import { QUIET, nextFrames, seedRandom, simWait } from './tank.ts';
+import { KEPT_OUT, QUIET, nextFrames, seedRandom, simWait } from './tank.ts';
 
 /** The script of the weather at the surface. */
 const SCRIPT = /\/assets\/surface-view-[^/]+\.js$/;
@@ -153,7 +153,7 @@ test('under a dry sky, the script of the weather is never asked for', async ({ p
 });
 
 test.describe('without its script', () => {
-    test.use({ allowedErrors: [/surface-view-|Failed to load resource|ERR_FAILED/] });
+    test.use({ allowedErrors: [KEPT_OUT] });
 
     test('the tank goes on, only its light dimmer', async ({ page }) => {
         await page.route(SCRIPT, (route) => route.abort());

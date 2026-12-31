@@ -4,7 +4,7 @@
 // which the compositor runs (CSS keyframes that read var() ran on the main thread). The floor is the seabed's, which
 // moves its own (src/tank/seabed/). The marine snow is made here: it is motion only. Reduced motion leaves the decor
 // still as drawn; the pause holds every animation where it is.
-import { endless, motionPaused, prefersReducedMotion } from '../../ui/motion.ts';
+import { endless, holdAll, motionPaused, prefersReducedMotion } from '../../ui/motion.ts';
 import { OVERHANG } from '../bounds.ts';
 import { GLYPHS, glyph } from '../world/glyphs.ts';
 import * as motifs from '../pixel-art/motifs.ts';
@@ -21,6 +21,7 @@ import { between, drawCount, within } from '../world/chance.ts';
 import type { Random } from '../world/chance.ts';
 import { MOTIF_STYLES, styleOf } from '../world/mix.ts';
 import type { Mix } from '../world/mix.ts';
+import type { Falling, Leaning } from './current-view.ts';
 import { waterLine } from './sea-view.ts';
 
 /** How many snow specks fall, on a wide screen and on a phone, drawn once a visit, so a resize keeps them; a third of
@@ -159,18 +160,22 @@ export interface Decor {
     resize(width: number, height: number): void;
     /** Follows the pause and reduced motion: call it when either changes. */
     sync(): void;
+    /** The stalks, which lean in a current, and the snow, which it pushes. Reads where the stalks stand in the page. */
+    leaning(): Leaning[];
+    falling(): readonly Falling[];
 }
 
 export function startDecor(tank: HTMLElement, mix: Mix): Decor {
     let width = tank.clientWidth;
     let height = tank.clientHeight;
     let still: Animation[] = [];
-    let snow: { element: HTMLElement; animation: Animation }[] = [];
+    let snow: (Falling & { animation: Animation })[] = [];
+    const stalks = [...tank.querySelectorAll('.kelp-far, .kelp-front')].filter((kelp) => kelp instanceof HTMLElement);
     const snowCount = { wide: drawCount(Math.random, SNOW.wide), phone: drawCount(Math.random, SNOW.phone) };
 
     const startStill = () => {
         // Kelp leans from its foot, each stalk at its own pace
-        for (const kelp of tank.querySelectorAll('.kelp')) {
+        for (const kelp of stalks) {
             const { angle, duration, delay } = swayOf(Math.random, 'kelp');
             still.push(
                 endless(kelp, [{ transform: `skewX(${-angle}deg)` }, { transform: `skewX(${angle}deg)` }], {
@@ -247,7 +252,7 @@ export function startDecor(tank: HTMLElement, mix: Mix): Decor {
                 ],
                 { duration, delay: -between(Math.random, 0, duration) }
             );
-            snow.push({ element, animation });
+            snow.push({ element, x: x - OVERHANG, animation });
         }
     };
 
@@ -263,10 +268,7 @@ export function startDecor(tank: HTMLElement, mix: Mix): Decor {
             startStill();
             startSnow();
         }
-        const paused = motionPaused();
-        for (const running of [...still, ...snow.map((speck) => speck.animation)])
-            if (paused) running.pause();
-            else running.play();
+        holdAll([...still, ...snow.map(({ animation }) => animation)], motionPaused());
     };
 
     dress(tank, Math.random, mix);
@@ -280,6 +282,8 @@ export function startDecor(tank: HTMLElement, mix: Mix): Decor {
             stopSnow();
             startSnow();
         },
-        sync
+        sync,
+        leaning: () => stalks.map((kelp) => ({ elements: [kelp], kind: 'kelp', x: kelp.offsetLeft - OVERHANG })),
+        falling: () => snow
     };
 }

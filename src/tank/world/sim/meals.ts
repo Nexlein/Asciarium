@@ -1,9 +1,11 @@
 // The fish and the crumbs (docs/adr/0038-feeding-the-fish.md): hunger, which fish goes for which crumb, its chase
 // and its gulp. What needs no fish, the pinch and a crumb's fall, is crumbs.ts's.
+import { within } from '../chance.ts';
 import { GULP_TIME, MAX_CRUMBS, atMouth, drawPinch, inWater, mealFor, moveCrumb, reaches } from './crumbs.ts';
 import type { Crumb, Eater, Head } from './crumbs.ts';
 import { blow, bubbleMouth, surfaceAt } from './bubbles.ts';
 import { STEP, clamp, isFree, leaveLane, middleOf } from './place.ts';
+import { flowAt } from './currents.ts';
 import { ripple } from './ripples.ts';
 import type { Swimmer, Tank, World } from './types.ts';
 
@@ -16,6 +18,11 @@ const UNDER_FISH = 40;
 /** Seconds after a pinch falls in before the fish that went for it are told: as long as the crumbs take to sink
  * among them, and the fish to see them. */
 const NEWS_AFTER = 5;
+
+/** Seconds a crumb on the sand takes to go once something there eats it; and seconds more it waits than what is on its
+ * way to it needs. */
+const BITES = [0.3, 0.9] as const;
+const PATIENCE = 1;
 
 /** Hungry again in its own time; a gulp, and the slow swim of a fish full, wear off. */
 export function digest(fish: Swimmer): void {
@@ -139,10 +146,29 @@ export function feed(world: World): void {
     }
 }
 
+/** The crumbs that lie on the sand, for what lives there to eat; not those that fade. */
+export function leftovers(world: World): Crumb[] {
+    return world.crumbs.filter(({ rested, rest }) => rested !== undefined && rested < rest);
+}
+
+/** What lives on the sand has eaten some of the crumbs there: they go in a few bites. It is on its way to others,
+ * each with the seconds it needs: they wait for it. */
+export function clearSand(world: World, eaten: readonly number[], awaited: readonly { id: number; seconds: number }[]) {
+    for (const crumb of leftovers(world)) {
+        for (const { id, seconds } of awaited)
+            if (id === crumb.id) crumb.rest = Math.max(crumb.rest, crumb.rested! + seconds + PATIENCE);
+        if (!eaten.includes(crumb.id)) continue;
+        crumb.rest = crumb.rested!;
+        crumb.fade = within(world.random, BITES);
+    }
+}
+
 /** Every crumb sinks, rests on the sand or fades a step, inside the walls; one faded leaves the world. */
 export function sinkCrumbs(world: World): void {
     const walls = { left: world.tank.left, right: world.tank.right };
-    world.crumbs = world.crumbs.filter((crumb) => moveCrumb(crumb, STEP, walls, (x) => restAt(world.tank, x)));
+    world.crumbs = world.crumbs.filter((crumb) =>
+        moveCrumb(crumb, STEP, walls, (x) => restAt(world.tank, x), flowAt(world, crumb.x))
+    );
 }
 
 /** Whether the water holds MAX_CRUMBS crumbs: a pinch drops none till some are eaten or fade. */

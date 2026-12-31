@@ -26,8 +26,14 @@ const SHAKE = 24;
  * own presses. */
 const CONTROLS = 'a, button, .fish-list, .fish-maker, .links-pane, .hint, .card';
 
+/** Whether this is the open water, neither a control nor the words. */
+const isOpenWater = (target: EventTarget | null) =>
+    !(target instanceof Element && target.closest(`${CONTROLS}, .intro`));
 /** Whether this is a creature passing by. */
 const isPasser = (target: EventTarget | null) => target instanceof Element && target.closest('.passer') !== null;
+
+/** How a pointer stirs the water: a finger put down starts to move through it, a pointer moves on, or presses it. */
+export type Stir = 'starts' | 'moves' | 'presses';
 
 /** What the page does with the pointer. A mouse's points are in the tank's pixels, from its top left corner; the
  * nearest fish is looked for from a point of the window. */
@@ -45,6 +51,8 @@ export interface PointerHandlers {
     /** A press on this element, at this point of the tank: whether a creature passing by takes it
      * (src/tank/passers/passers.ts). */
     touch(target: Element, x: number, y: number): boolean;
+    /** The pointer stirs the open water here, in the tank's pixels, while the tank moves. */
+    stir(x: number, y: number, how: Stir): void;
     /** Whether a press on the water drops a pinch of food (feed-button.ts). */
     feeding(): boolean;
     /** A pinch of food falls in above this point across, in the tank's pixels. */
@@ -54,22 +62,40 @@ export interface PointerHandlers {
 export function followPointer(tank: HTMLElement, world: World, to: PointerHandlers): void {
     let ring = { x: -Infinity, y: -Infinity, at: -Infinity };
     let leaving: number | undefined;
-    const local = (event: PointerEvent) => {
+    const local = ({ clientX, clientY }: Pick<PointerEvent, 'clientX' | 'clientY'>) => {
         const box = tank.getBoundingClientRect();
-        return { x: event.clientX - box.left, y: event.clientY - box.top };
+        return { x: clientX - box.left, y: clientY - box.top };
     };
+    const stir = ({ x, y }: { x: number; y: number }, how: Stir = 'moves') => to.stir(x, y, how);
+    // A finger's way through the water: a swipe is the browser's, to scroll with, and sends no more pointermove. Each
+    // finger put down, and the one left once another lifts, starts a way of its own
+    let dragging: number | undefined;
+    const lands = () => {
+        dragging = undefined;
+    };
+    tank.addEventListener('touchstart', lands, { passive: true });
+    tank.addEventListener(
+        'touchmove',
+        ({ target, touches: [finger] }) => {
+            if (!finger || !isOpenWater(target) || holdStill()) return;
+            stir(local(finger), finger.identifier === dragging ? 'moves' : 'starts');
+            dragging = finger.identifier;
+        },
+        { passive: true }
+    );
     tank.addEventListener('pointermove', (event) => {
         const { x, y } = local(event);
+        const isOpen = isOpenWater(event.target);
         if (event.pointerType === 'mouse') {
             to.mouse(x, y);
             // Over the open water, kept still, the fish may come and look at it (world/sim/sights.ts). None on a touch
             // screen, whose browser may send a mouse's moves of its own after a tap
-            const isOpen = !(event.target instanceof Element && event.target.closest(`${CONTROLS}, .intro`));
             const isSeen = isOpen && window.matchMedia('(any-hover: hover)').matches;
             pointAt(world, isSeen ? { x, y } : undefined);
         }
-        if (holdStill() || Math.hypot(x - ring.x, y - ring.y) < RING_GAP || event.timeStamp - ring.at < RING_WAIT)
-            return;
+        if (holdStill()) return;
+        if (isOpen && event.pointerType !== 'touch') stir({ x, y });
+        if (Math.hypot(x - ring.x, y - ring.y) < RING_GAP || event.timeStamp - ring.at < RING_WAIT) return;
         ripple(world, x, y);
         ring = { x, y, at: event.timeStamp };
     });
@@ -101,6 +127,7 @@ export function followPointer(tank: HTMLElement, world: World, to: PointerHandle
         } else if (!member && !target.closest('.intro')) to.press(undefined);
         if (member || holdStill()) return;
         tap(world, x, y);
+        stir({ x, y }, 'presses');
     };
     let down: { id: number; x: number; y: number } | undefined;
     tank.addEventListener('pointerdown', (event) => {

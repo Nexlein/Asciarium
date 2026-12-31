@@ -372,12 +372,16 @@ describe('a curious fish', () => {
     });
 
     it('makes up its mind once for each thing there is to see', () => {
-        const { world, fish, looks } = curious();
-        runUntil(world, 20, looks);
-        runUntil(world, 40, () => !looks());
-        expect(runUntil(world, 40, looks)).toBe(false);
-        world.passers = [{ ...TURTLE, id: 'turtle-1', x: middleOf(fish).x + 200 }];
-        expect(runUntil(world, 30, looks)).toBe(true);
+        // Another one is there to be seen: most fish go and look, unless they never come to face it
+        const looked = [1, 2, 3, 4, 5, 6, 7, 8].filter((seed) => {
+            const { world, fish, looks } = curious({ seed });
+            runUntil(world, 20, looks);
+            runUntil(world, 40, () => !looks());
+            expect(runUntil(world, 40, looks)).toBe(false);
+            world.passers = [{ ...TURTLE, id: 'turtle-1', x: middleOf(fish).x + 200 }];
+            return runUntil(world, 30, looks);
+        });
+        expect(looked.length).toBeGreaterThan(4);
     });
 
     it('is not every fish: one curious of nothing swims on', () => {

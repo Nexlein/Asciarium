@@ -14,6 +14,8 @@ export const DRIFT = {
 } as const;
 /** The planes the fish swim in, by depth: far, middle, near. */
 const FISH_PLANES = ['plane-far', 'plane-mid', 'plane-near'] as const;
+/** The near fish's depth: their plane holds the bubbles, the crumbs and the plankton. */
+export const NEAR = 2;
 /** How far a plane of drift 1 moves with the mouse at the tank's edge, in pixels, each way. */
 export const PARALLAX = { x: 14, y: 8 } as const;
 /** How fast the planes ease toward the mouse: the share of the way left they go in a second is 1 - e^-2.4. */

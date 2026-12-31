@@ -70,6 +70,17 @@ const run = (crossing: Crossing, seconds: number, each: () => void = () => undef
     }
 };
 
+/** How far `seconds` of a current carry a turtle to the right, against calm water. */
+function drifts(flow: number, seed: number, seconds: number): number {
+    const [swept, calm] = [flow, 0].map((now) => {
+        const { crossing } = touched('turtle', {}, seed);
+        const from = crossing.x;
+        for (let time = 0; time < seconds; time += STEP) crossing.step(STEP, WIDE, false, now);
+        return crossing.x - from;
+    }) as [number, number];
+    return swept - calm;
+}
+
 /** How far a turtle goes in three seconds. */
 function goes(isSpeaking: boolean): number {
     const { crossing } = touched('turtle', {});
@@ -252,6 +263,19 @@ describe('what a creature does when touched', () => {
 
     it('goes slower while it speaks', () => {
         expect(goes(true)).toBeLessThan(goes(false) * 0.8);
+    });
+
+    it('is carried along by a current, the way it flows, each as readily as it lets it', () => {
+        const seeds = SEEDS.slice(0, 20);
+        for (const seed of seeds) {
+            expect(drifts(1, seed, 3)).toBeGreaterThan(15);
+            expect(drifts(-1, seed, 3)).toBeLessThan(0);
+        }
+        // Before it swims back against it: in the very first frame, how readily it lets it
+        const lets = seeds.map((seed) => drifts(1, seed, STEP) / STEP);
+        expect(Math.min(...lets)).toBeGreaterThanOrEqual(11.9);
+        expect(Math.max(...lets)).toBeLessThanOrEqual(34.1);
+        expect(Math.max(...lets) - Math.min(...lets)).toBeGreaterThan(10);
     });
 
     it('takes the ways its kind likes more often than the others', () => {

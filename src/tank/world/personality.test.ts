@@ -105,8 +105,8 @@ describe("a fish's personality", () => {
             expect(swim.moves.every).toBeGreaterThanOrEqual(30);
             expect(swim.habits.wander).toBeGreaterThanOrEqual(20);
             expect(swim.habits.wander).toBeLessThanOrEqual(90);
-            expect(swim.habits.start).toBeGreaterThanOrEqual(0.3);
-            expect(swim.habits.start).toBeLessThanOrEqual(1.1);
+            expect(swim.habits.start).toBeGreaterThanOrEqual(0.8);
+            expect(swim.habits.start).toBeLessThanOrEqual(2.4);
             expect(swim.strides.glide).toBeLessThan(swim.strides.burst);
         }
     });

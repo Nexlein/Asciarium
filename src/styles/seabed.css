@@ -90,8 +90,14 @@
     color: var(--kelp-dark);
 }
 
-.sb-sway {
+/* What sways, or leans in a current (src/tank/draw/current-view.ts), does from its foot */
+.sb-rooted {
     transform-origin: 50% 100%;
+}
+
+/* What crawls on the sand turns about its own middle, counted from its left (src/tank/seabed/crawler.ts) */
+.seabed-crawler {
+    transform-origin: 0 0;
 }
 
 /* Sand and rock */

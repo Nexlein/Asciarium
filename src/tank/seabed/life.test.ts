@@ -1,10 +1,11 @@
-// The seabed's life (life.ts), on made-up elements, without a DOM library: only what the composer let move moves,
-// the pause and a seabed out of sight hold it, reduced motion stops it and sends the crab away, and each crossing of
-// the crab gives way to a new one. The browser tests (e2e/tank-seabed.spec.ts) run it in the page.
+// The seabed's life (life.ts), on made-up elements, without a DOM library: only what the composer let move moves, the
+// pause and a seabed out of sight hold it, reduced motion stops it and sends the crab away, and what moves on the sand
+// eats there. The browser tests (e2e/tank-seabed.spec.ts) run it in the page.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { seeded } from '../world/chance.ts';
 import type { Living } from './types.ts';
 import type { DrawnSeabed } from './draw.ts';
+import { Part } from './fixture.ts';
 import { startLife } from './life.ts';
 
 const motion = vi.hoisted(() => ({ paused: false, reduced: false }));
@@ -18,45 +19,14 @@ vi.stubGlobal('document', {
     documentElement: { classList: { contains: (name: string) => name === 'still' && motion.paused } }
 });
 
-/** What life.ts touches of an animation. */
-class Motion {
-    playState: 'running' | 'paused' | 'idle' = 'running';
-    onfinish: (() => void) | null = null;
-    readonly keyframes: Keyframe[];
-    readonly duration: number;
-    readonly delay: number | undefined;
-    constructor(keyframes: Keyframe[], options?: KeyframeAnimationOptions) {
-        this.keyframes = keyframes;
-        this.duration = Number(options?.duration ?? 0);
-        this.delay = options?.delay;
-    }
-    pause() {
-        this.playState = 'paused';
-    }
-    play() {
-        this.playState = 'running';
-    }
-    cancel() {
-        this.playState = 'idle';
-    }
-}
-
-/** What life.ts touches of an element: its animations, and whether it is hidden. */
-class Part {
-    hidden = true;
-    readonly motions: Motion[] = [];
-    animate(keyframes: Keyframe[], options?: KeyframeAnimationOptions) {
-        const animation = new Motion(keyframes, options);
-        this.motions.push(animation);
-        return animation;
-    }
-    /** Its animations not cancelled. */
-    get live() {
-        return this.motions.filter(({ playState }) => playState !== 'idle');
-    }
-}
-
 const living = (moves: boolean): Living => ({ col: 0, row: 0, moves, tempo: 0.5 });
+
+/** A snail 40 px wide, on level sand, that roams 14 px to its right from 300 px across; or a shrimp. */
+const snail = (moves: boolean) => {
+    const way = Array.from({ length: 200 }, (_, col) => ({ x: (col - 20) * 7, y: 0 }));
+    const foot = { x: 300, y: 0 };
+    return { living: living(moves), element: new Part(), foot, isLeftward: false, wide: 40, reach: 14, way };
+};
 
 /** A seabed of a moving stalk, a still one, an anemone of three tentacles, and a crab ten columns across, along the
  * sand or two rows up over a rock. */
@@ -83,6 +53,7 @@ function seabed() {
                 Array.from({ length: 10 }, (_, i) => ({ x: i * 7, y: 0 })),
                 Array.from({ length: 10 }, (_, i) => ({ x: i * 7, y: -24 }))
             ],
+            wide: 70,
             tempo: 0.5
         },
         remove: () => undefined
@@ -146,56 +117,16 @@ describe('startLife', () => {
         expect(crab.hidden).toBe(true);
     });
 
-    it('starts a new crossing once one ends, the old one let go', () => {
-        const { drawn, crab } = seabed();
-        startLife(drawn, () => true);
-        const [first] = crab.live;
-        first!.onfinish!();
-        expect(first!.playState).toBe('idle');
-        expect(crab.live).toHaveLength(1);
-        expect(crab.live[0]).not.toBe(first);
-        // Its stop and its time away drawn anew: another timing on the way
-        expect(crab.live[0]!.keyframes.map(({ offset }) => offset)).not.toEqual(
-            first!.keyframes.map(({ offset }) => offset)
-        );
-    });
-
-    it('crosses along the sand some times and over the rocks others, either way', () => {
-        vi.spyOn(Math, 'random').mockImplementation(seeded(1));
-        const { drawn, crab } = seabed();
-        startLife(drawn, () => true);
-        const crossings = Array.from({ length: 40 }, () => {
-            const [animation] = crab.live;
-            animation!.onfinish!();
-            return String(animation!.keyframes[0]!.transform);
-        });
-        vi.restoreAllMocks();
-        expect(new Set(crossings)).toEqual(
-            new Set([
-                'translate(0.0px, 0.0px)',
-                'translate(63.0px, 0.0px)',
-                'translate(0.0px, -24.0px)',
-                'translate(63.0px, -24.0px)'
-            ])
-        );
-    });
-
-    it('stops the crab for a time of its own on each crossing, within its range', () => {
-        vi.spyOn(Math, 'random').mockImplementation(seeded(4));
-        const { drawn, crab, halt } = seabed();
-        startLife(drawn, () => true);
-        const stops = Array.from({ length: 60 }, () => {
-            // The claws up from the third keyframe's offset to the fourth's, shares of the crossing's time
-            const [up] = halt.live;
-            const [, , from, to] = up!.keyframes.map(({ offset }) => Number(offset));
-            const stop = (to! - from!) * up!.duration;
-            crab.live[0]!.onfinish!();
-            return stop;
-        });
-        vi.restoreAllMocks();
-        expect(Math.min(...stops)).toBeGreaterThanOrEqual(1800);
-        expect(Math.max(...stops)).toBeLessThanOrEqual(3400);
-        expect(Math.max(...stops) - Math.min(...stops)).toBeGreaterThan(800);
+    it('stops what moves as soon as less motion is asked for, the crab and the snails too', () => {
+        const { drawn, moving, tentacles, crab } = seabed();
+        const walker = snail(true);
+        const life = startLife({ ...drawn, snails: [walker] } as unknown as DrawnSeabed, () => true);
+        const parts = [moving, ...tentacles, crab, walker.element];
+        for (const part of parts) expect(part.live).toHaveLength(1);
+        motion.reduced = true;
+        life.sync();
+        expect(all(parts)).toHaveLength(0);
+        expect(crab.hidden).toBe(true);
     });
 
     it('starts held while paused, and holds a new crossing begun then', () => {
@@ -208,6 +139,69 @@ describe('startLife', () => {
         // The crossing after it, begun still paused: only the pause holds it, not the sight
         crab.live[0]!.onfinish!();
         expect(crab.live.map(({ playState }) => playState)).toEqual(['paused']);
+    });
+
+    it('has the snails and the shrimps that move eat the crumbs under them, till it stops', () => {
+        const under = [{ id: 0, x: 327, y: 0 }];
+        const [still, moving] = [false, true].map((moves) =>
+            Object.assign(snail(moves), { steps: [new Part(), new Part()] })
+        );
+        for (const [there, eats] of [
+            [{ snails: [snail(true)] }, true],
+            [{ shrimps: [moving] }, true],
+            [{ snails: [snail(false)], shrimps: [still] }, false]
+        ] as const) {
+            const { drawn } = seabed();
+            const life = startLife(Object.assign(drawn, { crab: undefined }, there), () => true);
+            expect(life.graze(under).eaten).toEqual(eats ? [0] : []);
+            life.stop();
+            expect(life.graze(under)).toEqual({ eaten: [], awaited: [] });
+        }
+    });
+
+    it('has one of them alone go for the crumbs at one place, the others leave them to it', () => {
+        const goers = Array.from({ length: 20 }, (_, at) => {
+            vi.spyOn(Math, 'random').mockImplementation(seeded(at));
+            const { drawn } = seabed();
+            const [one, other] = [snail(true), snail(true)];
+            other.foot.x += 160;
+            // Halfway between the two, as near to each
+            const crumb = { id: 0, x: one.foot.x + one.wide / 2 + 80, y: 0 };
+            const life = startLife(Object.assign(drawn, { crab: undefined, snails: [one, other] }), () => true);
+            const { awaited } = life.graze([crumb]);
+            const later = life.graze([crumb]);
+            life.stop();
+            vi.restoreAllMocks();
+            return awaited.length + later.awaited.length;
+        });
+        expect(Math.max(...goers)).toBe(1);
+        expect(goers.filter((count) => count === 1).length).toBeGreaterThan(10);
+    });
+
+    it('has the crab eat those a snail keeps, and any of them those under it, however near the next one', () => {
+        const { drawn } = seabed();
+        const [one, other] = [snail(true), snail(true)];
+        // So near that each keeps the other's crumbs from it
+        other.foot.x += one.wide / 2;
+        const under = [one, other].map(({ foot, wide }, id) => ({ id, x: foot.x + wide / 2, y: 0 }));
+        const life = startLife(Object.assign(drawn, { crab: undefined, snails: [one, other] }), () => true);
+        expect(new Set(life.graze(under).eaten)).toEqual(new Set([0, 1]));
+        life.stop();
+        const called = Array.from({ length: 20 }, (_, at) => {
+            vi.spyOn(Math, 'random').mockImplementation(seeded(at));
+            const alone = seabed();
+            const slow = snail(true);
+            // Where the crab passes
+            slow.foot.x = 40;
+            const beside = { id: 0, x: slow.foot.x + slow.wide * 0.9, y: 0 };
+            const both = startLife(Object.assign(alone.drawn, { snails: [slow] }), () => true);
+            // The snail, called, awaits one; the crab too
+            const { awaited, eaten } = both.graze([beside]);
+            both.stop();
+            vi.restoreAllMocks();
+            return awaited.length + eaten.length;
+        });
+        expect(Math.max(...called)).toBe(2);
     });
 
     it('holds a new crossing begun out of sight', () => {

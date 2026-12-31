@@ -4,12 +4,13 @@ import { tintsOf } from '../seabed/tints.ts';
 import { seeded } from '../world/chance.ts';
 import { dyed } from './dye.ts';
 import type { Paints } from './dye.ts';
-import { inkCloud } from './ink.ts';
+import { INK, MURK, cloudOf } from './ink.ts';
+import type { Stuff } from './ink.ts';
 import { MIDWAY } from './parts.ts';
 import type { Part } from './parts.ts';
 
 const SEEDS = Array.from({ length: 60 }, (_, seed) => seed + 1);
-const at = (seed: number, stroke: number) => inkCloud(seeded(seed))({ ...MIDWAY, stroke });
+const at = (seed: number, stroke: number) => cloudOf(INK, seeded(seed))({ ...MIDWAY, stroke });
 /** The furthest any of it is from its middle, and how large its puffs are together. */
 function spreadOf(parts: readonly Part[]) {
     const edges = parts.flatMap((part) => (part.kind === 'hull' ? [part.outline] : []));
@@ -21,6 +22,14 @@ function spreadOf(parts: readonly Part[]) {
         }, 0)
     };
 }
+/** The tints of the puffs of clouds of this stuff. */
+const tintsIn = (stuff: Stuff) =>
+    new Set(
+        SEEDS.flatMap((seed) =>
+            cloudOf(stuff, seeded(seed))(MIDWAY).flatMap((part) => (part.kind === 'hull' ? [part.tint] : []))
+        )
+    );
+
 describe('a cloud of ink', () => {
     it('starts as one blot, spreads and grows as it thins, its puffs the same ones', () => {
         for (const seed of SEEDS) {
@@ -32,6 +41,12 @@ describe('a cloud of ink', () => {
             expect(spreadOf(last).size).toBeGreaterThan(spreadOf(half).size);
             expect(spreadOf(last).far).toBeLessThan(120);
         }
+    });
+
+    it('is of what it is told: an octopus’s own colours, or the browns and greens of murk, far slower to go', () => {
+        expect(tintsIn(INK)).toEqual(new Set(['under', 'body', 'seam', 'petal']));
+        expect(tintsIn(MURK)).toEqual(new Set(['cork', 'wood', 'moss', 'farLeaf']));
+        expect(MURK.thins[0]).toBeGreaterThan(INK.thins[1]);
     });
 
     it('is another cloud each time', () => {

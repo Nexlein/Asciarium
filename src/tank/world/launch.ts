@@ -5,6 +5,7 @@
 // draws the way and sets it off, maker.ts swims the preview, sim.ts the fish.
 import { drawCount, drawOne, within } from './chance.ts';
 import type { Random } from './chance.ts';
+import { smooth } from './easing.ts';
 
 /** The launch's times, in seconds, and the ranges each way is drawn from. The pane fades; the preview, swum onto the
  * fish, fades out over it as the fish swims on, and the name under the fish fades in. Heights are shares of the open
@@ -69,11 +70,6 @@ export function planLaunch(random: Random): LaunchPlan {
     };
 }
 
-/** From rest, and settling in: slow at both ends. */
-function calm(progress: number): number {
-    return progress * progress * (3 - 2 * progress);
-}
-
 /** A progress, held between its ends. */
 function held(progress: number): number {
     return Math.min(1, Math.max(0, progress));
@@ -100,7 +96,7 @@ export function swimPath(flight: Flight, progress: number): { x: number; y: numb
     const { gain, most } = flight.tilt;
     return {
         x: flight.along * at * at,
-        y: flight.drop * calm(at),
+        y: flight.drop * smooth(at),
         scale: 1 + (flight.scale - 1) * (1 - (1 - at) ** 2),
         pitch: Math.min(most, Math.max(-most, -sinking * gain))
     };

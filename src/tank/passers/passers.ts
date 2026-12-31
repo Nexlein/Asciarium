@@ -15,7 +15,7 @@ import { seeded, within } from '../world/chance.ts';
 import type { Random } from '../world/chance.ts';
 import { MOTIF_STYLES, styleOf } from '../world/mix.ts';
 import type { Mix } from '../world/mix.ts';
-import { MAX_GAP, blow } from '../world/sim.ts';
+import { MAX_GAP, blow, flowAt } from '../world/sim.ts';
 import type { Box, World } from '../world/sim.ts';
 import { createClouds } from './clouds.ts';
 import { startCrossing } from './crossing.ts';
@@ -23,6 +23,7 @@ import type { Crossing, Waters } from './crossing.ts';
 import { dyed } from './dye.ts';
 import type { Paints } from './dye.ts';
 import { HABITS } from './habits.ts';
+import { INK } from './ink.ts';
 import { writeLine } from './line.ts';
 import type { Line } from './line.ts';
 import { MIDWAY, placesOf } from './parts.ts';
@@ -99,7 +100,7 @@ export function startPassers(seed: number, setting: Setting): Passers {
     const visits = startVisits(random);
     const book = openPhraseBook(random);
     let passers: Passer[] = [];
-    const clouds = createClouds();
+    const clouds = createClouds('passer-ink', INK, (gone) => 1 - gone ** 1.6);
     let wait = visits.wait();
     let came = 0;
 
@@ -128,7 +129,8 @@ export function startPassers(seed: number, setting: Setting): Passers {
         const style = styleOf(mix, own, MOTIF_STYLES);
         const paints = tintsOf(own);
         const { size: large } = visitor;
-        const drawing = drawIn(planes[visitor.depth], 'passer', { style, creature, size: large }, own);
+        const plane = planes[visitor.depth];
+        const drawing = drawIn(plane, 'passer', { style, creature, size: large }, own);
         const { element } = drawing;
         element.dataset['kind'] = visitor.kind;
         const reach = reachOf(creature, large);
@@ -154,7 +156,10 @@ export function startPassers(seed: number, setting: Setting): Passers {
                     const [across, up] = look ? [look * MOUTH * reach.far, 0] : [0, reach.up * MOUTH];
                     blow(world, x + across, y - up, { marked: false, gold: false, touched: true }, own);
                 },
-                ink: (x, y) => clouds.leave({ element, style, size: large, paints: passer.paints, random: own }, x, y),
+                ink(x, y) {
+                    const { paints: now } = passer;
+                    clouds.leave({ plane, over: element, style, size: large, paints: now, random: own }, x, y);
+                },
                 dye() {
                     passer.dye = { from: passer.paints, to: tintsOf(own), time: 0, took: within(own, DYES) };
                 }
@@ -203,7 +208,7 @@ export function startPassers(seed: number, setting: Setting): Passers {
 
     const swim = (passer: Passer, seconds: number) => {
         const { crossing, drawing, reach } = passer;
-        crossing.step(seconds, roomFor(reach), passer.line !== undefined);
+        crossing.step(seconds, roomFor(reach), passer.line !== undefined, flowAt(world, crossing.x));
         moveTo(drawing.element, crossing.x, crossing.y);
         colour(passer, seconds);
         if (drawing.pose(seconds, () => crossing.moment, passer.paints)) {
@@ -240,7 +245,7 @@ export function startPassers(seed: number, setting: Setting): Passers {
                 passers = passers.filter(({ crossing }) => !crossing.isOver);
                 if (passers.length === 0) wait = visits.wait();
             }
-            clouds.frame(seconds);
+            clouds.frame(seconds, world);
             show();
         },
         touch(target, x, y) {

@@ -19,7 +19,7 @@ import type { Budget } from './budget.ts';
 import { GRID, blank } from './grid.ts';
 import type { Sprite } from './grid.ts';
 import { createGround, farDunes } from './ground.ts';
-import { dress } from './looks.ts';
+import { ROAM, dress } from './looks.ts';
 import { trinket } from './pieces.ts';
 import {
     ANEMONE,
@@ -175,7 +175,9 @@ export function composeSeabed(cols: number, screen: Screen, random: () => number
     // More anemones, now and then, than the one every floor has
     for (let i = 0, n = drawNear(random, per100(cols, budget.moreAnemones)); i < n; i++)
         layOpen(measured(() => anemoneBed(lay)));
-    // Now and then a shrimp, walking or curled up still, and a hermit crab, each somewhere it fits
+    // Now and then a snail away from the reefs, a shrimp, walking or curled up still, and a hermit crab, each
+    // somewhere it fits
+    if (random() < budget.chance.snail) layOpen(measured(() => creature(lay, made(lay, 'snail'), seabed.snails, ROAM)));
     if (random() < budget.chance.shrimp) layOpen(measured(() => shrimpPart(lay)));
     if (random() < budget.chance.hermit) layOpen(measured(() => creature(lay, made(lay, 'hermit'), seabed.hermits)));
     // Small things: a starfish, a few flowers, pebbles or a shell, each by its share, in one draw
@@ -185,10 +187,11 @@ export function composeSeabed(cols: number, screen: Screen, random: () => number
         layOpen(measured(() => SMALL[kind](lay)));
     }
 
-    if (random() < budget.chance.crab)
-        seabed.crab = { tempo: random(), leftward: random() < 0.5, look: dress(made(lay, 'crab'), paint) };
     seabed.sediment = sediment(cols, lay);
     chooseMoving(seabed, budget, seen, random);
+    // A crab crosses most floors, and each that has no snail to eat the crumbs left on its sand
+    if (random() < budget.chance.crab || !seabed.snails.some(({ moves }) => moves))
+        seabed.crab = { tempo: random(), look: dress(made(lay, 'crab'), paint) };
     return seabed;
 }
 
@@ -259,7 +262,8 @@ export function livingOf(seabed: Seabed): Living[] {
     ];
 }
 
-/** Which living things move: each in sight with the budget's chance, and no more than its most, the others still. */
+/** Which living things move: each in sight with the budget's chance, and no more than its most, the others still; the
+ * snails first, and always, as they eat what is left on the sand. */
 function chooseMoving(
     seabed: Seabed,
     { moving: { share, most } }: Budget,
@@ -267,8 +271,9 @@ function chooseMoving(
     random: () => number
 ): void {
     let moving = 0;
-    for (const thing of shuffled(livingOf(seabed), random)) {
-        thing.moves = random() < share && moving < most && seen(thing.col);
+    const snails = new Set<Living>(seabed.snails);
+    for (const thing of [...snails, ...shuffled(livingOf(seabed), random).filter((other) => !snails.has(other))]) {
+        thing.moves = (snails.has(thing) || random() < share) && moving < most && seen(thing.col);
         if (thing.moves) moving++;
     }
 }

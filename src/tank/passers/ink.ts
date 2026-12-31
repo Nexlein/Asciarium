@@ -1,7 +1,9 @@
-// The cloud of ink an octopus leaves (docs/adr/0077-passers-by.md): puffs that spread and grow as it thins, drawn in
-// its style as any creature is (parts.ts), its stroke how far the cloud has spread. Pure: no page.
+// The cloud of ink an octopus leaves (docs/adr/0077-passers-by.md), or of murk where too many crumbs lie
+// (docs/adr/0086-the-water-is-alive.md): puffs that spread and grow as it thins, drawn in its style as any creature is
+// (parts.ts), its stroke how far the cloud has spread. Pure: no page.
 import { drawCount, drawOne, within } from '../world/chance.ts';
-import type { Random } from '../world/chance.ts';
+import type { Tint } from '../seabed/tints.ts';
+import type { Random, Range } from '../world/chance.ts';
 import { ring } from '../low-poly/solids.ts';
 import type { Point } from '../low-poly/solids.ts';
 import { TURN } from './parts.ts';
@@ -24,18 +26,42 @@ const CLOUD = {
 /** The angle from one puff to the next, a sunflower's, in radians: no two lie one behind the other. */
 const GOLDEN = 2.4;
 
-/** Seconds a cloud takes to thin out. */
-export const THINS = [2.4, 4] as const;
+/** What a cloud is of: the characters it may be drawn in, its puffs' tints, the seconds it takes to thin out, how much
+ * it hides of the water at most, 0 to 1, and how often it is drawn again, a share of what a creature is. */
+export interface Stuff {
+    faces: readonly [string, ...string[]];
+    tints: readonly [Tint, ...Tint[]];
+    thins: Range;
+    hides: Range;
+    pace: number;
+}
 
-/** A cloud of ink drawn with `random`: its puffs, by how far it has spread. */
-export function inkCloud(random: Random): Creature {
-    const face = drawOne(random, ['@', '%', '&', '#', '*'] as const);
+/** An octopus's ink, in its own colours. */
+export const INK: Stuff = {
+    faces: ['@', '%', '&', '#', '*'],
+    tints: ['under', 'body', 'seam', 'petal'],
+    thins: [2.4, 4],
+    hides: [0.65, 0.95],
+    pace: 1
+};
+/** What rises off crumbs that rot: browns and the green of moss, slow to go. */
+export const MURK: Stuff = {
+    faces: ['%', '&', '#', '~'],
+    tints: ['cork', 'wood', 'moss', 'farLeaf'],
+    thins: [7, 14],
+    hides: [0.3, 0.6],
+    pace: 0.35
+};
+
+/** A cloud drawn with `random`: its puffs, by how far it has spread. */
+export function cloudOf({ faces, tints }: Stuff, random: Random): Creature {
+    const face = drawOne(random, faces);
     const count = drawCount(random, CLOUD.puffs);
     const puffs = Array.from({ length: count }, (_, at) => {
         // Round the cloud and out from its middle, none on another
         const [angle, far] = [at * GOLDEN + within(random, CLOUD.strays), within(random, CLOUD.far)];
         return {
-            tint: drawOne(random, ['under', 'body', 'seam', 'petal'] as const),
+            tint: drawOne(random, tints),
             to: [Math.cos(angle) * far, Math.sin(angle) * far * 0.8] as const,
             rises: within(random, CLOUD.rises),
             size: within(random, CLOUD.size),

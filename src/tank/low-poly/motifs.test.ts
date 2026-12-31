@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { seeded } from '../world/chance.ts';
-import { bubble, crumb, flake, pop, star } from './motifs.ts';
+import { bubble, crumb, flake, pop, shred, star } from './motifs.ts';
 import type { Motif } from './motifs.ts';
 
 const SEEDS = Array.from({ length: 60 }, (_, i) => i + 1);
@@ -27,6 +27,7 @@ describe('the low poly motifs', () => {
             bubble: (seed: number) => bubble(seeded(seed), 1.3 + (seed % 10) * 0.62),
             pop: (seed: number) => pop(seeded(seed)),
             crumb: (seed: number) => crumb(seeded(seed)),
+            shred: (seed: number) => shred(seeded(seed)),
             star: (seed: number) => star(seeded(seed), 1 + (seed % 10) * 0.7),
             flake: (seed: number) => flake(seeded(seed), 2.5 + (seed % 10) * 0.3)
         };
@@ -78,6 +79,14 @@ describe('the low poly motifs', () => {
             expect(wide).toBeLessThan(6);
             expect(faces.length).toBeGreaterThanOrEqual(3);
             expect(faces.length).toBeLessThanOrEqual(5);
+        }
+    });
+
+    it('fold a shred of weed along its length, longer than it is wide', () => {
+        for (const seed of SEEDS) {
+            const { wide, high, faces } = shred(seeded(seed));
+            expect(wide).toBeGreaterThan(high * 1.4);
+            expect(faces).toHaveLength(4);
         }
     });
 

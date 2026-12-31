@@ -142,6 +142,8 @@ export interface Look {
     creature: Creature;
     /** How many times as large as drawn. */
     size: number;
+    /** How many times as often it is drawn: once, unless told. */
+    pace?: number;
 }
 
 /** A drawing in the tank, on an element of its own. */
@@ -152,12 +154,17 @@ export interface Drawing {
 }
 
 /** Puts this creature into a plane, on an element of this class, its pace drawn with `random`. */
-export function drawIn(plane: HTMLElement, name: string, { style, creature, size }: Look, random: Random): Drawing {
+export function drawIn(
+    plane: HTMLElement,
+    name: string,
+    { style, creature, size, pace = 1 }: Look,
+    random: Random
+): Drawing {
     const element = document.createElement('span');
     element.className = name;
     plane.append(element);
     const sketch = sketchIn(element, style, creature, size, drawUpTo(random, SEEDS));
-    const every = 1 / within(random, POSES[style]);
+    const every = 1 / (within(random, POSES[style]) * pace);
     let due = 0;
     return {
         element,

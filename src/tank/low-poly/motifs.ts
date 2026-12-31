@@ -1,7 +1,7 @@
-// Low poly drawings that stand in a character's place and take its colour (docs/adr/0076-low-poly-on-the-seabed.md), as
-// the pixel motifs do (src/tank/pixel-art/motifs.ts): a bubble, its pop, a crumb of food, a star, each drawn from
-// rules and ranges, a unit a CSS pixel. The seabed's are its own (src/tank/seabed/low-poly/motifs.ts), and the
-// weather's (weather.ts). Pure: no page.
+// Low poly drawings that stand in a character's place and take its colour (docs/adr/0076-low-poly-on-the-seabed.md),
+// as the pixel motifs do (src/tank/pixel-art/motifs.ts): a bubble, its pop, a crumb of food, a shred of weed, a star,
+// each drawn from rules and ranges, a unit a CSS pixel. The seabed's are its own (src/tank/seabed/low-poly/motifs.ts),
+// and the weather's (weather.ts). Pure: no page.
 import { drawCount, within } from '../world/chance.ts';
 import type { Random } from '../world/chance.ts';
 import { cap, facesOf, near, quad, ring, roundAt } from './solids.ts';
@@ -94,6 +94,23 @@ const CRUMB = { sides: [4, 5], across: [1.7, 2.9], stray: 0.24 } as const;
 /** A crumb of food: a grain cut in a few faces. */
 export function crumb(random: Random): Motif {
     return stone(random, drawCount(random, CRUMB.sides), within(random, CRUMB.across), CRUMB.stray);
+}
+
+/** A shred of weed: how long and how wide it is, in pixels; where along it it is widest, and how far its ridge lies off
+ * its middle, shares of its length and of its width. */
+const SHRED = { long: [7, 14], wide: [2.4, 4.6], belly: [0.3, 0.7], ridge: [0.25, 0.75] } as const;
+
+/** A shred of weed a current carries: a leaf folded along its ridge. */
+export function shred(random: Random): Motif {
+    const [wide, high] = [within(random, SHRED.long), within(random, SHRED.wide)];
+    const at = () => wide * within(random, SHRED.belly);
+    const edge: Point[] = [
+        [0, high * random(), 0],
+        [at(), 0, 0],
+        [wide, high * random(), 0],
+        [at(), high, 0]
+    ];
+    return { wide, high, faces: facesOf('own', cap(edge, [at(), high * within(random, SHRED.ridge), high / 2])) };
 }
 
 /** Where a cut stone's highest point is, across and down it, as shares of its radius from its box's corner. */

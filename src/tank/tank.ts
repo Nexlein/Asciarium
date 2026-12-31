@@ -41,8 +41,9 @@ import { makerParts } from './maker/maker-fields.ts';
 import { createMyLinks, myLinksParts } from './panes/my-links.ts';
 import { createPanes } from './panes/pane.ts';
 import { createOwn } from './own.ts';
+import type { WaterLife } from './water-life.ts';
 import type { Passers } from './passers/passers.ts';
-import { createParallax } from './draw/parallax.ts';
+import { NEAR, createParallax } from './draw/parallax.ts';
 import { followPointer } from './pointer.ts';
 import { bubbleDrawer, crumbDrawer } from './draw/bubbles-and-crumbs.ts';
 import { fishDrawer } from './draw/render.ts';
@@ -61,8 +62,6 @@ import { countText, describedText, linkedGoneText, loadErrorText } from './words
 /** How often the light is drawn again, in milliseconds: about 15 times a second. */
 const LIGHT_EVERY = 1000 / 15;
 
-/** The near fish's depth: their plane holds the bubbles and the crumbs. */
-const NEAR = 2;
 /** How wide the water beside the words must be for a pinch asked for with a key to fall there, in pixels; past
  * them, anywhere. */
 const BESIDE_WORDS = 160;
@@ -364,7 +363,6 @@ export function startTank(): void {
     let passers: Passers | undefined;
     let areAsked = false;
     const loadPassers = async () => {
-        areAsked = true;
         const script = await import('./passers/passers.ts').catch(() => undefined);
         passers = script?.startPassers(floorSeed, {
             tank,
@@ -375,6 +373,24 @@ export function startTank(): void {
             parallax,
             mix,
             lang
+        });
+    };
+
+    // The water's own life, its currents, its plankton and what becomes of crumbs on the sand, is a script of its own,
+    // asked for with the creatures'. If it cannot be had, the water stays calm
+    let waterLife: WaterLife | undefined;
+    const loadWaterLife = async () => {
+        const script = await import('./water-life.ts').catch(() => undefined);
+        waterLife = script?.startWaterLife({
+            world,
+            planes: { mid, near },
+            size,
+            words: () => wordsArea,
+            parallax,
+            leaning: () => [...decor.leaning(), ...seabed.leaning()],
+            falling: () => decor.falling(),
+            graze: (crumbs) => seabed.graze(crumbs),
+            mix
         });
     };
 
@@ -407,19 +423,28 @@ export function startTank(): void {
             // The planes ease toward the pointer, the near ones furthest
             parallax.ease(seconds);
             attention.place();
-            if (arrived && !areAsked) void loadPassers();
+            if (arrived && !areAsked) {
+                areAsked = true;
+                void loadPassers();
+                void loadWaterLife();
+            }
             passers?.frame(seconds);
+            waterLife?.frame(seconds);
             if (now >= lightDue) {
                 light?.draw(world);
                 lightDue = now + LIGHT_EVERY;
             }
         },
         // The seabed rests while the tank is off screen or the page hidden, as the fish do
-        (shown) => seabed.sync(shown)
+        (shown) => {
+            seabed.sync(shown);
+            waterLife?.sync(shown);
+        }
     );
     onStillChange(() => {
         decor.sync();
         seabed.sync();
+        waterLife?.sync();
         feeder.sync();
         hint.sync();
         // Held still: no frame would finish a swap or a turn, so they end at once, and the tank shows the fish it
@@ -431,13 +456,14 @@ export function startTank(): void {
             drawer.land();
             attention.meet();
         }
-        // Reduced motion turned on: no bubbles, crumbs, rain, snow or creatures passing by, and the light shows its
-        // still picture
+        // Reduced motion turned on: no bubbles, crumbs, rain, snow, currents, plankton or creatures passing by, and the
+        // light shows its still picture
         if (!prefersReducedMotion()) return;
         drawBubbles([]);
         drawCrumbs([]);
         surface?.clear();
         passers?.clear();
+        waterLife?.clear();
         light?.draw(world);
     });
     window.addEventListener(THEME_EVENT, () => {
@@ -463,6 +489,7 @@ export function startTank(): void {
             if (member) card.reveal();
         },
         touch: (target, x, y) => passers?.touch(target, x, y) ?? false,
+        stir: (x, y, how) => waterLife?.stir(x, y, how),
         feeding: () => feeder.feeding(),
         // Above the point on the near plane, where the crumbs are drawn, as it drifts
         feed: (x) => feeder.drop(x - parallax.shift(NEAR).x)

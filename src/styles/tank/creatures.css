@@ -179,6 +179,48 @@
     text-shadow: 0 0 5px var(--snow);
 }
 
+/* What a current carries through the water (src/tank/draw/current-view.ts): shreds of weed, grains of sand */
+.carried {
+    position: absolute;
+    left: 0;
+    top: 0;
+    color: var(--kelp);
+    font: 500 15px/1 var(--font-mono);
+    will-change: transform;
+}
+
+.carried-grain {
+    color: var(--sand);
+}
+
+/* A spark of plankton (src/tank/draw/plankton-view.ts): a point, its drawing and its halo, as wide as it drew (--halo),
+   both about it, in its hue */
+.spark {
+    position: absolute;
+    left: 0;
+    top: 0;
+    display: grid;
+    place-items: center;
+    width: 0;
+    height: 0;
+    color: oklch(88% 0.11 var(--hue));
+    font: 500 14px/1 var(--font-mono);
+    will-change: transform, opacity;
+}
+
+.spark::before {
+    content: '';
+    position: absolute;
+    inset: calc(50% - var(--halo) / 2);
+    border-radius: 50%;
+    background: radial-gradient(
+        closest-side,
+        oklch(72% 0.14 var(--hue) / 42%),
+        oklch(72% 0.14 var(--hue) / 14%) 45%,
+        transparent
+    );
+}
+
 /* A crumb of food (src/tank/draw/bubbles-and-crumbs.ts, docs/adr/0038-feeding-the-fish.md): its middle on its point, in
    characters as big as the crumb (--size, from its kind's sizes), in the food's warm colour */
 .crumb {
@@ -237,6 +279,7 @@
 }
 
 .snow > .motif,
+.carried > .motif,
 .tank-weather .motif {
     display: block;
 }
@@ -281,8 +324,10 @@
         color: CanvasText;
     }
 
-    /* Out of focus, all shadow: with none left, it would be the sharpest thing in the water */
-    .plane-front .snow {
+    /* Out of focus, all shadow: with none left, it would be the sharpest thing in the water. The plankton is all
+       glow */
+    .plane-front .snow,
+    .spark {
         visibility: hidden;
     }
 

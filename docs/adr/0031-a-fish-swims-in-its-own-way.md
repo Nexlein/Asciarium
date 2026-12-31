@@ -1,6 +1,6 @@
 # ADR 0031: A fish swims in its own way
 
-- Status: Accepted
+- Status: Superseded by [ADR 0086](0086-the-water-is-alive.md), partly: which fish go to other heights
 - Date: 2026-12-11
 - Links: [ADR 0026](0026-the-fish-swim-in-twelve-places-a-beat.md), [ADR 0027](0027-a-fish-turns-round-in-its-own-way.md), [ADR 0018](0018-tank-engine.md)
 

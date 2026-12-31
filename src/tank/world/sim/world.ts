@@ -1,7 +1,8 @@
 // The tank's world, apart from the page (docs/adr/0018-tank-engine.md): plain data and functions, no DOM, so a test
 // runs it in Node. Every length is a CSS pixel of the tank; the renderer measures, the world only moves things.
 import { seeded } from '../chance.ts';
-import { blowVents, riseBubbles } from './bubbles.ts';
+import { blowVents, drawBubbling, riseBubbles } from './bubbles.ts';
+import { passCurrents } from './currents.ts';
 import { spreadFright } from './frights.ts';
 import { feed, restAt, sinkCrumbs } from './meals.ts';
 import { think } from './minds.ts';
@@ -18,20 +19,25 @@ export const MAX_GAP = 0.25;
 const VENT_SALT = 0x5e_a7_e5_75;
 /** Sets the minds' sequence apart from the world's. */
 const MIND_SALT = 0x3c_19_b4_d2;
+/** Sets the currents' sequence apart from the world's. */
+const CURRENT_SALT = 0x1f_83_6a_0b;
 
 export function createWorld(seed: number, tank: Tank): World {
+    const ventRandom = seeded(seed ^ VENT_SALT);
     return {
         tank,
         t: 0,
         fish: [],
         held: undefined,
         bubbles: [],
+        bubbling: drawBubbling(ventRandom),
         vents: [],
         ripples: [],
         bubbleId: 0,
         random: seeded(seed),
-        ventRandom: seeded(seed ^ VENT_SALT),
+        ventRandom,
         mindRandom: seeded(seed ^ MIND_SALT),
+        currents: { now: undefined, next: Infinity, random: seeded(seed ^ CURRENT_SALT) },
         mouse: undefined,
         trust: 0,
         passers: [],
@@ -87,8 +93,12 @@ export function resize(world: World, tank: Tank): void {
         fish.line = lineOf(tank, fish.lane, fish.bob);
         fish.y = bobbed(fish, world.t);
     }
-    // Crumbs on the sand stay on it, as it is drawn now
-    for (const crumb of world.crumbs) if (crumb.rested !== undefined) crumb.y = restAt(tank, crumb.x);
+    // Crumbs on the sand stay on it, as it is drawn now, and in the tank
+    for (const crumb of world.crumbs) {
+        if (crumb.rested === undefined) continue;
+        crumb.x = clamp(crumb.x, tank.left, tank.right);
+        crumb.y = restAt(tank, crumb.x);
+    }
 }
 
 /** Every lane this fish swims in or goes to, on the line it had in the tank before, if still in it. */
@@ -104,10 +114,11 @@ function keepLines(fish: Swimmer, before: Tank, tank: Tank): void {
     if (fish.home !== undefined) fish.home = kept(fish.home);
 }
 
-/** One step of the world: the frights, the meals, what each fish has in mind, then each fish, the crumbs, the vents,
- * the bubbles and the ripples. */
+/** One step of the world: the current, the frights, the meals, what each fish has in mind, then each fish, the crumbs,
+ * the vents, the bubbles and the ripples. */
 function step(world: World): void {
     world.t += STEP;
+    passCurrents(world);
     spreadFright(world);
     feed(world);
     think(world);

@@ -1,6 +1,6 @@
 # ADR 0038: Feeding the fish
 
-- Status: Accepted
+- Status: Superseded by [ADR 0086](0086-the-water-is-alive.md), partly: what becomes of a crumb left on the sand
 - Date: 2026-12-14
 - Links: [ADR 0010](0010-accessibility-and-motion.md), [ADR 0018](0018-tank-engine.md), [ADR 0030](0030-the-decor-is-generated-from-rules.md), [ADR 0032](0032-ascii-and-pixel-art-mixed.md)
 

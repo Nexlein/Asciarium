@@ -1,10 +1,10 @@
 // The docs' clips and the download's postcard, for the eye, not a test (npm run media:clips, scripts/clips.ts): the
 // tank swimming as a swap comes, each way a made fish goes into the water, the page arriving, a swap on a phone, a
-// pinch eaten, a half-turn, a creature passing by, rain and snow at the surface. Each one is the production build in
-// Chromium, recorded by Playwright (`video`), the API answered (answers.ts), the day fixed and the page's random
-// seeded, so a run draws much the same; motion on, as a visitor's. Each clip's moment is marked as it comes, in seconds
-// of its recording; scripts/clips.ts cuts that much into a GIF in docs/media/. The postcard is the download itself,
-// saved beside the videos for the script to size.
+// pinch eaten, a half-turn, a creature passing by, rain and snow at the surface, a current, the plankton under the
+// mouse. Each one is the production build in Chromium, recorded by Playwright (`video`), the API answered
+// (answers.ts), the day fixed and the page's random seeded, so a run draws much the same; motion on, as a visitor's.
+// Each clip's moment is marked as it comes, in seconds of its recording; scripts/clips.ts cuts that much into a GIF in
+// docs/media/. The postcard is the download itself, saved beside the videos for the script to size.
 import { writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import type { Page } from '@playwright/test';
@@ -18,7 +18,7 @@ import { CLIPS, POSTCARD_FILE } from '../scripts/clips.ts';
 import { answer, answerMaking } from './answers.ts';
 import { test } from './fixtures.ts';
 import { untilDrawn, varied } from './picture.ts';
-import { WAY, castSize, openMaker, seedSequence, settled, simWait, useFixedDay } from './tank.ts';
+import { LATER, WAY, castSize, openMaker, seedSequence, settled, simWait, useFixedDay } from './tank.ts';
 
 /** The fish of every clip, of random parts and colours, more than a wide screen's cast, so swaps have some to bring
  * in; the newest named, for the postcard. */
@@ -30,7 +30,7 @@ const MADE: Fish = { ...latest(FISH.length + 1)[0]!, name: 'Bulle' };
 
 /** The seed of the page's random in every clip; in the creature's, a visit on which an octopus comes soon after the
  * page, says a line, and leaves its ink when touched; in the weather's, a visit with rain and one with snow and ice,
- * drawn in the three styles. */
+ * drawn in the three styles. A current comes soon in the first. */
 const SEED = 7;
 const OCTOPUS_SEED = 5743;
 const WEATHER_SEEDS = { rain: 53, snow: 41 } as const;
@@ -278,6 +278,51 @@ for (const [weather, seed] of Object.entries(WEATHER_SEEDS))
             crop: around(page, { x: page.viewportSize()!.width / 2, y: 0 }, { width: 410, height: 110 })
         });
     });
+
+/** A close look at the water's life: two side by side in the docs. */
+const WATER = { width: 410, height: 232 };
+
+test('a current passing', async ({ page }) => {
+    // The longest wait for the first (CURRENT in src/tank/world/sim/currents.ts), and the clip after it
+    test.setTimeout(90_000);
+    const seconds = await stopwatch(page);
+    await prepare(page);
+    await page.goto('/');
+    await page.locator('.tank .carried').first().waitFor({ state: 'attached', timeout: 70_000 });
+    const screen = page.viewportSize()!;
+    // On the seabed, where the plants lean, once its front is there
+    await keep(page, seconds, {
+        name: 'current',
+        from: seconds() + 1.5,
+        length: LENGTH + 1,
+        crop: around(page, { x: screen.width * 0.83, y: screen.height }, WATER)
+    });
+});
+
+test('the plankton under the mouse', async ({ page }) => {
+    const seconds = await stopwatch(page);
+    await prepare(page);
+    // No fish: the mouse would hold each it meets, its card over the water
+    await answer(page, { fish: [] });
+    const script = page.waitForResponse(LATER.waterLife);
+    await page.goto('/');
+    await script;
+    const screen = page.viewportSize()!;
+    const middle = { x: screen.width * 0.72, y: screen.height * 0.6 };
+    // Round and round in the open water, a press on the way
+    const from = seconds();
+    for (let angle = 0; seconds() < from + LENGTH; angle += 0.12) {
+        await page.mouse.move(middle.x + 130 * Math.cos(angle), middle.y + 60 * Math.sin(2 * angle));
+        await page.waitForTimeout(16);
+    }
+    await page.mouse.click(middle.x, middle.y);
+    await keep(page, seconds, {
+        name: 'plankton',
+        from,
+        length: LENGTH + 1,
+        crop: around(page, middle, WATER)
+    });
+});
 
 test("the newest fish's postcard", async ({ page }) => {
     await open(page);
