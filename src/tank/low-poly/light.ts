@@ -1,7 +1,7 @@
 // The light low poly things stand in (docs/adr/0075-low-poly.md): one for the whole tank, drawn once a visit. It falls
 // from above, a little from one side, more or less clear cut and warm. How squarely it falls on a face gives the face
 // its tone (src/tank/low-poly/tones.ts). Pure but for the visit's own light, drawn as the first thing is drawn in it.
-import { drawUpTo, seeded, within } from '../world/chance.ts';
+import { drawSeed, seeded, within } from '../world/chance.ts';
 import type { Point } from './solids.ts';
 import { STEPS } from './tones.ts';
 import type { Step } from './tones.ts';
@@ -73,6 +73,6 @@ let visit: Light | undefined;
 
 /** The visit's light, for a drawing shown as drawn, or mirrored. */
 export function visitLight(isMirrored = false): Light {
-    visit ??= lightOf(drawUpTo(Math.random, 2 ** 31));
+    visit ??= lightOf(drawSeed(Math.random));
     return isMirrored ? mirrored(visit) : visit;
 }

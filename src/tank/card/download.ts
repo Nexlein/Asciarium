@@ -2,13 +2,13 @@
 // saved through a link to it, or handed to the device's share menu (src/tank/panes/share-button.ts). Nothing is sent.
 import type { Fish } from '../../../shared/fish.ts';
 import type { Lang } from '../../core/lang.ts';
-import type { Format } from './postcard.ts';
+import type { Format } from '../picture/postcard.ts';
 
 /** How long a file's address is kept: Safari fetches it only once the visitor allows the download, and a second file
  * asked meanwhile has its own. */
 const ADDRESS_KEPT_MS = 60_000;
 
-const painter = () => import('./fish-file.ts');
+const painter = () => import('../picture/fish-file.ts');
 
 /** Fetches what paints a file, before one is asked for: a press then waits for the painting alone. */
 export const fetchPainter = (): void => void painter().catch(() => undefined);

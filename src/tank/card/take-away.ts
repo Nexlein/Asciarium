@@ -5,14 +5,14 @@ import type { Fish } from '../../../shared/fish.ts';
 import type { Lang } from '../../core/lang.ts';
 import { WORDS } from '../../i18n/dictionaries.ts';
 import { hangMenu } from '../panes/menu.ts';
-import { busyWhile } from '../panes/pane.ts';
+import { busyWhile, isBusy } from '../panes/pane.ts';
 import { DOWNLOAD, PICTURE, STICKER, TEXT } from '../pixel-art/icons.ts';
 import { downloadName } from '../words.ts';
 import { downloadFish, fetchPainter } from './download.ts';
 import { fishLink } from './fish-link.ts';
 import { fishText } from './fish-text.ts';
 import { copyText, outcome } from './outcome.ts';
-import type { Format } from './postcard.ts';
+import type { Format } from '../picture/postcard.ts';
 
 interface TakenFrom {
     button: HTMLButtonElement;
@@ -55,7 +55,7 @@ export function offerToTake({ button, icon, lang, fish, say, isQuiet }: TakenFro
         {
             opening() {
                 // Busy, it would drop what is chosen
-                taken = button.getAttribute('aria-disabled') === 'true' ? undefined : fish();
+                taken = isBusy(button) ? undefined : fish();
                 if (!taken) return undefined;
                 fetchPainter();
                 return downloadName(taken.name, lang);

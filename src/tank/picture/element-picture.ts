@@ -2,12 +2,14 @@
 // floor from (scenery.ts), so that whatever the tank's seabed draws, in any style, the picture draws too. What the
 // seabed is made of, and no more: blocks of characters, shapes cut to an outline, drawings (src/tank/pixel-art/svg.ts,
 // src/tank/low-poly/svg.ts).
+import { MONO_BASELINE } from '../world/glyphs.ts';
 import type { Box } from '../world/sim.ts';
 import { gradientOf, paintShapes, turnAbout } from './canvas.ts';
-import { MONO_BASELINE } from './postcard.ts';
 
 /** A colour in a computed gradient, and how many pixels down it sits, if it says. */
 const STOP = /([a-z]+\([^()]*\))(?:\s+([\d.]+)px)?/g;
+/** A line of text with something on it. */
+const WRITTEN = /.*\S.*/g;
 /** A background of no colour, as a browser computes it. */
 const CLEAR = 'rgba(0, 0, 0, 0)';
 
@@ -46,18 +48,14 @@ function paintText({ context, boxOf }: Easel, text: Text, style: CSSStyleDeclara
     context.fillStyle = style.color;
     context.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
     const range = document.createRange();
-    let from = 0;
-    for (const line of text.data.split('\n')) {
-        if (line.trim()) {
-            range.setStart(text, from);
-            range.setEnd(text, from + line.length);
-            const { left, top, width, height } = boxOf(range);
-            const foot = top + height / 2 + MONO_BASELINE * Number.parseFloat(style.fontSize);
-            const characters = Array.from(line);
-            for (const [column, character] of characters.entries())
-                if (character !== ' ') context.fillText(character, left + (column * width) / characters.length, foot);
-        }
-        from += line.length + 1;
+    for (const { 0: line, index } of text.data.matchAll(WRITTEN)) {
+        range.setStart(text, index);
+        range.setEnd(text, index + line.length);
+        const { left, top, width, height } = boxOf(range);
+        const foot = top + height / 2 + MONO_BASELINE * Number.parseFloat(style.fontSize);
+        const characters = Array.from(line);
+        for (const [column, character] of characters.entries())
+            if (character !== ' ') context.fillText(character, left + (column * width) / characters.length, foot);
     }
 }
 
@@ -80,7 +78,7 @@ function paintDrawing({ context, boxOf }: Easel, svg: SVGSVGElement, style: CSSS
 }
 
 /** Turns the canvas as this element is, about its own point: the page lays it out upright (.picture-stage in
- * src/styles/tank/card.css), for its box to be its own. */
+ * src/styles/tank/picture.css), for its box to be its own. */
 function turnAs({ context, boxOf }: Easel, element: HTMLElement, style: CSSStyleDeclaration): void {
     const turn = Number.parseFloat(element.style.rotate);
     if (!turn) return;

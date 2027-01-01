@@ -6,10 +6,10 @@ import { facetBubble, pixelBubble } from '../draw/bubbles-and-crumbs.ts';
 import { motifShapes } from '../low-poly/svg.ts';
 import { BUBBLE_LINE } from '../pixel-art/motifs.ts';
 import { pathsOf, PIXEL, TONES } from '../pixel-art/rows.ts';
-import { paintShapes, silhouette } from './canvas.ts';
+import { MONO_BASELINE } from '../world/glyphs.ts';
+import { paintShapes, silhouette, TONED } from './canvas.ts';
 import type { Shape } from './canvas.ts';
-import { TONED } from './king-picture.ts';
-import { MONO_BASELINE, POSTCARD } from './postcard.ts';
+import { POSTCARD } from './postcard.ts';
 import type { Bubble } from './postcard.ts';
 
 /** What a bubble is drawn with: its shapes in a square box, how many units of theirs wide, and how many pixels a unit
@@ -48,8 +48,8 @@ export function paintedBubble(bubble: Bubble, mixed: (share: number, other: stri
     return { ...bubble, drawing: drawingOf() };
 }
 
-/** Paints these bubbles in this colour, unless they are drawn in their own, each on its glow; `font` gives the
- * canvas's font at a size. */
+/** Paints these bubbles in this colour, unless they are drawn in their own, each on the glow the canvas is set to, if
+ * it is; `font` gives the canvas's font at a size. */
 export function paintBubbles(
     context: CanvasRenderingContext2D,
     bubbles: readonly PaintedBubble[],
@@ -58,6 +58,7 @@ export function paintBubbles(
 ): void {
     context.textAlign = 'center';
     context.fillStyle = colour;
+    const glows = context.shadowBlur > 0;
     for (const { x, y, size, glyph, drawing } of bubbles) {
         if (!drawing) {
             context.font = font(size);
@@ -70,10 +71,12 @@ export function paintBubbles(
         const at = { x: x - half, y: y - MONO_BASELINE * size - half, unit };
         // Its glow is thrown by all its shapes as one, painted past the picture's side: they let light through, so
         // that one would show under them
-        context.save();
-        context.shadowOffsetX = 2 * POSTCARD.width * POSTCARD.scale;
-        paintShapes(context, silhouette(drawing.shapes), { ...at, x: at.x - 2 * POSTCARD.width });
-        context.restore();
+        if (glows) {
+            context.save();
+            context.shadowOffsetX = 2 * POSTCARD.width * POSTCARD.scale;
+            paintShapes(context, silhouette(drawing.shapes), { ...at, x: at.x - 2 * POSTCARD.width });
+            context.restore();
+        }
         context.save();
         context.shadowColor = 'transparent';
         paintShapes(context, drawing.shapes, at);

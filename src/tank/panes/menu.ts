@@ -32,6 +32,36 @@ export function closeMenu(pressed: Element): boolean {
 /** How high a menu may be for each of its choices, in em of the page's text: as a finger needs them, and its edges. */
 const CHOICE_ROOM = 3.2;
 
+/** A choice's button, which closes its menu first. */
+function choiceOf({ icon, word, act }: Choice, isQuiet: boolean, close: () => void): HTMLElement {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'pill';
+    button.append(bracket(), pillIcon(icon), word, bracket());
+    if (isQuiet) {
+        button.tabIndex = -1;
+        button.addEventListener('mousedown', (event) => event.preventDefault());
+    }
+    button.addEventListener('click', () => {
+        close();
+        act();
+    });
+    return button;
+}
+
+/** Puts this menu, of so many choices, under its button, or over it where the window has no room there but has more
+ * above; it scrolls with the page (src/styles/tank/menu.css). */
+function place(menu: HTMLElement, button: HTMLElement, choices: number): void {
+    const { left, top, bottom, width } = button.getBoundingClientRect();
+    const em = Number.parseFloat(getComputedStyle(document.documentElement).fontSize);
+    const under = window.innerHeight - bottom;
+    const room = choices * CHOICE_ROOM * em;
+    const isOver = under < room && top > under && top + window.scrollY > room;
+    menu.classList.toggle('menu-over', isOver);
+    menu.style.setProperty('--x', `${(left + width / 2 + window.scrollX).toFixed(1)}px`);
+    menu.style.setProperty('--y', `${((isOver ? top : bottom) + window.scrollY).toFixed(1)}px`);
+}
+
 /** Hangs this menu on its button, after it in the page. `opening` names it as it opens, or gives nothing and it stays
  * shut. `isQuiet`: for a mouse or a finger alone, out of the Tab order, a press leaving the focus where it was. None in
  * a browser without popovers: the button does the first choice. */
@@ -50,35 +80,7 @@ export function hangMenu(
     menu.className = 'menu glass';
     menu.popover = 'auto';
     menu.setAttribute('role', 'group');
-    menu.append(
-        ...choices.map(({ icon, word, act }) => {
-            const choice = document.createElement('button');
-            choice.type = 'button';
-            choice.className = 'pill';
-            choice.append(bracket(), pillIcon(icon), word, bracket());
-            if (isQuiet) {
-                choice.tabIndex = -1;
-                choice.addEventListener('mousedown', (event) => event.preventDefault());
-            }
-            choice.addEventListener('click', () => {
-                menu.hidePopover();
-                act();
-            });
-            return choice;
-        })
-    );
-    // Under its button, or over it where the window has no room there but has more above, and it scrolls with the page
-    // (src/styles/tank/menu.css)
-    const place = () => {
-        const { left, top, bottom, width } = button.getBoundingClientRect();
-        const em = Number.parseFloat(getComputedStyle(document.documentElement).fontSize);
-        const under = window.innerHeight - bottom;
-        const room = choices.length * CHOICE_ROOM * em;
-        const isLow = under < room && top > under && top + window.scrollY > room;
-        menu.classList.toggle('menu-over', isLow);
-        menu.style.setProperty('--x', `${(left + width / 2 + window.scrollX).toFixed(1)}px`);
-        menu.style.setProperty('--y', `${((isLow ? top : bottom) + window.scrollY).toFixed(1)}px`);
-    };
+    menu.append(...choices.map((choice) => choiceOf(choice, isQuiet, () => menu.hidePopover())));
     menu.addEventListener('beforetoggle', (event) => {
         const opens = event.newState === 'open';
         const name = opens ? opening() : '';
@@ -92,7 +94,7 @@ export function hangMenu(
         }
         open = { menu, button };
         menu.setAttribute('aria-label', name);
-        place();
+        place(menu, button, choices.length);
     });
     button.popoverTargetElement = menu;
     button.after(menu);

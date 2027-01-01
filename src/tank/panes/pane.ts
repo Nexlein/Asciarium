@@ -61,6 +61,9 @@ export const isFreeEscape = (event: KeyboardEvent): boolean =>
 /** The buttons whose send is on its way. */
 const busy = new WeakSet<Element>();
 
+/** Whether a send is on its way from this button. */
+export const isBusy = (button: Element): boolean => busy.has(button);
+
 /** One send at a time from `button`: `run` starts it, unless one is on its way already, and may decline (undefined).
  * Till it ends, even by throwing, the button keeps the focus but reads as unavailable (aria-disabled). Undefined when
  * nothing was sent. */

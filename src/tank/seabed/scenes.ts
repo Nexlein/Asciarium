@@ -5,7 +5,7 @@
 // (docs/adr/0032-ascii-and-pixel-art-mixed.md, docs/adr/0076-low-poly-on-the-seabed.md,
 // docs/adr/0085-the-whole-seabed-in-three-styles.md). Pure: no page.
 import { clamp } from '../world/sim.ts';
-import { drawCount, drawOne, drawUpTo, seeded, shuffled, within } from '../world/chance.ts';
+import { drawCount, drawOne, drawSeed, drawUpTo, seeded, shuffled, within } from '../world/chance.ts';
 import type { Random } from '../world/chance.ts';
 import type { Budget } from './budget.ts';
 import type { Creature, Seabed } from './types.ts';
@@ -127,7 +127,7 @@ function alive(lay: Lay, col: number, row: number) {
 
 /** A sequence of a thing's own, from one draw of the floor's: what comes after it is the same however it is drawn. */
 function own({ random }: Lay): Random {
-    return seeded(drawUpTo(random, 2 ** 31));
+    return seeded(drawSeed(random));
 }
 
 /** A thing of this kind, in pixels or in low poly. */

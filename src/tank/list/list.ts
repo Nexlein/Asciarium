@@ -10,6 +10,7 @@ import type { Member } from '../world/cast.ts';
 import type { ReportResult } from '../client.ts';
 import { rowPieces } from '../card/facts.ts';
 import { linkList } from '../card/link-rows.ts';
+import { isBusy } from '../panes/pane.ts';
 import type { Panes } from '../panes/pane.ts';
 import { linkCopier } from '../card/fish-link.ts';
 import { briefly } from '../card/outcome.ts';
@@ -158,9 +159,11 @@ export function createList(parts: ListParts, lang: Lang, panes: Panes, to: ListH
         // Focused once the links and the foot are in place: they shrink the rows, which could hide a row focused before
         if (focus) next.option.focus();
     };
-    // Download and Copy link are off with no fish chosen: the last one gone while the list was open
+    // Download and Copy link are off with no fish chosen: the last one gone while the list was open. One at work is off
+    // till it is done (busyWhile)
     const offer = () => {
-        for (const action of [download, copy]) action.setAttribute('aria-disabled', String(!shown[at]));
+        for (const action of [download, copy])
+            if (!isBusy(action)) action.setAttribute('aria-disabled', String(!shown[at]));
     };
     // Built afresh on each opening, within the room under the words (pane.ts): its rows give way, its foot stays whole
     const glass = panes.add(button, pane, {

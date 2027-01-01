@@ -7,8 +7,8 @@ import { foldName } from '../../../shared/name.ts';
 import { OG_SIZE } from '../../core/share-image.ts';
 import { riseOf } from '../draw/crown.ts';
 import { crownOn } from '../draw/king.ts';
-import { bonesOf, lengthOf, lineOf } from '../draw/line.ts';
-import type { Look } from '../draw/line.ts';
+import { bonesOf, drawFacing, lineOf, widthOf } from '../draw/line.ts';
+import type { Facing, Look } from '../draw/line.ts';
 import { PIXEL } from '../pixel-art/rows.ts';
 import { drawCount, drawOne, within } from '../world/chance.ts';
 import type { Random } from '../world/chance.ts';
@@ -23,11 +23,6 @@ export type Format = 'picture' | 'sticker';
 
 /** The picture, in CSS pixels, drawn at `scale` device pixels each: a share picture's 1200x630, sharp on a phone. */
 export const POSTCARD = { ...OG_SIZE, scale: 2 } as const;
-
-/** How far a character's baseline lies under the middle of its box, in em: the mono font holds 1.025 em over it and
- * 0.275 em under it. Known, not measured: the box's measures on a canvas (`fontBoundingBoxAscent`) come after the
- * oldest Firefox the site runs in (docs/architecture.md). */
-export const MONO_BASELINE = 0.375;
 
 /** Where the words sit, from the top, in CSS pixels, and their sizes: the fish's middle, then the baselines. */
 export const LAYOUT = {
@@ -54,49 +49,52 @@ export interface Words {
     site: string;
 }
 
-/** How a fish lies in a picture: its middle, its characters' size, in CSS pixels, and its lean, in degrees. */
+/** How a fish lies in a picture: which way it faces, its middle, its characters' size, in CSS pixels, and its lean, in
+ * degrees. */
 export interface Pose {
+    facing: Facing;
     x: number;
     y: number;
     size: number;
     lean: number;
 }
 
-/** What a pose is drawn from: how large, how far over or under its place, how far it leans. Its line no longer than
- * `longest`, between the bubbles (BUBBLES); and how far over and under its middle it reaches, in em, the owner's over
- * as high as his crown and under as low as his jaw. */
+/** The air kept over a fish and either side of it and its words, in CSS pixels. */
+export const AIR = 16;
+
+/** What a pose is drawn from: how large, how far off its place, across and down, how far it leans. Its line no longer
+ * than `longest`, between the bubbles (BUBBLES); and how far over and under its middle it reaches, in em, the owner's
+ * over as high as his crown and under as low as his longest bones. */
 const POSE = {
     size: [126, 154],
     stray: [-7, 7],
     lean: [-4, 4],
     longest: 756,
-    reach: { plain: 0.6, jaw: 0.75 }
+    reach: { plain: 0.6, bones: 0.86 }
 } as const;
 
-/** A pose for this fish, whole between the picture's top and its name. */
+/** A pose for this fish, whole and clear of the picture's top, over its name. */
 export function drawPose(random: Random, fish: Look): Pose {
     const crown = crownOn(bonesOf(lineOf(fish, 'right')));
-    const { plain, jaw } = POSE.reach;
+    const { plain, bones } = POSE.reach;
     const y = LAYOUT.fish.middle + within(random, POSE.stray);
     const lean = within(random, POSE.lean);
-    const half = (lengthOf(fish) * COLUMN) / 2;
+    const half = widthOf(fish) / 2;
     const tilt = half * Math.sin((Math.abs(lean) * Math.PI) / 180);
     const under = LAYOUT.name.baseline - 0.75 * LAYOUT.name.size - y;
     return {
-        x: POSTCARD.width / 2,
+        facing: drawFacing(random),
+        x: POSTCARD.width / 2 + within(random, POSE.stray),
         y,
         size: Math.min(
             within(random, POSE.size),
             POSE.longest / (2 * half),
-            y / ((crown ? riseOf(crown) : plain) + tilt),
-            under / ((crown ? jaw : plain) + tilt)
+            (y - AIR) / ((crown ? riseOf(crown) : plain) + tilt),
+            under / ((crown ? bones : plain) + tilt)
         ),
         lean
     };
 }
-
-/** The air kept either side of a fish and its words, in CSS pixels. */
-export const AIR = 16;
 
 /** The place of a fish so many pixels long and of its words, which nothing tall on the floor reaches, in CSS pixels: as
  * wide as the widest of the three rows and its air, the owner's tag in its row narrower than the fish, and down to
@@ -115,15 +113,24 @@ export function clearOf(fish: number, { name, number, since }: Pick<Words, 'name
 /** What the decor of a picture is drawn from. The floor: how many of the picture's pixels one of a drawing takes, a
  * whole number, so that none is blurred; where its foot lies, from the top, the sand going on under it; as a phone's
  * floor or a wide screen's. The rays: how many, all leaning one way by about `slant` degrees, each `stray` off it, one
- * in each part of the width, so wide and so long, in CSS pixels, and how bright. */
+ * in each part of the width, so wide and so long, in CSS pixels, and how bright; all as `soft` on each side, a share of
+ * their width. */
 const SCENERY = {
     grain: [5, 7],
     foot: [590, 614],
-    rays: { count: [3, 5], slant: [8, 20], stray: [-4, 4], wide: [170, 340], long: [420, 720], light: [0.35, 0.9] }
+    rays: {
+        count: [3, 5],
+        slant: [8, 20],
+        stray: [-4, 4],
+        wide: [170, 340],
+        long: [420, 720],
+        light: [0.35, 0.9],
+        soft: [0.3, 0.49]
+    }
 } as const;
 
 /** A ray of light: where it leaves the surface, which way it leans, its size and how bright it is. */
-export interface Ray {
+interface Ray {
     x: number;
     slant: number;
     wide: number;
@@ -132,12 +139,13 @@ export interface Ray {
 }
 
 /** What the decor of a picture is drawn with, each picture's its own: how large the floor is drawn, where its foot
- * lies, for which screen, and the rays. */
-interface Scenery {
+ * lies, for which screen, the rays and how much of their width is soft on each side. */
+export interface Scenery {
     zoom: number;
     foot: number;
     screen: Screen;
     rays: Ray[];
+    soft: number;
 }
 
 export function drawScenery(random: Random): Scenery {
@@ -148,6 +156,7 @@ export function drawScenery(random: Random): Scenery {
         zoom: drawCount(random, grain) / (PIXEL * POSTCARD.scale),
         foot: within(random, foot),
         screen: drawOne(random, ['phone', 'wide'] as const),
+        soft: within(random, rays.soft),
         rays: Array.from({ length: count }, (_, i): Ray => ({
             x: ((i + random()) / count) * POSTCARD.width,
             slant: slant + within(random, rays.stray),

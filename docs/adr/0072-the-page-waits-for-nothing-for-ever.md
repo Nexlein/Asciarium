@@ -27,4 +27,4 @@ An audit before the launch looked for what a weak network, or a store down for a
 
 ## Errata
 
-- 2027-01-01, Decision, The font: "A fish's picture waits as long" → half as long (`PAINT_WAIT` in `src/tank/card/fish-picture.ts`), so that a phone still takes the press for a share ([ADR 0087](0087-share-and-take-a-fish-away.md))
+- 2027-01-01, Decision, The font: "A fish's picture waits as long" → half as long (`PAINT_WAIT` in `src/tank/picture/fish-picture.ts`), so that a phone still takes the press for a share ([ADR 0087](0087-share-and-take-a-fish-away.md))

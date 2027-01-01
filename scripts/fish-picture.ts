@@ -19,7 +19,8 @@ import { FISH_MIDDLE, FOLDER, LETTERS, PARTS, WATERS } from '../server/picture/s
 import { SITE } from '../shared/site.ts';
 import { OG_SIZE } from '../src/core/share-image.ts';
 import { en } from '../src/i18n/en.ts';
-import { LAYOUT, MONO_BASELINE } from '../src/tank/card/postcard.ts';
+import { LAYOUT } from '../src/tank/picture/postcard.ts';
+import { MONO_BASELINE } from '../src/tank/world/glyphs.ts';
 import { EXAMPLE, OWNERS } from '../tests/fixtures.ts';
 import { servePreview } from './preview.ts';
 
@@ -131,7 +132,7 @@ try {
     // The CSP set aside, for the picture it reads back
     const context = await browser.newContext({ reducedMotion: 'reduce', bypassCSP: true });
     await context.addInitScript(settle, { theme: 'midnight' as const, draw: KING.facets.draw });
-    // The water alone: the page gives a picture no decor in forced colours (src/tank/card/scenery.ts)
+    // The water alone: the page gives a picture no decor in forced colours (src/tank/picture/scenery.ts)
     await context.addInitScript(() => {
         const asked = window.matchMedia.bind(window);
         window.matchMedia = (query) => asked(query === '(forced-colors: active)' ? 'all' : query);
@@ -140,7 +141,8 @@ try {
     await answer(page, { fish: [OWNERS] });
     await answerFound(page, [OWNERS]);
     await page.goto(`${preview.address}/fish/0`);
-    // The fish in its place and straight, whatever the page draws of its picture (drawPose in card/postcard.ts)
+    // The fish in its place, facing right and straight, whatever the page draws of its picture (drawPose in
+    // src/tank/picture/postcard.ts)
     await page.evaluate(() => {
         Math.random = () => 0.5;
     });

@@ -115,21 +115,23 @@ describe("a fish's picture", () => {
         }
     });
 
-    it('has its fish lie each time its own way, whole between the top and its name', () => {
+    it('has its fish lie each time its own way, whole and clear of the top, over its name', () => {
         for (const seed of seeds)
             for (const look of LOOKS(seed)) {
                 const pose = drawPose(seeded(seed), look);
                 const crown = crownOn(bonesOf(lineOf(look, 'right')));
                 const tilt = (lineIn(pose, look) / 2) * Math.sin((Math.abs(pose.lean) * Math.PI) / 180);
-                expect(pose.y - (crown ? riseOf(crown) : 0.6) * pose.size - tilt).toBeGreaterThanOrEqual(-1e-9);
+                expect(pose.y - (crown ? riseOf(crown) : 0.6) * pose.size - tilt).toBeGreaterThanOrEqual(AIR - 1e-9);
                 expect(pose.y + 0.6 * pose.size + tilt).toBeLessThan(LAYOUT.name.baseline - 0.7 * LAYOUT.name.size);
                 expect(pose.size).toBeGreaterThan(95);
             }
         const poses = seeds.map((seed) => drawPose(seeded(seed), numbered(1)));
-        for (const field of ['y', 'size', 'lean'] as const)
+        expect(new Set(poses.map(({ facing }) => facing))).toEqual(new Set(['left', 'right']));
+        for (const field of ['x', 'y', 'size', 'lean'] as const)
             expect(varies(poses.map((pose) => pose[field])), field).toBe(true);
-        // Lying straight, in its place, where no draw leans on either side
+        // Facing right and straight, in its place, where no draw leans on either side (scripts/fish-picture.ts)
         expect(drawPose(() => 0.5, numbered(1))).toMatchObject({
+            facing: 'right',
             x: POSTCARD.width / 2,
             y: LAYOUT.fish.middle,
             lean: 0

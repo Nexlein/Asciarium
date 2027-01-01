@@ -2,7 +2,7 @@
 // (docs/adr/0030-the-decor-is-generated-from-rules.md), never from a list of finished ones: in pixels, in characters,
 // mixed, points in characters on a band in pixels (docs/adr/0032-ascii-and-pixel-art-mixed.md), or in low poly
 // (faceted-crown.ts). Each side is the other's mirror, so one crown serves a fish facing either way. Pure: no page.
-// glyph-element.ts puts it in the page (src/styles/tank/king.css), src/tank/card/king-picture.ts on the downloaded
+// glyph-element.ts puts it in the page (src/styles/tank/king.css), src/tank/picture/king-picture.ts on the downloaded
 // picture.
 import type { Solid } from '../low-poly/solids.ts';
 import type { Dye } from '../pixel-art/dyes.ts';
@@ -165,8 +165,8 @@ function inPixels(random: Random): Shape {
 }
 
 /** Where the mono font's characters end, in em of their own size, from their baseline: strokes run under it, letters
- * stand on it, a band's line lies over it. */
-const FONT = { stroke: -0.14, line: 0.265, cap: 0.7 } as const;
+ * stand on it, a band's line lies over it; a stroke's top is over a letter's. */
+const FONT = { stroke: -0.14, line: 0.265, cap: 0.7, tall: 0.77 } as const;
 
 /** Its three points in characters, standing `foot` em over its foot, and their tips. */
 function pointsInCharacters(random: Random, foot: number): Pick<Shape, 'marks' | 'tips'> {
@@ -222,7 +222,7 @@ export function riseOf(crown: Crown): number {
     const lean = (crown.lean * Math.PI) / 180;
     const corners = [
         { x: (wide / 2) * CROWN.pixel, y: high * CROWN.pixel },
-        ...crown.marks.map(({ x, y }) => ({ x: x + (COLUMN / 2) * CROWN.font, y: y + FONT.cap * CROWN.font }))
+        ...crown.marks.map(({ x, y }) => ({ x: x + (COLUMN / 2) * CROWN.font, y: y + FONT.tall * CROWN.font }))
     ];
     return 0.5 - crown.foot.down + Math.max(...corners.map(({ x, y }) => x * Math.sin(lean) + y * Math.cos(lean)));
 }

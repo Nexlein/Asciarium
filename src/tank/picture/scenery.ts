@@ -17,7 +17,7 @@ import type { Box } from '../world/sim.ts';
 import { canvasOf, gradientOf } from './canvas.ts';
 import { paintElement } from './element-picture.ts';
 import { POSTCARD, drawScenery, shownFrom } from './postcard.ts';
-import type { Ray } from './postcard.ts';
+import type { Scenery } from './postcard.ts';
 import { withProbe } from './probe.ts';
 
 /** How much wider than the picture its floor is drawn: the picture shows a part of it where nothing tall stands behind
@@ -55,8 +55,8 @@ function thingsOn(seabed: Seabed, { sand }: DrawnSeabed): Box[] {
     ];
 }
 
-/** A ray of this colour, soft on both sides and fading down, to be stretched and turned. */
-function rayOf(colour: string): HTMLCanvasElement | undefined {
+/** A ray of this colour, fading down, this share of its width soft on each side, to be stretched and turned. */
+function rayOf(colour: string, soft: number): HTMLCanvasElement | undefined {
     const context = canvasOf(RAY, RAY);
     if (!context) return undefined;
     const fade = (across: number, down: number, stops: readonly { at: number; colour: string }[]) => {
@@ -72,15 +72,19 @@ function rayOf(colour: string): HTMLCanvasElement | undefined {
     ]);
     fade(RAY, 0, [
         { at: 0, colour: 'transparent' },
-        { at: 0.45, colour: '#000' },
-        { at: 0.55, colour: '#000' },
+        { at: soft, colour: '#000' },
+        { at: 1 - soft, colour: '#000' },
         { at: 1, colour: 'transparent' }
     ]);
     return context.canvas;
 }
 
-function paintRays(context: CanvasRenderingContext2D, rays: readonly Ray[], colour: string): void {
-    const drawn = rayOf(colour);
+function paintRays(
+    context: CanvasRenderingContext2D,
+    { rays, soft }: Pick<Scenery, 'rays' | 'soft'>,
+    colour: string
+): void {
+    const drawn = rayOf(colour, soft);
     if (!drawn) return;
     for (const { x, slant, wide, long, light } of rays) {
         context.save();
@@ -146,7 +150,8 @@ export function paintScenery(
     { random, mix, clear: { left, top, width, height } }: { random: Random; mix: Mix; clear: Box }
 ): void {
     if (window.matchMedia('(forced-colors: active)').matches) return;
-    const { rays, zoom, foot, screen } = drawScenery(random);
+    const scenery = drawScenery(random);
+    const { zoom, foot, screen } = scenery;
     const [ray, ground, deep] = withProbe(({ read }) => [
         read('var(--ray)'),
         read('var(--ground)'),
@@ -160,7 +165,7 @@ export function paintScenery(
     const clear = { left: left / zoom, top: top / zoom, width: width / zoom, height: height / zoom };
     const set = { stage, zoom, clear };
     try {
-        paintRays(context, rays, ray);
+        paintRays(context, scenery, ray);
         paintLight(context, set);
         // The sand goes on under the floor's foot, as the footer under the tank
         context.fillStyle = gradientOf(

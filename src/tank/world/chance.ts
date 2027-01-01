@@ -61,6 +61,9 @@ export function drawUpTo(random: () => number, max: number): number {
     return Math.floor(random() * (max + 1));
 }
 
+/** A seed, drawn with `random`: what it starts is drawn again the same. */
+export const drawSeed = (random: () => number): number => drawUpTo(random, 2 ** 31);
+
 /** One entry of a list, drawn with `random` (below 1, as `Math.random`): none from an empty one. */
 export function drawOne<T>(random: () => number, list: readonly [T, ...T[]]): T;
 export function drawOne<T>(random: () => number, list: readonly T[]): T | undefined;

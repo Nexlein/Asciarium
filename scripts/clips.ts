@@ -10,7 +10,7 @@
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync } from 'node:fs';
 import { relative, resolve } from 'node:path';
-import { POSTCARD } from '../src/tank/card/postcard.ts';
+import { POSTCARD } from '../src/tank/picture/postcard.ts';
 
 const ROOT = resolve(import.meta.dirname, '..');
 /** Where the spec writes what to cut from each video (not tracked), and where the GIFs and the stills go. */

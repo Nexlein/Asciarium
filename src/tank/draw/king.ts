@@ -4,7 +4,7 @@
 // and below the spine, the skull its crown (crown.ts), the eye its light; or in pixel art or low poly, a part of the
 // drawing (skeleton.ts, faceted-skeleton.ts) in each character's place. Its bones and its crown are drawn anew each
 // time too. Pure: no page. line.ts writes the line, glyph-element.ts puts its bones in the page
-// (src/styles/tank/king.css), src/tank/card/king-picture.ts draws them on the downloaded picture.
+// (src/styles/tank/king.css), src/tank/picture/king-picture.ts draws them on the downloaded picture.
 import type { ColouredPart } from '../../../shared/fish.ts';
 import { drawOne, seeded, within } from '../world/chance.ts';
 import type { Random } from '../world/chance.ts';

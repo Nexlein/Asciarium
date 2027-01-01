@@ -5,17 +5,9 @@ import { CROWN, sizeOf } from '../draw/crown.ts';
 import type { Crown } from '../draw/crown.ts';
 import { RIB, crownOf } from '../draw/king.ts';
 import type { Bone } from '../draw/king.ts';
+import { MONO_BASELINE } from '../world/glyphs.ts';
 import { paintShapes } from './canvas.ts';
 import type { Shape } from './canvas.ts';
-import { MONO_BASELINE } from './postcard.ts';
-
-/** The tones of a drawn skeleton, or bubble: how much of the colour each takes, and what it is mixed with, as on the
- * tank (.motif-light, .motif-dark and .motif-glow in src/styles/tank/creatures.css). */
-export const TONED = {
-    light: { share: 50, mixed: '#fff' },
-    dark: { share: 60, mixed: '#000' },
-    glow: { share: 28, mixed: 'transparent' }
-} as const;
 
 /** Where a character of the line stands: its left, its width, its box's middle and its font size, in CSS pixels. */
 export interface Spot {
@@ -51,8 +43,8 @@ function paintRibs(
     context.restore();
 }
 
-/** How wide the line round a facet of its bones and its crown is, in their units, as in
- * src/styles/tank/low-poly.css. */
+/** How wide the line round a shape of its bones and its crown is, in their units: a facet's as in
+ * src/styles/tank/low-poly.css; a pixel's here alone, where they lean. */
 export const SEAM = 0.12;
 
 /** The colours of its crown, as the page shows them: its characters', gold and its jewels', and the shapes it is drawn

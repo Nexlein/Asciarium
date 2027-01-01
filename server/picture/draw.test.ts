@@ -11,7 +11,7 @@ import { checkName, NAME_MAX } from '../../shared/name.ts';
 import { OWNER_TAG } from '../../shared/owner.ts';
 import { LANGS } from '../../src/core/lang.ts';
 import { OG_SIZE } from '../../src/core/share-image.ts';
-import { bubbles } from '../../src/tank/card/postcard.ts';
+import { bubbles } from '../../src/tank/picture/postcard.ts';
 import { hueColour } from '../../src/tank/draw/chroma.ts';
 import { numberText, sinceText } from '../../src/tank/words.ts';
 import { seeded } from '../../src/tank/world/chance.ts';

@@ -1,6 +1,6 @@
 // A low poly thing lit and painted (docs/adr/0075-low-poly.md): its faces, each at the tone its light gives it, as flat
 // shapes, those of one tone side by side in one path, so the page holds few. Pure: no page. svg.ts puts them in the
-// page, src/tank/card/king-picture.ts on the downloaded picture.
+// page, src/tank/picture/king-picture.ts on the downloaded picture.
 import { stepOf } from './light.ts';
 import type { Light } from './light.ts';
 import { areApart, boundsOf, clockwise, overlap } from './solids.ts';

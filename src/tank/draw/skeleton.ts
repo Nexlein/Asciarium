@@ -18,8 +18,8 @@ export interface Paint {
 }
 
 /** A character's part of a drawing, `wide` by `high` of its own units: flat shapes, each an SVG path, in the order they
- * are painted. The page (glyph-element.ts) and the picture (src/tank/card/king-picture.ts) draw any; `style` names the
- * page's class for what sets it apart (.bone-pixels in src/styles/tank/king.css). */
+ * are painted. The page (glyph-element.ts) and the picture (src/tank/picture/king-picture.ts) draw any; `style` names
+ * the page's class for what sets it apart (.bone-pixels in src/styles/tank/king.css). */
 export interface Drawing {
     style: 'pixels';
     wide: number;

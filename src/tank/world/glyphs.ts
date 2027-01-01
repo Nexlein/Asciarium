@@ -11,6 +11,11 @@ export const MONO = '"IBM Plex Mono", ui-monospace, monospace';
 /** How wide one of its characters is, a share of its size. */
 export const COLUMN = 0.6;
 
+/** How far a character's baseline lies under the middle of its box, in em: the mono font holds 1.025 em over it and
+ * 0.275 em under it. Known, not measured: the box's measures on a canvas (`fontBoundingBoxAscent`) come after the
+ * oldest Firefox the site runs in (docs/architecture.md). */
+export const MONO_BASELINE = 0.375;
+
 export const GLYPHS = {
     /** Round things, smallest first: a bubble grows through them. */
     round: '.·°ºo•O0@',

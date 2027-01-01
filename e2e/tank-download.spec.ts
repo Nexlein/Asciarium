@@ -5,7 +5,8 @@ import { readFile } from 'node:fs/promises';
 import type { Download, JSHandle, Locator, Page } from '@playwright/test';
 import { en } from '../src/i18n/en.ts';
 import { fr } from '../src/i18n/fr.ts';
-import { LAYOUT, MONO_BASELINE, POSTCARD, TAG } from '../src/tank/card/postcard.ts';
+import { LAYOUT, POSTCARD, TAG } from '../src/tank/picture/postcard.ts';
+import { MONO_BASELINE } from '../src/tank/world/glyphs.ts';
 import { OWNERS, numbered, ordinary } from '../tests/fixtures.ts';
 import { answer, answerFound, answerMaking, named } from './answers.ts';
 import { expect, test } from './fixtures.ts';
@@ -32,7 +33,7 @@ interface Picture {
     coloured: number;
     /** How many pixels of the name's row are as bright as the ink of Midnight, or as dark as Daylight's. */
     inked: number;
-    /** How many pixels are of a gold, whichever, in the row of the crown of the owner's fish. */
+    /** How many pixels are of a gold, whichever, in the row that has the most, where the owner's fish has its crown. */
     crown: number;
     /** How many pixels are the gold of its tag (--gold), in the tag's row. */
     tag: number;
@@ -56,17 +57,17 @@ async function canvasOf(page: Page, download: Download): Promise<JSHandle<Canvas
     }, bytes.toString('base64'));
 }
 
-/** About how large the owner's fish is on its picture, in CSS pixels a character. */
-const OWNERS_SIZE = 138;
+/** How far down the crown of the owner's fish is looked for, in CSS pixels: as large as it may be, the tips of its
+ * tail, as warm as a gold, are lower. */
+const CROWN_FOOT = 112;
 
-/** A downloaded picture, read back: its size, and what a few of its rows hold, the crown's this far over the fish's
- * middle, in em of it. */
-async function picture(page: Page, download: Download, crownUp = 0.6): Promise<Picture> {
+/** A downloaded picture, read back: its size, and what a few of its rows hold. */
+async function picture(page: Page, download: Download): Promise<Picture> {
     const drawn = await canvasOf(page, download);
     const rows = {
         fish: LAYOUT.fish.middle * POSTCARD.scale,
         name: (LAYOUT.name.baseline - LAYOUT.name.size / 4) * POSTCARD.scale,
-        crown: (LAYOUT.fish.middle - OWNERS_SIZE * crownUp) * POSTCARD.scale,
+        crown: CROWN_FOOT * POSTCARD.scale,
         tag: (LAYOUT.name.baseline - TAG.up) * POSTCARD.scale
     };
     return drawn.evaluate((context, { fish, name, crown, tag }) => {
@@ -83,7 +84,12 @@ async function picture(page: Page, download: Download, crownUp = 0.6): Promise<P
             corner,
             coloured: row(fish).filter((pixel) => Math.max(...pixel) - Math.min(...pixel) > 80).length,
             inked: row(name).filter((pixel) => (light ? Math.max(...pixel) < 80 : Math.min(...pixel) > 180)).length,
-            crown: row(crown).filter(([red = 0, , blue = 0]) => red - blue > 120).length,
+            crown: Math.max(
+                ...Array.from(
+                    { length: crown / 4 },
+                    (_, at) => row(4 * at).filter(([red = 0, , blue = 0]) => red - blue > 120).length
+                )
+            ),
             tag: row(tag).filter((pixel) => [243, 186, 37].every((c, at) => Math.abs(pixel[at]! - c) < 12)).length
         };
     }, rows);
@@ -202,8 +208,6 @@ test.describe("a fish's picture", () => {
         expect(baseline).toBeCloseTo(MONO_BASELINE, 2);
     });
 
-    // The row of its crown, over the middle of the line, in each style: a skull that is drawn is taller
-    const crownsUp = { characters: 0.6, pixels: 0.95, facets: 0.95 } as const;
     for (const style of ['characters', 'pixels', 'facets'] as const)
         test(`the owner's fish is downloaded with its crown and its tag, in gold, in ${style}; another's holds none`, async ({
             page
@@ -221,17 +225,14 @@ test.describe("a fish's picture", () => {
             const owners = await saved(0);
             await expect(page.locator(`.card ${KING[style].shows}`).first()).toBeVisible();
             expect(owners.suggestedFilename()).toBe('asciarium-nexlein-0.png');
-            const drawn = await picture(page, owners, crownsUp[style]);
+            const drawn = await picture(page, owners);
             // The foot of its tail, in his colour, across the middle: a few pixels where it forks deep
             expect(drawn.coloured).toBeGreaterThan(25);
             expect(drawn.inked).toBeGreaterThan(20);
             expect(drawn.crown).toBeGreaterThan(20);
             expect(drawn.tag).toBeGreaterThan(80);
-            const plain = await saved(3);
-            for (const up of Object.values(crownsUp)) {
-                const { crown, tag } = await picture(page, plain, up);
-                expect([crown, tag]).toEqual([0, 0]);
-            }
+            const { crown, tag } = await picture(page, await saved(3));
+            expect([crown, tag]).toEqual([0, 0]);
         });
 
     for (const colorScheme of ['dark', 'light'] as const)
@@ -244,6 +245,11 @@ test.describe("a fish's picture", () => {
             await answer(page, { fish });
             await answerFound(page, fish);
             await page.goto('/fish/0');
+            await expect(page.locator('.card .bone-facets').first()).toBeVisible();
+            // Facing right, as on its card: the other way, the light falls on it from the other side
+            await page.evaluate(() => {
+                Math.random = () => 0.5;
+            });
             const file = await pictureFromCard(page);
             const kept = await (
                 await canvasOf(page, file)
@@ -339,7 +345,8 @@ test.describe('a fish taken away', () => {
         await page.getByRole('group', { name: 'Download (Bulle)' }).getByText(en.tank.formats.text).click();
         await expect(page.locator('.intro-shared')).toHaveText(en.tank.textCopied);
         const [line, name, link] = ((await copied(page)) ?? '').split('\n');
-        expect(line).toMatch(/\S{5,} .*[.·°ºo]$/);
+        // Facing right or left, its bubbles out of its mouth
+        expect(line).toMatch(/^\S{5,} .*[.·°ºo]$|^[.·°ºo] .*\S{5,}$/);
         expect([name, link]).toEqual(['Bulle #5', new URL('/fish/5', page.url()).href]);
         await expect(page.locator('.intro-shared')).toBeEmpty();
     });
@@ -405,6 +412,37 @@ test.describe('a fish taken away', () => {
         await expect(menu).toHaveCount(0);
         await download.press('Enter');
         await expect(page.getByRole('group', { name: 'Download (Ada)' })).toBeVisible();
+    });
+
+    test('keeps its button unavailable while a file is made, the list built again meanwhile', async ({ page }) => {
+        const fish = named();
+        await answer(page, { fish }, fish[2]);
+        await page.route('**/api/report', (route) => route.fulfill({ status: 204 }));
+        const { promise: come, resolve: letCome } = Promise.withResolvers<void>();
+        await page.route(LATER.fishFile, async (route) => {
+            await come;
+            await route.fallback();
+        });
+        await page.goto('/');
+        await page.getByRole('button', { name: en.tank.list }).click();
+        const options = page.getByRole('option');
+        await options.nth(1).click();
+        const button = page.getByRole('button', { name: en.tank.download, exact: true });
+        await button.click();
+        const saving = page.waitForEvent('download');
+        await page.getByRole('button', { name: en.tank.formats.picture }).click();
+        await expect(button).toHaveAttribute('aria-disabled', 'true');
+        // A report that came back builds the rows again
+        await page.getByRole('button', { name: en.tank.report }).click();
+        await page.getByRole('button', { name: en.tank.reportYes, exact: true }).click();
+        await expect(options.nth(1)).toContainText(en.tank.reported);
+        await expect(button).toHaveAttribute('aria-disabled', 'true');
+        // Unavailable, it takes a press all the same (aria-disabled): Playwright would wait
+        await button.click({ force: true });
+        await expect(page.locator('.menu:popover-open')).toHaveCount(0);
+        letCome();
+        await saving;
+        await expect(button).not.toHaveAttribute('aria-disabled', 'true');
     });
 
     test('has Escape close its menu alone: another opened over it, a question to report, the feeding', async ({
