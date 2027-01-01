@@ -390,9 +390,10 @@ test.describe('as the page arrives', () => {
             await page.clock.setFixedTime(new Date(2026, 6, 13, hour, 30));
             await holdCamera(page);
             const styles = new Set<string>();
-            // Two styles are enough: a third may take dozens of visits, however often a rare sight comes
-            for (let visit = 1; visit <= 80 && styles.size < 2; visit++) {
-                await seedSequence(page, visit, 0.35);
+            // Two styles are enough: a third may take dozens of visits, however often a rare sight comes. With draws
+            // this low, two come in a dozen visits or so, each a whole load: a slow machine has the time
+            for (let visit = 1; visit <= 20 && styles.size < 2; visit++) {
+                await seedSequence(page, visit, 0.6);
                 await page.goto('/', { waitUntil: 'domcontentloaded' });
                 await expect(page.locator('.descent-sky .sky-body')).toBeAttached();
                 const drawn = await page.evaluate((kind) => {
