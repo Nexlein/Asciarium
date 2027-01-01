@@ -1,8 +1,8 @@
 // The docs' clips (e2e/clips.spec.ts): the production build in Chromium, each moment recorded by Playwright as the
 // gallery's floors are drawn (scripts/gallery.ts), on this machine, then cut and turned into a GIF by ffmpeg, a palette
 // of its own made from each clip's frames, into docs/media/ (GitHub plays a GIF in a page, not a video). The spec saves
-// the download's postcard beside the videos; it goes to docs/media/ at the card's size in CSS pixels (POSTCARD in
-// src/tank/card/postcard.ts), half the download's, still sharp at the width the docs show it. These files are committed
+// the downloads the docs show beside the videos; they go to docs/media/ at half their size (STILLS), still sharp at the
+// width the docs show them. These files are committed
 // outputs, recorded again by hand when the look changes. A Node script rather than a shell line in package.json: npm
 // runs scripts in cmd.exe on Windows.
 // Usage, after a build (npm run media:clips builds first): node scripts/clips.ts. Any argument goes to Playwright,
@@ -13,11 +13,16 @@ import { relative, resolve } from 'node:path';
 import { POSTCARD } from '../src/tank/card/postcard.ts';
 
 const ROOT = resolve(import.meta.dirname, '..');
-/** Where the spec writes what to cut from each video (not tracked), and where the GIFs and the postcard go. */
+/** Where the spec writes what to cut from each video (not tracked), and where the GIFs and the stills go. */
 export const CLIPS = resolve(ROOT, 'clips');
 export const MEDIA = resolve(ROOT, 'docs/media');
-/** The postcard's file name, as the spec saves it in CLIPS and this script writes it to MEDIA. */
-export const POSTCARD_FILE = 'postcard.png';
+/** The downloads the docs show, as the spec saves them in CLIPS and this script writes them to MEDIA, and how wide: a
+ * picture in each theme, and a sticker. */
+export const STILLS = {
+    'postcard.png': POSTCARD.width,
+    'postcard-daylight.png': POSTCARD.width,
+    'sticker.png': 600
+} as const;
 
 /** What to cut from a test's video, in seconds of it; for a close look, the box to keep, in its pixels; the GIF's
  * width, when narrower than what is kept, the height following. */
@@ -109,7 +114,7 @@ if (import.meta.main) {
         .filter((file) => file.endsWith('.json'))
         .map((file) => JSON.parse(readFileSync(resolve(CLIPS, file), 'utf8')) as Clip)
         .map((clip) => ({ name: clip.name, bytes: cut(clip) }));
-    if (existsSync(resolve(CLIPS, POSTCARD_FILE))) scaleDown(POSTCARD_FILE, POSTCARD.width);
+    for (const [file, width] of Object.entries(STILLS)) if (existsSync(resolve(CLIPS, file))) scaleDown(file, width);
     // What was cut is in docs/media/ now; a failed cut above leaves the folder, to look into
     rmSync(CLIPS, { recursive: true, force: true });
     const heavy = weights.filter(({ bytes }) => bytes > MAX_BYTES).map(({ name }) => name);

@@ -11,7 +11,7 @@ import { motifArt } from '../pixel-art/svg.ts';
 import * as pixels from '../pixel-art/weather.ts';
 import { drawCount, drawUpTo, seeded } from '../world/chance.ts';
 import type { Random } from '../world/chance.ts';
-import { GLYPHS, glyph, glyphs } from '../world/glyphs.ts';
+import { COLUMN, GLYPHS, glyph, glyphs } from '../world/glyphs.ts';
 import { MOTIF_STYLES, styleOf } from '../world/mix.ts';
 import type { Mix, MotifStyle } from '../world/mix.ts';
 import { MAX_GAP } from '../world/sim.ts';
@@ -19,7 +19,6 @@ import type { Fall } from '../world/sky.ts';
 import { createSurface } from '../world/surface.ts';
 import type { Piece } from '../world/surface.ts';
 import { keyedDrawer } from './by-id.ts';
-import { COLUMN } from './put.ts';
 
 /** Sets the weather's sequence apart from any other drawn from the visit's seed. */
 const SALT = 0x5e_a5_1d_e5;

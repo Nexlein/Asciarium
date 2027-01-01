@@ -10,7 +10,10 @@ import {
     LINK_OUT,
     NOT_COPIED,
     PENCIL,
+    PICTURE,
     SHARE,
+    STICKER,
+    TEXT,
     WHOLE_FISH,
     die
 } from './icons.ts';
@@ -33,7 +36,10 @@ describe('the icons', () => {
             SHARE,
             COPY,
             COPIED,
-            NOT_COPIED
+            NOT_COPIED,
+            PICTURE,
+            STICKER,
+            TEXT
         ]) {
             expect(isDrawing(rows, 'o')).toBe(true);
         }

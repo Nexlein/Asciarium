@@ -1,7 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createLight, drawWaves, glyphFor, lightField, maskAt } from './light.ts';
 import type { Ring, Waves } from './light.ts';
-import type { World } from '../world/sim.ts';
 import { seeded } from '../world/chance.ts';
 import { RIPPLE_LIFE } from '../world/sim.ts';
 import { mediaOf } from '../screen-fixture.ts';
@@ -338,7 +337,7 @@ function drawn({ seed, width, height, words, t, ripples }: (typeof DRAWS)[number
     const light = createLight(canvas as unknown as HTMLCanvasElement)!;
     light.layout(width, height, words);
     alphas = 0;
-    light.draw({ t, ripples } as unknown as World);
+    light.draw({ t, ripples });
     const numbers = calls.flatMap((call) => [call.alpha, call.glyph.codePointAt(0)!, call.x, call.y]);
     return { calls, alphas, pinned: `${calls.length} ${fingerprint(numbers)}` };
 }

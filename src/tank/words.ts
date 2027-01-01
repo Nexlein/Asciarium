@@ -274,10 +274,9 @@ export function linkedGoneText(number: number, lang: Lang): string {
     return WORDS[lang].tank.linkedGone.replace('{number}', numberText(number, lang));
 }
 
-/** Whether a fish's link was copied, said where it was copied from: "Link copied." */
-export function copiedText(copied: boolean, lang: Lang): string {
-    const words = WORDS[lang].tank;
-    return copied ? words.linkCopied : words.copyFailed;
+/** A Download button, or its menu, named after its fish to a screen reader: "Download (Bulle)". */
+export function downloadName(name: string, lang: Lang): string {
+    return `${WORDS[lang].tank.download} (${name})`;
 }
 
 /** The line under the count once the visitor's new fish swims: "Your fish Bulle swims in the tank." */

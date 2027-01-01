@@ -11,7 +11,7 @@ import { drawn } from '../pixel-art/rows.ts';
 import type { Pixels, Rows } from '../pixel-art/rows.ts';
 import { drawCount, drawOne, shuffled, within } from '../world/chance.ts';
 import type { Random, Range } from '../world/chance.ts';
-import { GLYPHS, glyph } from '../world/glyphs.ts';
+import { COLUMN, GLYPHS, glyph } from '../world/glyphs.ts';
 import { drawFacetedCrown } from './faceted-crown.ts';
 import type { CrownColour } from './faceted-crown.ts';
 
@@ -215,6 +215,17 @@ const STYLES = [inPixels, inCharacters, inBoth, inFacets] as const;
 /** How many columns wide its drawing is and how many rows high, in pixels or in facets: none for one in characters. */
 export const sizeOf = ({ pixels, solid }: Pick<Crown, 'pixels' | 'solid'>): { wide: number; high: number } =>
     solid ?? { wide: pixels?.rows[0]!.length ?? 0, high: pixels?.rows.length ?? 0 };
+
+/** How far its top is over the middle of the line, in em of it: leaning back, it lifts its front corners. */
+export function riseOf(crown: Crown): number {
+    const { wide, high } = sizeOf(crown);
+    const lean = (crown.lean * Math.PI) / 180;
+    const corners = [
+        { x: (wide / 2) * CROWN.pixel, y: high * CROWN.pixel },
+        ...crown.marks.map(({ x, y }) => ({ x: x + (COLUMN / 2) * CROWN.font, y: y + FONT.cap * CROWN.font }))
+    ];
+    return 0.5 - crown.foot.down + Math.max(...corners.map(({ x, y }) => x * Math.sin(lean) + y * Math.cos(lean)));
+}
 
 /** A crown that stands on `foot`, from these numbers: the same ones, the same crown. */
 export function drawCrown(random: Random, foot: Foot): Crown {

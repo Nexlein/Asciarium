@@ -3,12 +3,12 @@
 // reads the styles. The surface's height, how far a plane overhangs the tank, the fish's weight and the name under
 // your fish as src/tank/draw/fish-sizes.ts measures them, the bones of the owner's fish as its picture draws them
 // (src/tank/draw/king.ts), where the rays stand without JavaScript, how large the decor's kelp is, and the water and
-// the bubbles as a fish's picture draws them (src/tank/card/download.ts, src/tank/card/bubble-picture.ts).
+// the bubbles as a fish's picture draws them (src/tank/card/picture.ts, src/tank/card/bubble-picture.ts).
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { OVERHANG, SURFACE } from './bounds.ts';
-import { WATER } from './card/download.ts';
+import { WATER } from './card/picture.ts';
 import { SEAM, TONED } from './card/king-picture.ts';
 import { BUBBLE_INK, MONO_BASELINE } from './card/postcard.ts';
 import { DRAWN } from './draw/decor.ts';

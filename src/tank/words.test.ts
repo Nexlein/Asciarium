@@ -9,7 +9,6 @@ import {
     describedText,
     doingText,
     colourText,
-    copiedText,
     drawnText,
     fedText,
     fullText,
@@ -451,13 +450,6 @@ describe('a link to a fish', () => {
 
     it('keeps a name as it is, whatever it holds', () => {
         expect(linkedHereText({ name: '$& {number}', number: 7 }, 'en')).toBe('Here is $& {number}, #7.');
-    });
-
-    it('says whether the link was copied', () => {
-        expect(copiedText(true, 'en')).toBe('Link copied.');
-        expect(copiedText(false, 'en')).toBe('The link could not be copied.');
-        expect(copiedText(true, 'fr')).toBe('Lien copié.');
-        expect(copiedText(false, 'fr')).toBe('Impossible de copier le lien.');
     });
 });
 

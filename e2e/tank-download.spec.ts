@@ -1,15 +1,27 @@
-// Downloading a fish's picture (src/tank/card/download.ts), as the production build serves it: from the list's foot for
-// every visitor, from a fish's card for a mouse or a finger; a PNG the size of a share picture, twice over, named after
-// the fish, drawn in the page's theme.
+// Taking a fish away (src/tank/card/take-away.ts), as the production build serves it: from the list's foot for every
+// visitor, from a fish's card for a mouse or a finger, from beside the line of the fish just made; its picture, a PNG
+// the size of a share picture, twice over, drawn in the page's theme; its sticker; or a copy of it as text.
 import { readFile } from 'node:fs/promises';
-import type { Download, Page } from '@playwright/test';
+import type { Download, JSHandle, Locator, Page } from '@playwright/test';
 import { en } from '../src/i18n/en.ts';
 import { fr } from '../src/i18n/fr.ts';
 import { LAYOUT, MONO_BASELINE, POSTCARD, TAG } from '../src/tank/card/postcard.ts';
-import { OWNERS, ordinary } from '../tests/fixtures.ts';
-import { answer, answerFound, named } from './answers.ts';
+import { OWNERS, numbered, ordinary } from '../tests/fixtures.ts';
+import { answer, answerFound, answerMaking, named } from './answers.ts';
 import { expect, test } from './fixtures.ts';
-import { KING, reachedMiddle, seedRandom, useFixedDay } from './tank.ts';
+import {
+    KEPT_OUT,
+    KING,
+    LATER,
+    addRules,
+    copied,
+    downloaded,
+    reachedMiddle,
+    seedRandom,
+    sendBulle,
+    stubClipboard,
+    useFixedDay
+} from './tank.ts';
 
 interface Picture {
     width: number;
@@ -26,42 +38,61 @@ interface Picture {
     tag: number;
 }
 
-/** A downloaded picture, read back in the page: a PNG, its size, and what a few of its rows hold, the crown's this far
- * over the fish's middle, in em of it. */
-async function picture(page: Page, download: Download, crownUp = 0.6): Promise<Picture> {
+/** A downloaded PNG on a canvas of its own in the page, to read there. */
+async function canvasOf(page: Page, download: Download): Promise<JSHandle<CanvasRenderingContext2D>> {
     const bytes = await readFile(await download.path());
     expect(bytes.subarray(1, 4).toString('latin1')).toBe('PNG');
+    // In base64: an array of its bytes, a million and more, takes seconds to hand over
+    return page.evaluateHandle(async (data) => {
+        const png = Uint8Array.from(atob(data), (character) => character.charCodeAt(0));
+        const bitmap = await createImageBitmap(new Blob([png], { type: 'image/png' }));
+        const canvas = document.createElement('canvas');
+        canvas.width = bitmap.width;
+        canvas.height = bitmap.height;
+        const context = canvas.getContext('2d', { willReadFrequently: true });
+        if (!context) throw new Error('No 2D canvas');
+        context.drawImage(bitmap, 0, 0);
+        return context;
+    }, bytes.toString('base64'));
+}
+
+/** About how large the owner's fish is on its picture, in CSS pixels a character. */
+const OWNERS_SIZE = 138;
+
+/** A downloaded picture, read back: its size, and what a few of its rows hold, the crown's this far over the fish's
+ * middle, in em of it. */
+async function picture(page: Page, download: Download, crownUp = 0.6): Promise<Picture> {
+    const drawn = await canvasOf(page, download);
     const rows = {
         fish: LAYOUT.fish.middle * POSTCARD.scale,
         name: (LAYOUT.name.baseline - LAYOUT.name.size / 4) * POSTCARD.scale,
-        crown: (LAYOUT.fish.middle - LAYOUT.fish.size * crownUp) * POSTCARD.scale,
+        crown: (LAYOUT.fish.middle - OWNERS_SIZE * crownUp) * POSTCARD.scale,
         tag: (LAYOUT.name.baseline - TAG.up) * POSTCARD.scale
     };
-    return page.evaluate(
-        async ({ data, fish, name, crown, tag }) => {
-            const bitmap = await createImageBitmap(new Blob([new Uint8Array(data)], { type: 'image/png' }));
-            const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
-            const context = canvas.getContext('2d');
-            if (!context) throw new Error('No 2D canvas');
-            context.drawImage(bitmap, 0, 0);
-            const row = (y: number) => {
-                const { data: pixels } = context.getImageData(0, y, bitmap.width, 1);
-                return Array.from({ length: bitmap.width }, (_, x) => Array.from(pixels.subarray(x * 4, x * 4 + 3)));
-            };
-            const corner = row(0)[0] ?? [];
-            const light = corner.reduce((sum, channel) => sum + channel, 0) > 3 * 128;
-            return {
-                width: bitmap.width,
-                height: bitmap.height,
-                corner,
-                coloured: row(fish).filter((pixel) => Math.max(...pixel) - Math.min(...pixel) > 80).length,
-                inked: row(name).filter((pixel) => (light ? Math.max(...pixel) < 80 : Math.min(...pixel) > 180)).length,
-                crown: row(crown).filter(([red = 0, , blue = 0]) => red - blue > 120).length,
-                tag: row(tag).filter((pixel) => [243, 186, 37].every((c, at) => Math.abs(pixel[at]! - c) < 12)).length
-            };
-        },
-        { data: Array.from(bytes), ...rows }
-    );
+    return drawn.evaluate((context, { fish, name, crown, tag }) => {
+        const { width, height } = context.canvas;
+        const row = (y: number) => {
+            const { data: pixels } = context.getImageData(0, y, width, 1);
+            return Array.from({ length: width }, (_, x) => Array.from(pixels.subarray(x * 4, x * 4 + 3)));
+        };
+        const corner = row(0)[0] ?? [];
+        const light = corner.reduce((sum, channel) => sum + channel, 0) > 3 * 128;
+        return {
+            width,
+            height,
+            corner,
+            coloured: row(fish).filter((pixel) => Math.max(...pixel) - Math.min(...pixel) > 80).length,
+            inked: row(name).filter((pixel) => (light ? Math.max(...pixel) < 80 : Math.min(...pixel) > 180)).length,
+            crown: row(crown).filter(([red = 0, , blue = 0]) => red - blue > 120).length,
+            tag: row(tag).filter((pixel) => [243, 186, 37].every((c, at) => Math.abs(pixel[at]! - c) < 12)).length
+        };
+    }, rows);
+}
+
+/** The picture of the fish on the card, saved from its corner. */
+async function pictureFromCard(page: Page): Promise<Download> {
+    await page.locator('.card .card-download').click();
+    return downloaded(page, () => page.locator('.card').getByText(en.tank.formats.picture).click());
 }
 
 /** What a picture holds whatever the theme: its size, the fish in its colours, the name in ink. */
@@ -92,12 +123,18 @@ test.describe("a fish's picture", () => {
         const download = page.getByRole('button', { name: en.tank.download, exact: true });
         await page.keyboard.press('Tab');
         await expect(download).toBeFocused();
-        const [saved] = await Promise.all([page.waitForEvent('download'), page.keyboard.press('Enter')]);
+        await page.keyboard.press('Enter');
+        // Its choices come right after it in the Tab order
+        const menu = page.getByRole('group', { name: 'Download (Ada)' });
+        await page.keyboard.press('Tab');
+        await expect(menu.getByRole('button', { name: en.tank.formats.picture })).toBeFocused();
+        const saved = await downloaded(page, () => page.keyboard.press('Enter'));
+        await expect(menu).toBeHidden();
         expect(saved.suggestedFilename()).toBe('asciarium-ada-3.png');
         const drawn = await picture(page, saved);
         expectDrawn(drawn);
-        // Midnight's water is dark at the surface
-        expect(Math.max(...drawn.corner)).toBeLessThan(80);
+        // Midnight's water is dark at the surface, under a ray too
+        expect(Math.max(...drawn.corner)).toBeLessThan(120);
         await expect(download).toBeFocused();
     });
 
@@ -111,10 +148,8 @@ test.describe("a fish's picture", () => {
         await page.getByRole('button', { name: fr.tank.list }).click();
         await expect(page.getByRole('option').first()).toHaveAttribute('aria-selected', 'true');
         await expect(page.getByRole('button', { name: fr.tank.report })).toBeVisible();
-        const [saved] = await Promise.all([
-            page.waitForEvent('download'),
-            page.getByRole('button', { name: fr.tank.download, exact: true }).click()
-        ]);
+        await page.getByRole('button', { name: fr.tank.download, exact: true }).click();
+        const saved = await downloaded(page, () => page.getByRole('button', { name: fr.tank.formats.picture }).click());
         // The visitor's own fish first
         expect(saved.suggestedFilename()).toBe('asciarium-bubbles-2.png');
         const drawn = await picture(page, saved);
@@ -143,7 +178,10 @@ test.describe("a fish's picture", () => {
         // The icon alone, its word in its tooltip
         await expect(button).toHaveAttribute('title', en.tank.download);
         await expect(button).toHaveAttribute('tabindex', '-1');
-        const [saved] = await Promise.all([page.waitForEvent('download'), isMobile ? button.tap() : button.click()]);
+        const press = (pressed: Locator) => (isMobile ? pressed.tap() : pressed.click());
+        await press(button);
+        const choice = page.locator('.card').getByText(en.tank.formats.picture);
+        const saved = await downloaded(page, () => press(choice));
         expect(saved.suggestedFilename()).toBe('asciarium-fish-1-1.png');
         expectDrawn(await picture(page, saved));
         await expect(button).not.toBeFocused();
@@ -177,10 +215,7 @@ test.describe("a fish's picture", () => {
             await answerFound(page, fish);
             const saved = async (number: number) => {
                 await page.goto(`/fish/${number}`);
-                const [file] = await Promise.all([
-                    page.waitForEvent('download'),
-                    page.locator('.card .card-download').click()
-                ]);
+                const file = await pictureFromCard(page);
                 return file;
             };
             const owners = await saved(0);
@@ -209,27 +244,16 @@ test.describe("a fish's picture", () => {
             await answer(page, { fish });
             await answerFound(page, fish);
             await page.goto('/fish/0');
-            const [file] = await Promise.all([
-                page.waitForEvent('download'),
-                page.locator('.card .card-download').click()
-            ]);
-            const data = Array.from(await readFile(await file.path()));
-            const kept = await page.evaluate(async (bytes) => {
-                const bitmap = await createImageBitmap(new Blob([new Uint8Array(bytes)], { type: 'image/png' }));
-                // oxlint-disable-next-line unicorn/consistent-function-scoping -- in the page, its own scope
-                const contextOf = (width: number, height: number) => {
-                    const context = new OffscreenCanvas(width, height).getContext('2d', { willReadFrequently: true });
-                    if (!context) throw new Error('No 2D canvas');
-                    return context;
-                };
-                const context = contextOf(bitmap.width, bitmap.height);
-                context.drawImage(bitmap, 0, 0);
-                const { data: pixels } = context.getImageData(0, 0, bitmap.width, bitmap.height);
+            const file = await pictureFromCard(page);
+            const kept = await (
+                await canvasOf(page, file)
+            ).evaluate((context) => {
+                const { data: pixels } = context.getImageData(0, 0, context.canvas.width, context.canvas.height);
                 const held = new Set<number>();
                 for (let at = 0; at < pixels.length; at += 4)
                     held.add((pixels[at]! << 16) | (pixels[at + 1]! << 8) | pixels[at + 2]!);
                 // Each facet's colour, as a canvas gives it back: to a step of a channel, as browsers round it
-                const one = contextOf(1, 1);
+                const one = document.createElement('canvas').getContext('2d', { willReadFrequently: true })!;
                 const facets = [...document.querySelectorAll('.card .bone-facets .facet')].map((path) => {
                     one.fillStyle = getComputedStyle(path).fill;
                     one.fillRect(0, 0, 1, 1);
@@ -242,8 +266,320 @@ test.describe("a fish's picture", () => {
                     );
                 });
                 return { count: facets.length, share: facets.filter(Boolean).length / facets.length };
-            }, data);
+            });
             expect(kept.count).toBeGreaterThan(20);
             expect(kept.share).toBeGreaterThan(0.9);
         });
+});
+
+/** What a sticker holds, read back: its size, and shares of its pixels. */
+async function sticker(page: Page, download: Download) {
+    return (await canvasOf(page, download)).evaluate((context) => {
+        const { width, height } = context.canvas;
+        const { data: pixels } = context.getImageData(0, 0, width, height);
+        const held = { clear: 0, white: 0, coloured: 0, edge: 0 };
+        for (let at = 0; at < pixels.length; at += 4) {
+            const [red = 0, green = 0, blue = 0, alpha = 0] = pixels.subarray(at, at + 4);
+            const x = (at / 4) % width;
+            const y = Math.floor(at / 4 / width);
+            if (alpha === 0) held.clear++;
+            else if (alpha === 255 && Math.min(red, green, blue) > 250) held.white++;
+            else if (alpha === 255 && Math.max(red, green, blue) - Math.min(red, green, blue) > 60) held.coloured++;
+            // Cut out whole: nothing solid touches an edge
+            if (alpha > 200 && (x === 0 || y === 0 || x === width - 1 || y === height - 1)) held.edge++;
+        }
+        const all = pixels.length / 4;
+        return {
+            wide: width,
+            high: height,
+            edge: held.edge,
+            clear: held.clear / all,
+            white: held.white / all,
+            coloured: held.coloured / all
+        };
+    });
+}
+
+test.describe('a fish taken away', () => {
+    test('as a sticker: cut out on a clear ground, outlined in white, in its colours, each one its own', async ({
+        page
+    }) => {
+        await answer(page, { fish: named() });
+        await page.goto('/');
+        await page.getByRole('button', { name: en.tank.list }).click();
+        await expect(page.getByRole('option', { selected: true })).toHaveAccessibleName(/^Nemo,/);
+        const save = async (theme: string) => {
+            await page.locator(`[data-theme-id='${theme}']`).click();
+            await page.getByRole('button', { name: en.tank.download, exact: true }).click();
+            const file = await downloaded(page, () =>
+                page.getByRole('button', { name: en.tank.formats.sticker }).click()
+            );
+            expect(file.suggestedFilename()).toBe('asciarium-nemo-4-sticker.png');
+            return sticker(page, file);
+        };
+        const drawn = [await save('midnight'), await save('daylight')];
+        for (const { wide, high, edge, clear, white, coloured } of drawn) {
+            expect([wide > 512, high > 100, edge]).toEqual([true, true, 0]);
+            expect(clear).toBeGreaterThan(0.3);
+            expect(white).toBeGreaterThan(0.05);
+            expect(coloured).toBeGreaterThan(0.03);
+        }
+        expect(drawn[0]).not.toEqual(drawn[1]);
+    });
+
+    test('as text, from beside the line of the fish just made: its characters, its name and its link', async ({
+        page
+    }) => {
+        await stubClipboard(page);
+        await answer(page, { fish: named() });
+        await answerMaking(page, { asSent: numbered(5) });
+        await page.goto('/');
+        await sendBulle(page);
+        await page.getByRole('button', { name: 'Download (Bulle)' }).click();
+        await page.getByRole('group', { name: 'Download (Bulle)' }).getByText(en.tank.formats.text).click();
+        await expect(page.locator('.intro-shared')).toHaveText(en.tank.textCopied);
+        const [line, name, link] = ((await copied(page)) ?? '').split('\n');
+        expect(line).toMatch(/\S{5,} .*[.·°ºo]$/);
+        expect([name, link]).toEqual(['Bulle #5', new URL('/fish/5', page.url()).href]);
+        await expect(page.locator('.intro-shared')).toBeEmpty();
+    });
+
+    test("closes its menu on Escape, a press elsewhere or a choice, and nothing else: the list, a fish's card", async ({
+        page,
+        desktopOnly
+    }) => {
+        desktopOnly('a keyboard');
+        const fish = named();
+        await answer(page, { fish });
+        await answerFound(page, fish);
+        await page.goto('/fish/2');
+        const menu = page.locator('.menu:popover-open');
+        const card = page.locator('.card');
+        await page.locator('.card-download').click();
+        await expect(menu).toBeVisible();
+        await page.keyboard.press('Escape');
+        await expect(menu).toBeHidden();
+        await expect(card).toBeVisible();
+        await page.keyboard.press('Escape');
+        await expect(card).toBeHidden();
+
+        const list = page.getByRole('listbox', { name: en.tank.list });
+        await page.getByRole('button', { name: en.tank.list }).click();
+        const button = page.getByRole('button', { name: en.tank.download, exact: true });
+        await button.press('Enter');
+        await expect(menu).toBeVisible();
+        await expect(button).toHaveAttribute('aria-expanded', 'true');
+        await page.keyboard.press('Escape');
+        await expect(menu).toBeHidden();
+        await expect(button).toBeFocused();
+        await expect(button).toHaveAttribute('aria-expanded', 'false');
+        await expect(list).toBeVisible();
+        await button.click();
+        await page.locator('.intro-text').click();
+        await expect(menu).toBeHidden();
+        await expect(list).toBeVisible();
+        await page.keyboard.press('Escape');
+        await expect(list).toBeHidden();
+    });
+
+    test('closes its menu with the list, and with the choice it was opened on', async ({ page, desktopOnly }) => {
+        desktopOnly('a keyboard');
+        await answer(page, { fish: named() });
+        await page.goto('/');
+        const menu = page.locator('.menu:popover-open');
+        const opener = page.getByRole('button', { name: en.tank.list });
+        const list = page.getByRole('listbox', { name: en.tank.list });
+        const download = page.getByRole('button', { name: en.tank.download, exact: true });
+        await opener.click();
+        await download.press('Enter');
+        await expect(menu).toBeVisible();
+        // No press outside it, which would close it first
+        await opener.press('Enter');
+        await expect(list).toBeHidden();
+        await opener.press('Enter');
+        await expect(list).toBeVisible();
+        await expect(menu).toHaveCount(0);
+        await download.press('Enter');
+        await expect(page.getByRole('group', { name: 'Download (Nemo)' })).toBeVisible();
+        await page.getByRole('option').first().press('ArrowDown');
+        await expect(menu).toHaveCount(0);
+        await download.press('Enter');
+        await expect(page.getByRole('group', { name: 'Download (Ada)' })).toBeVisible();
+    });
+
+    test('has Escape close its menu alone: another opened over it, a question to report, the feeding', async ({
+        page,
+        desktopOnly
+    }) => {
+        desktopOnly('a keyboard');
+        await answer(page, { fish: named() });
+        await answerMaking(page, { asSent: numbered(5) });
+        await page.goto('/');
+        await sendBulle(page);
+        const menu = page.locator('.menu:popover-open');
+        const escape = async () => {
+            await expect(menu).toHaveCount(1);
+            await page.keyboard.press('Escape');
+            await expect(menu).toHaveCount(0);
+        };
+        const feed = page.getByRole('button', { name: en.tank.feed });
+        const made = page.getByRole('button', { name: 'Download (Bulle)' });
+        await feed.click();
+        await made.press('Enter');
+        await escape();
+        await expect(page.locator('.tank')).toHaveClass(/tank-feeding/);
+        await feed.click();
+
+        const list = page.getByRole('listbox', { name: en.tank.list });
+        const download = page.getByRole('button', { name: en.tank.download, exact: true });
+        await page.getByRole('button', { name: en.tank.list }).press('Enter');
+        await page.getByRole('option').first().press('ArrowDown');
+        await page.getByRole('button', { name: en.tank.report }).press('Enter');
+        const question = page.locator('.report-ask');
+        await expect(question).toBeVisible();
+        await download.press('Enter');
+        await escape();
+        await expect(question).toBeVisible();
+        await download.press('Enter');
+        await made.press('Enter');
+        await escape();
+        await expect(list).toBeVisible();
+    });
+
+    test('closes its menu on a press on the water, and keeps the card', async ({ page, isMobile }) => {
+        const fish = named();
+        await answer(page, { fish });
+        await answerFound(page, fish);
+        await page.goto('/fish/2');
+        const menu = page.locator('.menu:popover-open');
+        await page.locator('.card-download').click();
+        await expect(menu).toBeVisible();
+        const tank = (await page.locator('.tank').boundingBox())!;
+        const water = { x: 4, y: tank.y + tank.height * 0.7 };
+        const press = () => (isMobile ? page.touchscreen.tap(water.x, water.y) : page.mouse.click(water.x, water.y));
+        await press();
+        await expect(menu).toHaveCount(0);
+        const card = page.locator('.card');
+        await expect(card).toBeVisible();
+        // The next one lets the fish go, unless a creature swims by there and takes it
+        await expect(async () => {
+            await press();
+            await expect(card).toBeHidden({ timeout: 500 });
+        }).toPass();
+    });
+
+    test('has an edge round its menu in forced colours, and room in the window for text twice as large', async ({
+        page
+    }) => {
+        await page.setViewportSize({ width: 360, height: 740 });
+        await answer(page, { fish: named() });
+        await page.goto('/fr/');
+        await page.evaluate(addRules, ':root { font-size: 200% }');
+        await page.emulateMedia({ forcedColors: 'active' });
+        await page.getByRole('button', { name: fr.tank.list }).click();
+        await page.getByRole('button', { name: fr.tank.download, exact: true }).click();
+        const menu = page.locator('.menu:popover-open');
+        await expect(menu).toBeVisible();
+        await expect(menu).toHaveCSS('border-top-width', '1px');
+        const { left, right, wide, inner } = await menu.evaluate((element) => {
+            const box = element.getBoundingClientRect();
+            return { left: box.left, right: box.right, wide: element.scrollWidth, inner: element.clientWidth };
+        });
+        expect([left >= 0, right <= 360, wide <= inner]).toEqual([true, true, true]);
+    });
+
+    for (const where of ['made', 'list', 'card'] as const)
+        test(`has its menu whole in the window, each choice as large as a finger needs on a phone: ${where}`, async ({
+            page,
+            isMobile
+        }) => {
+            const fish = named();
+            await answer(page, { fish });
+            await answerFound(page, fish);
+            await answerMaking(page, { asSent: numbered(5) });
+            await page.goto(where === 'card' ? '/fr/fish/2' : '/fr/');
+            if (where === 'made') await sendBulle(page, fr);
+            if (where === 'list') await page.getByRole('button', { name: fr.tank.list }).click();
+            const opener = { made: '.intro-download', list: '.fish-download', card: '.card-download' }[where];
+            await page.locator(opener).click();
+            const menu = page.locator('.menu:popover-open');
+            await expect(menu).toBeInViewport({ ratio: 1 });
+            for (const choice of await menu.getByRole('button', { includeHidden: true }).all()) {
+                const { height, width } = (await choice.boundingBox())!;
+                expect(Math.min(height, width)).toBeGreaterThanOrEqual(isMobile ? 44 : 24);
+            }
+        });
+
+    test('in a browser without popovers, is saved as its picture at once', async ({ page }) => {
+        await page.addInitScript(() => {
+            // @ts-expect-error -- every browser the tests run has it
+            delete HTMLElement.prototype.popover;
+        });
+        await answer(page, { fish: named() });
+        await page.goto('/');
+        await page.getByRole('button', { name: en.tank.list }).click();
+        await expect(page.getByRole('option', { selected: true })).toHaveAccessibleName(/^Nemo,/);
+        const file = await downloaded(page, () =>
+            page.getByRole('button', { name: en.tank.download, exact: true }).click()
+        );
+        expect(file.suggestedFilename()).toBe('asciarium-nemo-4.png');
+        await expect(page.locator('.menu')).toHaveCount(0);
+    });
+
+    test('as a picture, has a decor of its own each time, clear of its words; none in forced colours', async ({
+        page
+    }) => {
+        await answer(page, { fish: named() });
+        await page.goto('/fr/');
+        await page.getByRole('button', { name: fr.tank.list }).click();
+        await expect(page.getByRole('option', { selected: true })).toHaveAccessibleName(/^Nemo,/);
+        // Where the floor stands, between the bubbles, and the line just under the date: how many of their pixels
+        // differ sharply from the next, as no water does, nor light; and a number for the whole
+        const date = 2 * LAYOUT.since.baseline;
+        const places = {
+            floor: { left: 480, top: date + 60, width: 1260, height: 340 },
+            words: { left: 700, top: date + 12, width: 1000, height: 10 }
+        };
+        const edges = async () => {
+            await page.getByRole('button', { name: fr.tank.download, exact: true }).click();
+            const file = await downloaded(page, () =>
+                page.getByRole('button', { name: fr.tank.formats.picture }).click()
+            );
+            return (await canvasOf(page, file)).evaluate((context, { floor, words }) => {
+                const sharpIn = ({ left, top, width, height }: typeof floor) => {
+                    const { data } = context.getImageData(left, top, width, height);
+                    let [sharp, drawn] = [0, 0];
+                    for (let at = 0; at < data.length - 4; at += 4) {
+                        const step = [0, 1, 2].reduce((sum, i) => sum + Math.abs(data[at + i]! - data[at + i + 4]!), 0);
+                        if (step > 24 && (at / 4 + 1) % width > 0) sharp += 1;
+                        drawn = (drawn * 31 + data[at]!) >>> 0;
+                    }
+                    return { sharp, drawn };
+                };
+                return { floor: sharpIn(floor), words: sharpIn(words) };
+            }, places);
+        };
+        const [first, second] = [await edges(), await edges()];
+        for (const { floor, words } of [first, second])
+            expect([floor.sharp > 50, words.sharp], JSON.stringify(floor)).toEqual([true, 0]);
+        expect(first.floor.drawn).not.toBe(second.floor.drawn);
+        await page.emulateMedia({ forcedColors: 'active' });
+        expect((await edges()).floor.sharp).toBe(0);
+    });
+});
+
+test.describe('a fish whose picture cannot be made', () => {
+    test.use({ allowedErrors: [KEPT_OUT] });
+
+    test('has it said, once what paints it did not come', async ({ page }) => {
+        await page.route(LATER.fishFile, (route) => route.abort());
+        await answer(page, { fish: named() });
+        await page.goto('/');
+        await page.getByRole('button', { name: en.tank.list }).click();
+        const button = page.getByRole('button', { name: en.tank.download, exact: true });
+        await button.click();
+        await page.getByRole('button', { name: en.tank.formats.picture }).click();
+        await expect(page.getByText(en.tank.saveFailed)).toBeAttached();
+        await expect(button).not.toHaveAttribute('aria-disabled', 'true');
+    });
 });

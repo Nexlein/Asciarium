@@ -1,12 +1,14 @@
-// The bubbles of a fish's picture (docs/adr/0037-download-a-fish-as-a-picture.md), painted where postcard.ts lays them:
-// each in characters, in pixels or in low poly, the same drawings as the tank's own
-// (src/tank/draw/bubbles-and-crumbs.ts), in their tones (src/styles/tank/creatures.css, src/styles/tank/low-poly.css).
+// The bubbles of a fish's picture and of its sticker (docs/adr/0087-share-and-take-a-fish-away.md), painted where
+// postcard.ts and sticker.ts lay them: each in characters, in pixels or in low poly, the same drawings as the tank's
+// own (src/tank/draw/bubbles-and-crumbs.ts), in their tones (src/styles/tank/creatures.css,
+// src/styles/tank/low-poly.css).
 import { facetBubble, pixelBubble } from '../draw/bubbles-and-crumbs.ts';
 import { motifShapes } from '../low-poly/svg.ts';
 import { BUBBLE_LINE } from '../pixel-art/motifs.ts';
 import { pathsOf, PIXEL, TONES } from '../pixel-art/rows.ts';
-import { paintShapes, silhouette, TONED } from './king-picture.ts';
-import type { Shape } from './king-picture.ts';
+import { paintShapes, silhouette } from './canvas.ts';
+import type { Shape } from './canvas.ts';
+import { TONED } from './king-picture.ts';
 import { MONO_BASELINE, POSTCARD } from './postcard.ts';
 import type { Bubble } from './postcard.ts';
 

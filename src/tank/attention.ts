@@ -10,7 +10,7 @@ import { withName } from './card/card.ts';
 import type { Card, Water } from './card/card.ts';
 import type { Member } from './world/cast.ts';
 import type { Hint } from './panes/hint.ts';
-import { composing } from './panes/pane.ts';
+import { isFreeEscape } from './panes/pane.ts';
 import type { Parallax } from './draw/parallax.ts';
 import type { NameBox, ShownFish } from './draw/render.ts';
 import type { School } from './world/school.ts';
@@ -229,8 +229,7 @@ export function createAttention(from: AttentionFrom): Attention {
     window.addEventListener(
         'keydown',
         (event) => {
-            if (event.key !== 'Escape' || event.defaultPrevented || composing(event)) return;
-            if (!held || held === from.chosen()) return;
+            if (!held || held === from.chosen() || !isFreeEscape(event)) return;
             // Taken: the list, if open, stays open (pane.ts). A card the mouse brought goes, back to the one tapped or
             // linked, if any; that one's own lets it go
             event.preventDefault();

@@ -5,9 +5,6 @@
 /** What stands for a thing in the page: its characters, or its drawing. */
 export type Drawing = SVGSVGElement | string;
 
-/** How wide a character is, a share of its size (--font-mono, src/styles/tokens.css). */
-export const COLUMN = 0.6;
-
 /** A share, as a CSS percentage. */
 export const percent = (share: number) => `${(share * 100).toFixed(2)}%`;
 

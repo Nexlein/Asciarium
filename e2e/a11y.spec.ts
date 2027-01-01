@@ -157,7 +157,7 @@ for (const lang of LANGS) {
             expect(await violations(page)).toEqual([]);
         });
 
-        test(`${path} in ${theme}: nothing against WCAG 2.2 AA once a fish is made, with a button to show it to someone`, async ({
+        test(`${path} in ${theme}: nothing against WCAG 2.2 AA once a fish is made, with its buttons to show it to someone and the menu of one open`, async ({
             page
         }) => {
             await answer(page, { fish: named() });
@@ -169,6 +169,9 @@ for (const lang of LANGS) {
             await expect(page.locator('.intro-share')).toBeVisible();
             await expect(pane).toBeHidden();
             await page.evaluate(axe.source);
+            expect(await violations(page)).toEqual([]);
+            await page.locator('.intro-download').click();
+            await expect(page.locator('.menu:popover-open')).toBeVisible();
             expect(await violations(page)).toEqual([]);
         });
 

@@ -4,11 +4,12 @@
 // too (decor.ts).
 import { drawing } from '../pixel-art/svg.ts';
 import { between, drawNear, drawOne, within } from '../world/chance.ts';
+import { COLUMN } from '../world/glyphs.ts';
 import type { MotifStyle } from '../world/mix.ts';
 import type { Screen } from '../world/screen-kind.ts';
 import { wavesPath } from '../world/sky-shapes.ts';
 import type { SkyPlan } from '../world/sky.ts';
-import { COLUMN, put } from './put.ts';
+import { put } from './put.ts';
 import type { Drawing } from './put.ts';
 
 /** The sea seen from above: rows of waves, nearer and larger toward the camera. Their font size in pixels, farthest

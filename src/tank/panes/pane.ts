@@ -1,10 +1,11 @@
 // A pane of glass that hangs under the words (.intro), which sit in the tank: the list of fish (list.ts), the maker
 // (maker.ts) and the visitor's own links (my-links.ts), one open at a time. The tank hides what overflows it, so a pane
 // keeps within the room left there (--room, less --room-gap, in src/styles/tank/panes.css). Also, for the maker and the
-// tank (own.ts, tank.ts): whether a late answer may move the focus; for any pane's Escape and the card's
-// (attention.ts), a key that belongs to a composition; the box of the words with what hangs under them, the hint too
-// (hint.ts); and one send at a time from a pane's button (maker.ts, my-links.ts, report.ts).
+// tank (own.ts, tank.ts): whether a late answer may move the focus; whether an Escape is for the page to
+// answer; the box of the words with what hangs under them, the hint too (hint.ts); and one send at a time from a button
+// (maker.ts, my-links.ts, report.ts, share-button.ts, card/take-away.ts).
 import type { Box } from '../world/sim.ts';
+import { menuIsOpen } from './menu.ts';
 
 /** The words an open pane hangs under, and the tank they sit in. Undefined while the pane is hidden. */
 function placeOf(pane: HTMLElement): { words: HTMLElement; tank: HTMLElement } | undefined {
@@ -50,7 +51,12 @@ export function focusFree(pane: HTMLElement, button: HTMLElement): boolean {
 
 /** Whether this key ends a composition (an accent, a kana): it is the field's. Safari ends the composition before the
  * key comes, which it then marks 229. */
-export const composing = (event: KeyboardEvent): boolean => event.isComposing || event.keyCode === 229;
+const composing = (event: KeyboardEvent): boolean => event.isComposing || event.keyCode === 229;
+
+/** Whether this key is an Escape for the page to answer: one that nothing took, no composition's, and no open menu's,
+ * which the browser closes on it (menu.ts). */
+export const isFreeEscape = (event: KeyboardEvent): boolean =>
+    event.key === 'Escape' && !event.defaultPrevented && !composing(event) && !menuIsOpen();
 
 /** The buttons whose send is on its way. */
 const busy = new WeakSet<Element>();
@@ -177,7 +183,7 @@ function createPane(group: Group, button: HTMLElement, pane: HTMLElement, to: Pa
 
     button.addEventListener('click', () => (pane.hidden ? open() : self.close()));
     window.addEventListener('keydown', (event) => {
-        if (event.key !== 'Escape' || event.defaultPrevented || pane.hidden || composing(event)) return;
+        if (pane.hidden || !isFreeEscape(event)) return;
         event.preventDefault();
         if (pane.contains(document.activeElement)) self.leave();
         else self.close();

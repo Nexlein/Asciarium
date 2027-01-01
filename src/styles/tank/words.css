@@ -113,8 +113,7 @@ html:not(.js) .intro-fish {
     opacity: 0.5;
 }
 
-.intro-list[aria-expanded='true'],
-.intro-links[aria-expanded='true'],
+.pill:not(.pill-strong)[aria-expanded='true'],
 .intro-feed[aria-pressed='true'] {
     --open: '>';
     --close: '<';
@@ -143,7 +142,8 @@ html:not(.js) .intro-fish {
     display: none;
 }
 
-.intro-list-chevron {
+/* On a button that opens something, turned once it is open */
+.chevron {
     width: 6px;
     height: 6px;
     margin-top: -3px;
@@ -155,7 +155,7 @@ html:not(.js) .intro-fish {
         margin 0.3s var(--ease-out);
 }
 
-.intro-list[aria-expanded='true'] .intro-list-chevron {
+[aria-expanded='true'] > .chevron {
     margin-top: 3px;
     rotate: 225deg;
 }

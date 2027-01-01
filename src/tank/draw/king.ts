@@ -27,6 +27,10 @@ export type Bone =
 /** The crown this bone wears, if it does. */
 export const crownOf = (bone: Bone): Crown | undefined => ('crown' in bone ? bone.crown : undefined);
 
+/** The crown worn on these bones, if one is. */
+export const crownOn = (bones: readonly Bone[]): Crown | undefined =>
+    bones.map(crownOf).find((crown) => crown !== undefined);
+
 /** A character of the king's line, in the colour of one of its fish's parts. */
 interface KingCharacter {
     character: string;

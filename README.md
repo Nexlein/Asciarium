@@ -66,30 +66,30 @@ How the parts fit together: the diagram in [Architecture](docs/architecture.md).
 <details>
 <summary>Every npm script</summary>
 
-| Command                 | Does                                                                                                             |
-| ----------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `npm run dev`           | dev server, on its own port (`vite.config.ts`), apart from the portfolio's                                       |
-| `npm run build`         | build to `dist/` (no typecheck: the hooks and CI run it)                                                         |
-| `npm run preview`       | serve `dist/` with the production page headers, on its own port (`vite.config.ts`)                               |
-| `npm run check`         | audit, format, lint, tooling lint, dead code, typecheck, unit tests                                              |
-| `npm run check:fast`    | the same without `npm audit`: what the pre-push hook runs                                                        |
-| `npm test`              | unit tests (Vitest)                                                                                              |
-| `npm run test:e2e`      | build, then browser tests (Playwright, Chromium locally)                                                         |
-| `npm run test:visual`   | build, then compare screenshots with the baselines, in Docker; `test:visual:update` rewrites those that differ   |
-| `npm run test:redis`    | the Redis store's tests in Docker (Redis, SRH); `-- check` wraps the whole check, as in CI                       |
-| `npm run gallery`       | build, then draw floors from a few seeds on a wide screen and a phone into `gallery/` (not tracked), to look at  |
-| `npm run typecheck`     | `tsc` on the browser code, then on the Node code, then on the engine without the DOM (`tsconfig.world.json`)     |
-| `npm run lint`          | Oxlint and Stylelint; `lint:fix` fixes what it can                                                               |
-| `npm run lint:tooling`  | workflows and actions (actionlint, zizmor), hooks (shellcheck)                                                   |
-| `npm run format`        | Prettier on tracked files; `format:check` only reports                                                           |
-| `npm run knip`          | dead code and unused dependencies                                                                                |
-| `npm run audit`         | fail on high or critical advisories                                                                              |
-| `npm run codemap`       | refresh `.claude/codemap.md` (the pre-commit hook does it)                                                       |
-| `npm run media:brand`   | build, then draw the share previews and the icons again (`scripts/brand-images.ts`); commit them                 |
-| `npm run media:fish`    | build, then draw again what the server makes a fish's picture from (`scripts/fish-picture.ts`); commit them      |
-| `npm run media:cursors` | draw the tank's cursors and their stylesheet again (`scripts/cursors.ts`); commit them                           |
-| `npm run media:clips`   | build, record the docs' clips and the postcard into `docs/media/` (`scripts/clips.ts`, ffmpeg); commit them      |
-| `npm run moderate`      | the owner's moderation and the fish's backup, on production: [Operations](docs/operations.md#incidents-and-keys) |
+| Command                 | Does                                                                                                                      |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `npm run dev`           | dev server, on its own port (`vite.config.ts`), apart from the portfolio's                                                |
+| `npm run build`         | build to `dist/` (no typecheck: the hooks and CI run it)                                                                  |
+| `npm run preview`       | serve `dist/` with the production page headers, on its own port (`vite.config.ts`)                                        |
+| `npm run check`         | audit, format, lint, tooling lint, dead code, typecheck, unit tests                                                       |
+| `npm run check:fast`    | the same without `npm audit`: what the pre-push hook runs                                                                 |
+| `npm test`              | unit tests (Vitest)                                                                                                       |
+| `npm run test:e2e`      | build, then browser tests (Playwright, Chromium locally)                                                                  |
+| `npm run test:visual`   | build, then compare screenshots with the baselines, in Docker; `test:visual:update` rewrites those that differ            |
+| `npm run test:redis`    | the Redis store's tests in Docker (Redis, SRH); `-- check` wraps the whole check, as in CI                                |
+| `npm run gallery`       | build, then draw floors from a few seeds on a wide screen and a phone into `gallery/` (not tracked), to look at           |
+| `npm run typecheck`     | `tsc` on the browser code, then on the Node code, then on the engine without the DOM (`tsconfig.world.json`)              |
+| `npm run lint`          | Oxlint and Stylelint; `lint:fix` fixes what it can                                                                        |
+| `npm run lint:tooling`  | workflows and actions (actionlint, zizmor), hooks (shellcheck)                                                            |
+| `npm run format`        | Prettier on tracked files; `format:check` only reports                                                                    |
+| `npm run knip`          | dead code and unused dependencies                                                                                         |
+| `npm run audit`         | fail on high or critical advisories                                                                                       |
+| `npm run codemap`       | refresh `.claude/codemap.md` (the pre-commit hook does it)                                                                |
+| `npm run media:brand`   | build, then draw the share previews and the icons again (`scripts/brand-images.ts`); commit them                          |
+| `npm run media:fish`    | build, then draw again what the server makes a fish's picture from (`scripts/fish-picture.ts`); commit them               |
+| `npm run media:cursors` | draw the tank's cursors and their stylesheet again (`scripts/cursors.ts`); commit them                                    |
+| `npm run media:clips`   | build, record the docs' clips, the postcards and the sticker into `docs/media/` (`scripts/clips.ts`, ffmpeg); commit them |
+| `npm run moderate`      | the owner's moderation and the fish's backup, on production: [Operations](docs/operations.md#incidents-and-keys)          |
 
 </details>
 

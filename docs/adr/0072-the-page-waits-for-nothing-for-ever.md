@@ -24,3 +24,7 @@ An audit before the launch looked for what a weak network, or a store down for a
 - On a network that takes longer than `FONT_WAIT` for the font, the seabed is drawn twice: first in the fallback's columns, then in the font's, its motions afresh.
 - While the store is down, a tab that shows adds one request for `/api/me` to each slow try, as the list's own do: 2 an hour after the first hour.
 - Tests: `src/tank/font.test.ts`, `src/tank/client.test.ts` (`keepalive`), `e2e/tank-fish.spec.ts` (a font that never comes; the maker offered once the store is back).
+
+## Errata
+
+- 2027-01-01, Decision, The font: "A fish's picture waits as long" → half as long (`PAINT_WAIT` in `src/tank/card/fish-picture.ts`), so that a phone still takes the press for a share ([ADR 0087](0087-share-and-take-a-fish-away.md))

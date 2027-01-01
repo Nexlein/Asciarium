@@ -4,7 +4,7 @@
 import type { Lang } from '../../core/lang.ts';
 import type { Member } from '../world/cast.ts';
 import type { ReportResult } from '../client.ts';
-import { busyWhile } from '../panes/pane.ts';
+import { busyWhile, isFreeEscape } from '../panes/pane.ts';
 import { partsIn } from '../../ui/parts.ts';
 import { askText, reportText } from '../words.ts';
 
@@ -110,7 +110,7 @@ export function createReporting(parts: ReportParts, lang: Lang, to: ReportHandle
     });
     // Escape drops the question; with none asked, it closes the list, the focus back on its button (pane.ts)
     foot.addEventListener('keydown', (event) => {
-        if (event.key !== 'Escape' || event.defaultPrevented || ask.hidden) return;
+        if (ask.hidden || !isFreeEscape(event)) return;
         event.preventDefault();
         cancel();
     });

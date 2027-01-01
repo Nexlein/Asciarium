@@ -79,6 +79,14 @@ async function chooseOwners(page: Page, lang: Lang): Promise<void> {
     await expect(page.locator('.fish-row').last().locator('.bone-drawing')).toHaveCount(9);
 }
 
+/** The list open, and the menu of the formats its fish is taken away in. */
+async function openFormats(page: Page, lang: Lang): Promise<void> {
+    const words = DICTIONARIES[lang].tank;
+    await page.getByRole('button', { name: words.list }).click();
+    await page.getByRole('button', { name: words.download, exact: true }).click();
+    await expect(page.locator('.menu:popover-open')).toBeVisible();
+}
+
 /** The list open, a search by a GitHub name made: the visitor's own fish found, in the room of the list. */
 async function searchLink(page: Page, lang: Lang): Promise<void> {
     const words = DICTIONARIES[lang].tank;
@@ -113,15 +121,16 @@ async function openLinks(page: Page, lang: Lang): Promise<void> {
 
 /** What each shot shows, past the tank drawn: the home as a first visit finds it, the hint under the words (held
  * still, it says only how to look at a fish), the list at work for a visitor whose fish swims, the owner's fish chosen
- * there, a search finding the visitor's, a first visit making its fish, then on the maker's links, or a visitor whose
- * fish swims changing its links. French for each but the owner's fish (the list's layout, its tag the same word), the
- * maker's links (the maker's layout) and the other pages (English's layout). The owner's fish is in pixel art, then in
- * low poly, where it is chosen, in characters elsewhere. */
+ * there, the formats a fish is taken away in, a search finding the visitor's, a first visit making its fish, then on
+ * the maker's links, or a visitor whose fish swims changing its links. French for each but the owner's fish and the
+ * formats (the list's layout), the maker's links (the maker's layout) and the other pages (English's layout). The
+ * owner's fish is in pixel art, then in low poly, where it is chosen, in characters elsewhere. */
 const SCENES = [
     { name: 'home', langs: ['en', 'fr'], own: undefined, act: undefined },
     { name: 'list', langs: ['en', 'fr'], own: FISH[5], act: askReport },
     { name: 'owner', langs: ['en'], own: undefined, act: chooseOwners },
     { name: 'owner-low-poly', langs: ['en'], own: undefined, act: chooseOwners },
+    { name: 'formats', langs: ['en', 'fr'], own: FISH[5], act: openFormats },
     { name: 'search', langs: ['en', 'fr'], own: FISH[5], act: searchLink },
     { name: 'maker', langs: ['en', 'fr'], own: undefined, act: nameFish },
     { name: 'maker-links', langs: ['en'], own: undefined, act: typeLink },

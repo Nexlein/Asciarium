@@ -1,6 +1,6 @@
 # ADR 0037: Download a fish as a picture
 
-- Status: Accepted
+- Status: Superseded by [ADR 0087](0087-share-and-take-a-fish-away.md), partly: the other formats, and the decor behind the fish
 - Date: 2026-12-13
 - Links: [ADR 0005](0005-strict-csp-no-third-party.md), [ADR 0010](0010-accessibility-and-motion.md), [ADR 0030](0030-the-decor-is-generated-from-rules.md)
 
@@ -28,3 +28,4 @@ The owner wanted visitors to take a fish away, above all their own, to share it 
 ## Errata
 
 - 2026-12-15, Decision, The look and Made where, and Consequences: `src/tank/postcard.ts`, `src/tank/download.ts`, `src/tank/report.ts`, `src/tank/postcard.test.ts` → `src/tank/card/postcard.ts`, `src/tank/card/download.ts`, `src/tank/list/report.ts`, `src/tank/card/postcard.test.ts`, src/tank/ sorted into folders by job ([#118](https://github.com/Nexlein/Asciarium/pull/118))
+- 2027-01-01, Decision, Made where: drawn in `src/tank/card/download.ts` → in `src/tank/card/picture.ts`, part of a script of its own that `download.ts` fetches ([ADR 0087](0087-share-and-take-a-fish-away.md))

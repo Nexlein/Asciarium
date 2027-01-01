@@ -33,13 +33,12 @@ A shape in a part's list (a tail, a body, an eye, a size). A list only grows, at
 
 The maker, `drawnText` and `tests/fixtures.ts` read the lists. A shape that makes the widest fish wider needs more:
 
-| Fails until done                    | Why                                                                                                     |
-| ----------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| `npm run typecheck`                 | the dictionaries lack the name                                                                          |
-| `shared/fish.test.ts`               | the number of shapes; a fish wider than the widest it allows                                            |
-| `src/tank/card/postcard.test.ts`    | a wider fish reaches the picture's bubbles: move their bands (`BUBBLES` in `src/tank/card/postcard.ts`) |
-| `tests/docs.test.ts`                | the two parts tables, the count and the widest fish                                                     |
-| `npm run test:visual` (maker shots) | the pane shows one more radio; the tank's fish stay (`e2e/picture.ts`)                                  |
+| Fails until done                    | Why                                                                    |
+| ----------------------------------- | ---------------------------------------------------------------------- |
+| `npm run typecheck`                 | the dictionaries lack the name                                         |
+| `shared/fish.test.ts`               | the number of shapes; a fish wider than the widest it allows           |
+| `tests/docs.test.ts`                | the two parts tables, the count and the widest fish                    |
+| `npm run test:visual` (maker shots) | the pane shows one more radio; the tank's fish stay (`e2e/picture.ts`) |
 
 ## Add a new part
 
@@ -54,7 +53,6 @@ A part (a fin) with its own list. A stored fish and the backups (`server/store/b
 | ----------------------------------- | ---------------------------------------------------------------------- |
 | `npm run typecheck`                 | `SHAPES`, the words, the maker's groups, `drawnText`, the fixtures     |
 | `shared/fish.test.ts`               | the number of shapes; a character that does not turn round cleanly     |
-| `src/tank/card/postcard.test.ts`    | a wider fish reaches the picture's bubbles (`BUBBLES`)                 |
 | `tests/docs.test.ts`                | the parts tables and their count                                       |
 | `server/store/backup.test.ts`       | the frozen backup lacks the part: read only with its default           |
 | `npm run test:visual` (maker shots) | the pane shows one more group; the tank's fish stay (`e2e/picture.ts`) |

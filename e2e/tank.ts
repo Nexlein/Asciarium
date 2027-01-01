@@ -6,7 +6,7 @@
 // in, opening the maker and sending a fish, the draw that sends a made fish one way, and the one that dresses the
 // owner's in each style. Each of those tests answers the API itself where it draws fish (answers.ts), as the preview's
 // store is shared by every test, and fails on a console error or a CSP violation (fixtures.ts).
-import type { Locator, Page } from '@playwright/test';
+import type { Download, Locator, Page } from '@playwright/test';
 import type { Dictionary } from '../src/i18n/en.ts';
 import { en } from '../src/i18n/en.ts';
 import { HANDHELD } from '../src/tank/world/screen-kind.ts';
@@ -178,11 +178,15 @@ export async function bootPaused(page: Page, seed: number): Promise<void> {
     await page.clock.pauseAt(DAY);
 }
 
-/** The scripts the page asks for once it has arrived: the creatures that pass by, and the water's life. They come
- * sooner or later: with them, each run on a paused clock would differ. */
-export const LATER = { passers: '**/assets/passers-*.js', waterLife: '**/assets/water-life-*.js' } as const;
+/** The scripts the page asks for after its own: the creatures that pass by and the water's life once it has arrived,
+ * sooner or later, so that with them each run on a paused clock would differ; what paints a file once a menu opens. */
+export const LATER = {
+    passers: '**/assets/passers-*.js',
+    waterLife: '**/assets/water-life-*.js',
+    fishFile: '**/assets/fish-file-*.js'
+} as const;
 /** What the console says as a test keeps one of the tank's scripts out. */
-export const KEPT_OUT = /(passers|water-life|surface-view)-|Failed to load resource|ERR_FAILED/;
+export const KEPT_OUT = /(passers|water-life|surface-view|fish-file)-|Failed to load resource|ERR_FAILED/;
 
 /** Opens this visit (bootPaused) with one of the scripts of LATER kept out, though the page asks for it: its fish swim
  * on all the same, so many seconds. */
@@ -257,4 +261,27 @@ export async function sendBulle(page: Page, words: Dictionary = en): Promise<Loc
     await name.fill('Bulle');
     await pane.getByRole('button', { name: words.maker.send }).click();
     return pane;
+}
+
+/** The clipboard, as the page writes it: kept on the page's root, or refused when `refused`. The same in every engine,
+ * none of which lets a test read the real one alike. */
+export const stubClipboard = (page: Page, refused = false) =>
+    page.addInitScript((refuse) => {
+        Object.defineProperty(navigator, 'clipboard', {
+            value: {
+                writeText: (text: string) => {
+                    if (refuse) return Promise.reject(new DOMException('Refused', 'NotAllowedError'));
+                    document.documentElement.dataset['copied'] = text;
+                    return Promise.resolve();
+                }
+            }
+        });
+    }, refused);
+
+export const copied = (page: Page) => page.evaluate(() => document.documentElement.dataset['copied']);
+
+/** The file that this press downloads. */
+export async function downloaded(page: Page, press: () => Promise<void>): Promise<Download> {
+    const [file] = await Promise.all([page.waitForEvent('download'), press()]);
+    return file;
 }

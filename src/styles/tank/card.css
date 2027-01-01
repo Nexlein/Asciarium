@@ -128,3 +128,22 @@
     gap: 6px;
     margin-top: 12px;
 }
+
+/* Where the decor of a fish's picture is laid out, out of sight, for its canvas to be painted from
+   (src/tank/card/scenery.ts): its layers one over the other, each thing upright, turned on the canvas */
+.picture-stage {
+    position: fixed;
+    inset: 0 auto auto 0;
+    contain: strict;
+    visibility: hidden;
+    pointer-events: none;
+}
+
+.picture-stage > * {
+    position: absolute;
+    inset: 0;
+}
+
+.picture-stage .tentacle {
+    rotate: none !important;
+}

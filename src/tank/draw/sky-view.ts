@@ -11,7 +11,7 @@ import * as pixels from '../pixel-art/sky.ts';
 import { drawing, motifArt } from '../pixel-art/svg.ts';
 import { within } from '../world/chance.ts';
 import type { Random } from '../world/chance.ts';
-import { GLYPHS, glyph } from '../world/glyphs.ts';
+import { COLUMN, GLYPHS, glyph } from '../world/glyphs.ts';
 import type { MotifStyle } from '../world/mix.ts';
 import type { Screen } from '../world/screen-kind.ts';
 import {
@@ -30,7 +30,7 @@ import {
 } from '../world/sky-shapes.ts';
 import type { Shape } from '../world/sky-shapes.ts';
 import type { Fall, Look, SkyPiece, SkyPlan } from '../world/sky.ts';
-import { COLUMN, percent, put } from './put.ts';
+import { percent, put } from './put.ts';
 import type { Drawing } from './put.ts';
 import { putStar } from './star-view.ts';
 

@@ -42,7 +42,7 @@ describe('the font', () => {
     it('is waited for until it is in, or cannot come', async () => {
         for (const end of [() => font.resolve([]), () => font.reject(new Error('offline'))]) {
             font = Promise.withResolvers();
-            const seen = watch(fontIn('16px Mono', 'x'));
+            const seen = watch(fontIn('16px Mono', 'x', wait(FONT_WAIT)));
             await vi.advanceTimersByTimeAsync(FONT_WAIT - 1);
             expect(seen.done).toBe(false);
             end();
@@ -51,13 +51,12 @@ describe('the font', () => {
         }
     });
 
-    it('is given up after FONT_WAIT, or once what it shares its wait with is done', async () => {
-        const alone = watch(fontIn('16px Mono', 'x'));
-        const shared = watch(fontIn('16px Mono', 'x', wait(1_000)));
-        await vi.advanceTimersByTimeAsync(1_000);
-        expect([alone.done, shared.done]).toEqual([false, true]);
-        await vi.advanceTimersByTimeAsync(FONT_WAIT - 1_000);
-        expect(alone.done).toBe(true);
+    it('is given up once its wait is over', async () => {
+        const seen = watch(fontIn('16px Mono', 'x', wait(FONT_WAIT)));
+        await vi.advanceTimersByTimeAsync(FONT_WAIT - 1);
+        expect(seen.done).toBe(false);
+        await vi.advanceTimersByTimeAsync(1);
+        expect(seen.done).toBe(true);
     });
 });
 
