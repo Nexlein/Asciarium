@@ -10,7 +10,7 @@ import type { Page } from '@playwright/test';
 import { chromium } from '@playwright/test';
 import { answer, answerFound } from '../e2e/answers.ts';
 import { settle } from '../e2e/picture.ts';
-import { KING } from '../e2e/tank.ts';
+import { KING, downloaded } from '../e2e/tank.ts';
 import { drawPicture } from '../server/picture/draw.ts';
 import type { Pixels } from '../server/picture/png.ts';
 import { writePng } from '../server/picture/png.ts';
@@ -18,7 +18,9 @@ import type { Sheet } from '../server/picture/sheets.ts';
 import { FISH_MIDDLE, FOLDER, LETTERS, PARTS, WATERS } from '../server/picture/sheets.ts';
 import { SITE } from '../shared/site.ts';
 import { OG_SIZE } from '../src/core/share-image.ts';
-import { LAYOUT, MONO_BASELINE } from '../src/tank/card/postcard.ts';
+import { en } from '../src/i18n/en.ts';
+import { LAYOUT } from '../src/tank/picture/postcard.ts';
+import { MONO_BASELINE } from '../src/tank/world/glyphs.ts';
 import { EXAMPLE, OWNERS } from '../tests/fixtures.ts';
 import { servePreview } from './preview.ts';
 
@@ -62,8 +64,9 @@ async function drawSheet(page: Page, { characters, size, cell }: Sheet): Promise
 }
 
 /** The picture a visitor downloads of the fish whose card is open. */
-async function downloaded(page: Page): Promise<string> {
-    const [file] = await Promise.all([page.waitForEvent('download'), page.locator('.card .card-download').click()]);
+async function pictureOf(page: Page): Promise<string> {
+    await page.locator('.card .card-download').click();
+    const file = await downloaded(page, () => page.locator('.card').getByText(en.tank.formats.picture).click());
     return readFileSync(await file.path()).toString('base64');
 }
 
@@ -129,18 +132,28 @@ try {
     // The CSP set aside, for the picture it reads back
     const context = await browser.newContext({ reducedMotion: 'reduce', bypassCSP: true });
     await context.addInitScript(settle, { theme: 'midnight' as const, draw: KING.facets.draw });
+    // The water alone: the page gives a picture no decor in forced colours (src/tank/picture/scenery.ts)
+    await context.addInitScript(() => {
+        const asked = window.matchMedia.bind(window);
+        window.matchMedia = (query) => asked(query === '(forced-colors: active)' ? 'all' : query);
+    });
     const page = await context.newPage();
     await answer(page, { fish: [OWNERS] });
     await answerFound(page, [OWNERS]);
     await page.goto(`${preview.address}/fish/0`);
-    const picture = await downloaded(page);
+    // The fish in its place, facing right and straight, whatever the page draws of its picture (drawPose in
+    // src/tank/picture/postcard.ts)
+    await page.evaluate(() => {
+        Math.random = () => 0.5;
+    });
+    const picture = await pictureOf(page);
     // In low poly its bones and its crown are shapes: the water alone is a rectangle, the words, which the server
     // writes, are the only characters, and the pill of its tag has the only round corners
     await page.evaluate(() => {
         for (const method of ['fillRect', 'fillText', 'roundRect'] as const)
             CanvasRenderingContext2D.prototype[method] = () => undefined;
     });
-    const owners = await downloaded(page);
+    const owners = await pictureOf(page);
     // Every file of the font, the letters no page shows too
     await page.evaluate(
         ([...texts]) => Promise.all(texts.map((text) => document.fonts.load('500 50px "IBM Plex Mono"', text))),

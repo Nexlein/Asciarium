@@ -1,21 +1,21 @@
 // The list of fish (docs/design.md, "The list"): every fish swimming, for the keyboard, screen readers, and anyone who
 // would rather read than chase a fish (docs/adr/0010-accessibility-and-motion.md). One Tab stop; each row read aloud as
 // one line, in the words it shows (words.ts: spokenText, docs/adr/0019-list-in-words.md). Over the rows, a search for a
-// fish by its link (search.ts); under them, the links of the fish chosen (link-rows.ts); its foot downloads that fish's
-// picture (download.ts) and reports it (report.ts). Built with textContent.
+// fish by its link (search.ts); under them, the links of the fish chosen (link-rows.ts); its foot takes that fish
+// away (take-away.ts), copies its link (fish-link.ts) and reports it (report.ts). Built with textContent.
 import type { Fish } from '../../../shared/fish.ts';
 import type { Lang } from '../../core/lang.ts';
 import { LOCALES } from '../../core/lang.ts';
 import type { Member } from '../world/cast.ts';
 import type { ReportResult } from '../client.ts';
-import { downloadFish } from '../card/download.ts';
 import { rowPieces } from '../card/facts.ts';
 import { linkList } from '../card/link-rows.ts';
+import { isBusy } from '../panes/pane.ts';
 import type { Panes } from '../panes/pane.ts';
-import { copier } from '../card/fish-link.ts';
-import { showIcon } from '../panes/pill.ts';
+import { linkCopier } from '../card/fish-link.ts';
+import { briefly } from '../card/outcome.ts';
+import { offerToTake } from '../card/take-away.ts';
 import { partsIn } from '../../ui/parts.ts';
-import { DOWNLOAD } from '../pixel-art/icons.ts';
 import { createReporting, reportParts } from './report.ts';
 import { createSearch, searchParts } from './search.ts';
 import type { SearchHandlers } from './search.ts';
@@ -41,8 +41,8 @@ export function typedRow(names: readonly string[], from: number, typed: string, 
 }
 
 /** The list's parts under the words (index.html), or undefined when one is missing: the button, the pane, the search
- * over the rows, the list of rows, the place for the links of the fish chosen, and its foot, which downloads the
- * picture of the fish chosen, copies its link and reports it. */
+ * over the rows, the list of rows, the place for the links of the fish chosen, and its foot, which takes the
+ * fish chosen away, copies its link and reports it. */
 export function listParts(words: HTMLElement) {
     const found = partsIn(words, {
         button: ['.intro-list', HTMLButtonElement],
@@ -141,6 +141,8 @@ export function createList(parts: ListParts, lang: Lang, panes: Panes, to: ListH
         const next = shown[index];
         if (!next) return;
         const last = shown[at];
+        // Its menu would take the fish chosen before
+        if (last && last !== next) formats?.hidePopover();
         if (last) {
             last.option.setAttribute('aria-selected', 'false');
             last.option.tabIndex = -1;
@@ -157,9 +159,11 @@ export function createList(parts: ListParts, lang: Lang, panes: Panes, to: ListH
         // Focused once the links and the foot are in place: they shrink the rows, which could hide a row focused before
         if (focus) next.option.focus();
     };
-    // Download and Copy link are off with no fish chosen: the last one gone while the list was open
+    // Download and Copy link are off with no fish chosen: the last one gone while the list was open. One at work is off
+    // till it is done (busyWhile)
     const offer = () => {
-        for (const action of [download, copy]) action.setAttribute('aria-disabled', String(!shown[at]));
+        for (const action of [download, copy])
+            if (!isBusy(action)) action.setAttribute('aria-disabled', String(!shown[at]));
     };
     // Built afresh on each opening, within the room under the words (pane.ts): its rows give way, its foot stays whole
     const glass = panes.add(button, pane, {
@@ -179,6 +183,7 @@ export function createList(parts: ListParts, lang: Lang, panes: Panes, to: ListH
             offer();
         },
         closed() {
+            formats?.hidePopover();
             shown = [];
             at = -1;
             rows.replaceChildren();
@@ -210,11 +215,16 @@ export function createList(parts: ListParts, lang: Lang, panes: Panes, to: ListH
         // Not from a search being typed, which the choice is nothing to; nor from Download, Copy link and a question
         // asked since, unless the fish they act on left: they would act on another, unsaid. Asked before the rows are
         // built again: the question is about the fish chosen, and none is meanwhile
-        const acts = focused === download || focused === copy || (reporting.asks() && parts.foot.ask.contains(focused));
+        const acts =
+            focused === download ||
+            formats?.contains(focused) ||
+            focused === copy ||
+            (reporting.asks() && parts.foot.ask.contains(focused));
         build();
         at = -1;
         const index = shown.findIndex((entry) => entry.member === was);
         const stays = parts.search.form.contains(focused) || (index >= 0 && acts);
+        if (index < 0) formats?.hidePopover();
         choose(Math.max(0, index), inside && !stays);
         offer();
         return true;
@@ -228,17 +238,14 @@ export function createList(parts: ListParts, lang: Lang, panes: Panes, to: ListH
         refresh
     });
 
-    showIcon(downloadIcon, DOWNLOAD);
-    download.addEventListener('click', () => {
-        const member = chosen();
-        if (member) void downloadFish(member, lang);
-    });
-    const copyLink = copier(copyIcon, lang, (said) => {
+    const say = briefly<string>((said = '') => {
         copied.textContent = said;
     });
+    const formats = offerToTake({ button: download, icon: downloadIcon, lang, fish: () => chosen()?.fish, say });
+    const copyLink = linkCopier(copyIcon, lang, say);
     copy.addEventListener('click', () => {
         const member = chosen();
-        if (member) copyLink(member.fish.number);
+        if (member) void copyLink(member.fish.number);
     });
 
     rows.addEventListener('click', ({ target }) => {

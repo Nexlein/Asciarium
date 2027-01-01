@@ -418,7 +418,7 @@ _/<span class="rock-fill">:::::::::::::::::::::::::::::::::::</span>\_</pre>
                         <span class="bracket" aria-hidden="true"></span>
                         <span class="intro-list-full">{{tank.list}}</span>
                         <span class="intro-list-short" aria-hidden="true">{{tank.listShort}}</span>
-                        <span class="intro-list-chevron" aria-hidden="true"></span>
+                        <span class="chevron" aria-hidden="true"></span>
                         <span class="bracket" aria-hidden="true"></span>
                     </button>
                 </div>
@@ -427,13 +427,23 @@ _/<span class="rock-fill">:::::::::::::::::::::::::::::::::::</span>\_</pre>
                 <div class="intro-mine">
                     <p class="intro-own" role="status" tabindex="-1"></p>
                     <!-- Shows the fish just made to someone (src/tank/panes/share-button.ts), as long as it swims on
-                         this visit: the device's share menu, or a copy of its link -->
-                    <button type="button" class="pill pill-strong intro-share" hidden>
-                        <span class="bracket" aria-hidden="true"></span>
-                        <span class="pill-icon"></span>
-                        <span class="intro-share-word"></span>
-                        <span class="bracket" aria-hidden="true"></span>
-                    </button>
+                         this visit: the device's share menu, or a copy of its link; and takes it away in a file or as
+                         text (src/tank/card/take-away.ts) -->
+                    <div class="intro-shows" hidden>
+                        <button type="button" class="pill pill-strong intro-share">
+                            <span class="bracket" aria-hidden="true"></span>
+                            <span class="pill-icon"></span>
+                            <span class="intro-share-word"></span>
+                            <span class="bracket" aria-hidden="true"></span>
+                        </button>
+                        <button type="button" class="pill intro-download">
+                            <span class="bracket" aria-hidden="true"></span>
+                            <span class="pill-icon"></span>
+                            {{tank.download}}
+                            <span class="chevron" aria-hidden="true"></span>
+                            <span class="bracket" aria-hidden="true"></span>
+                        </button>
+                    </div>
                 </div>
                 <p class="visually-hidden intro-shared" role="status"></p>
                 <!-- The fish the page's link names (/fish/42, src/tank/card/fish-link.ts): here, or no longer in
@@ -510,7 +520,7 @@ _/<span class="rock-fill">:::::::::::::::::::::::::::::::::::</span>\_</pre>
                         <!-- The links of the fish chosen, when it has any (src/tank/card/link-rows.ts) -->
                         <div class="fish-list-links" hidden></div>
                     </div>
-                    <!-- Downloading the picture of the fish chosen (src/tank/card/download.ts), copying its link
+                    <!-- Taking the fish chosen away (src/tank/card/take-away.ts), copying its link
                          (src/tank/card/fish-link.ts), said in the line after them; reporting it, while the visitor's
                          own fish swims: asked again first -->
                     <div class="fish-list-foot">
@@ -519,6 +529,7 @@ _/<span class="rock-fill">:::::::::::::::::::::::::::::::::::</span>\_</pre>
                                 <span class="bracket" aria-hidden="true"></span>
                                 <span class="pill-icon"></span>
                                 {{tank.download}}
+                                <span class="chevron" aria-hidden="true"></span>
                                 <span class="bracket" aria-hidden="true"></span>
                             </button>
                             <button type="button" class="pill fish-copy">

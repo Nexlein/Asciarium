@@ -184,11 +184,12 @@ export interface Light {
     layout(width: number, height: number, words: Box): void;
     /** Reads the colour again, after a change of theme. */
     recolour(): void;
-    draw(world: World): void;
+    draw(world: Pick<World, 't' | 'ripples'>): void;
 }
 
-/** The light on `canvas`, or undefined when the browser gives no 2D context. */
-export function createLight(canvas: HTMLCanvasElement): Light | undefined {
+/** The light on `canvas`, `density` of its pixels to a CSS pixel, by default as the screen asks; or undefined when the
+ * browser gives no 2D context. */
+export function createLight(canvas: HTMLCanvasElement, density?: number): Light | undefined {
     const ctx = canvas.getContext('2d');
     if (!ctx) return undefined;
     let width = 0;
@@ -208,7 +209,7 @@ export function createLight(canvas: HTMLCanvasElement): Light | undefined {
             height = h;
             // Pixels to match the screen's, up to 2 per CSS pixel; 1 on a phone either way up, where faint dots need no
             // more and a sharp screen would give four times the pixels to draw about 15 times a second
-            const dpr = device() === 'phone' ? 1 : Math.min(2, window.devicePixelRatio || 1);
+            const dpr = density ?? (device() === 'phone' ? 1 : Math.min(2, window.devicePixelRatio || 1));
             canvas.width = Math.round(w * dpr);
             canvas.height = Math.round(h * dpr);
             ctx.setTransform(dpr, 0, 0, dpr, 0, 0);

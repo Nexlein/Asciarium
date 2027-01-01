@@ -206,7 +206,7 @@ export function startTank(): void {
         wordsBox = boxOf(words);
         // A phone's words take its whole width: the fish swim under their buttons, the one beside the visitor's line
         // too, whatever a line under those says
-        const last = shareUi.button.hidden ? buttons : shareUi.button;
+        const last = shareUi.row.hidden ? buttons : shareUi.row;
         const foot = screen() === 'phone' ? wordsBox.top + last.offsetTop + last.offsetHeight : undefined;
         // Bubbles rising under the bar's controls pop at their foot, never behind their words; crumbs rest on the sand
         // as drawn (world/sim/bubbles.ts, world/sim/meals.ts)
@@ -231,10 +231,10 @@ export function startTank(): void {
     // what stopped the fish sent once the maker was closed, until it opens again. The line stays in the page, empty, so
     // screen readers hear it when it speaks. The words grow with it: laid out again, so the card and the light keep
     // clear of them
-    // Said of a fish just made, `made`, a button beside it shows that fish to someone; it goes with the words, and the
-    // focus it held goes to the line
+    // Said of a fish just made, `made`, the buttons beside it show that fish to someone; they go with the words, and
+    // the focus they held goes to the line
     const sayOwn = (text: string, made?: Fish) => {
-        const held = !made && document.activeElement === shareUi.button;
+        const held = !made && shareUi.row.contains(document.activeElement);
         share.offer(made);
         sayUnder(ownLine, text);
         if (held) ownLine.focus();

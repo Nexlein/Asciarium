@@ -1,21 +1,21 @@
 // A fish's card (docs/design.md, "The card"): a pane of frosted glass beside the fish the visitor looks at, with the
 // fish drawn big, its name and number, what it is up to, the day it was made and its days in the tank, and the marks of
 // the visitor's own fish and the newest, its links (link-rows.ts), and two buttons by the fish: one to copy its link
-// (fish-link.ts), one to download its picture (download.ts). Built with textContent and placed by its transform: the
-// only layout it reads is its own size, when it shows, when what its fish is up to changes and when the tank is laid
-// out again (a font come in). Hidden from screen readers, its links and its buttons out of the Tab order: the list of
-// fish (list.ts) gives them the same words, links and buttons (docs/adr/0010-accessibility-and-motion.md).
+// (fish-link.ts), one to take it away in a file or as text (take-away.ts). Built with textContent and placed by its
+// transform: the only layout it reads is its own size, when it shows, when what its fish is up to changes and when the
+// tank is laid out again (a font come in). Hidden from screen readers, its links and its buttons out of the Tab order:
+// the list of fish (list.ts) gives them the same words, links and buttons (docs/adr/0010-accessibility-and-motion.md).
 import { isOwners } from '../../../shared/owner.ts';
 import type { Lang } from '../../core/lang.ts';
 import { WORDS } from '../../i18n/dictionaries.ts';
 import { holdStill, prefersReducedMotion } from '../../ui/motion.ts';
 import type { Member } from '../world/cast.ts';
-import { downloadFish } from './download.ts';
 import { facts, piece } from './facts.ts';
-import { copier } from './fish-link.ts';
+import { linkCopier } from './fish-link.ts';
+import { briefly } from './outcome.ts';
 import { linkList } from './link-rows.ts';
-import { bracket, pillIcon } from '../panes/pill.ts';
-import { DOWNLOAD } from '../pixel-art/icons.ts';
+import { offerToTake } from './take-away.ts';
+import { bracket } from '../panes/pill.ts';
 import { glowLike } from '../draw/line-element.ts';
 import type { NameBox } from '../draw/render.ts';
 import { clamp } from '../world/sim.ts';
@@ -119,40 +119,40 @@ function turn(away: number): number {
     return clamp(away / TILT_REACH, -1, 1);
 }
 
-/** The button that downloads this fish's picture, for a mouse or a finger, as its links: a click leaves the focus where
- * it was. Its icon alone, in the corner by the fish, its word in its tooltip: the card keeps its height, which a phone
- * has little room for. The keyboard and screen readers have it with its word in the list's foot. */
-function downloadButton(member: Member, lang: Lang): HTMLButtonElement {
-    const button = cornerButton('card-download', WORDS[lang].tank.download);
-    button.append(bracket(), pillIcon(DOWNLOAD), bracket());
-    button.addEventListener('click', () => void downloadFish(member, lang));
-    return button;
+/** The button that downloads this fish, and the menu it opens (take-away.ts), for a mouse or a finger, as its links: a
+ * click leaves the focus where it was. Its icon alone, in the corner by the fish, its word in its tooltip, as what
+ * became of a copy: the card keeps its height, which a phone has little room for. The keyboard and screen readers have
+ * it with its word in the list's foot. */
+function addDownload(specimen: HTMLElement, { fish }: Member, lang: Lang): HTMLElement | undefined {
+    const corner = cornerButton('card-download', WORDS[lang].tank.download);
+    specimen.append(corner.button);
+    return offerToTake({ ...corner, lang, fish: () => fish, isQuiet: true });
 }
 
 /** The button that copies this fish's link, in the other corner, as the download's: a tick a moment once copied, and
  * its tooltip says what became of it. The keyboard and screen readers have it in the list's foot. */
 function copyButton(member: Member, lang: Lang): HTMLButtonElement {
-    const word = WORDS[lang].tank.copyLink;
-    const button = cornerButton('card-copy', word);
-    const icon = piece('pill-icon');
-    button.append(bracket(), icon, bracket());
-    const copy = copier(icon, lang, (said) => {
-        button.title = said || word;
-    });
-    button.addEventListener('click', () => copy(member.fish.number));
+    const { button, icon, say } = cornerButton('card-copy', WORDS[lang].tank.copyLink);
+    const copy = linkCopier(icon, lang, say);
+    button.addEventListener('click', () => void copy(member.fish.number));
     return button;
 }
 
-/** A button of the card's, by the fish: out of the Tab order, its word in its tooltip, and a click leaves the focus
- * where it was. */
-function cornerButton(className: string, word: string): HTMLButtonElement {
+/** A button of the card's, by the fish: out of the Tab order, and a click leaves the focus where it was. Its icon
+ * alone, its word in its tooltip, as what `say` is given for a moment. */
+function cornerButton(className: string, word: string) {
     const button = document.createElement('button');
     button.type = 'button';
     button.className = `pill ${className}`;
     button.tabIndex = -1;
     button.title = word;
     button.addEventListener('mousedown', (event) => event.preventDefault());
-    return button;
+    const icon = piece('pill-icon');
+    button.append(bracket(), icon, bracket());
+    const say = briefly<string>((said = word) => {
+        button.title = said;
+    });
+    return { button, icon, say };
 }
 
 export function createCard(tank: HTMLElement, lang: Lang): Card {
@@ -167,6 +167,7 @@ export function createCard(tank: HTMLElement, lang: Lang): Card {
     let size: Size = { width: 0, height: 0 };
     let spot = { x: 0, y: 0 };
     let moved = '';
+    let formats: HTMLElement | undefined;
     const doing = piece('card-doing');
     const measure = () => {
         size = { width: card.offsetWidth, height: card.offsetHeight };
@@ -190,7 +191,8 @@ export function createCard(tank: HTMLElement, lang: Lang): Card {
         show(member, now) {
             const { line, name, number, date, days, marks } = facts(member, now, lang, 'card', 'short');
             const specimen = piece('card-specimen');
-            specimen.append(copyButton(member, lang), line, downloadButton(member, lang));
+            specimen.append(copyButton(member, lang), line);
+            formats = addDownload(specimen, member, lang);
             glowLike(specimen, member.fish);
             // The owner's is a card of gold (src/styles/tank/king.css)
             card.classList.toggle('card-owner', isOwners(member.fish));
@@ -226,6 +228,7 @@ export function createCard(tank: HTMLElement, lang: Lang): Card {
             measure();
         },
         hide() {
+            formats?.hidePopover();
             card.hidden = true;
         },
         measure() {

@@ -12,7 +12,8 @@
     "include": [
         "src/tank/world",
         "src/tank/bounds.ts",
-        "src/tank/card/postcard.ts",
+        "src/tank/card/fish-text.ts",
+        "src/tank/picture/postcard.ts",
         "src/tank/draw/chroma.ts",
         "src/tank/draw/crown.ts",
         "src/tank/draw/faceted-crown.ts",

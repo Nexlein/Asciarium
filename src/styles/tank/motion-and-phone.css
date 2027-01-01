@@ -23,7 +23,7 @@
     }
 
     .pill,
-    .intro-list-chevron,
+    .chevron,
     .fish-list,
     .fish-maker,
     .links-pane,
@@ -191,9 +191,9 @@
         margin-top: 2px;
     }
 
-    /* The buttons in one row down to 360 px wide, in French too, whose words are longer; the one under them alike */
+    /* The buttons in one row down to 360 px wide, in French too, whose words are longer; the two under them alike */
     .intro-fish .pill,
-    .intro-share {
+    .intro-shows > .pill {
         gap: 0.3ch;
         padding-inline: 0;
     }

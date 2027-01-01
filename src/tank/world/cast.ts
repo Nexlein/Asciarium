@@ -4,7 +4,7 @@ import { LIST_SIZE, fishOf } from '../../../shared/api.ts';
 import type { Me, OwnFish } from '../../../shared/api.ts';
 import type { Fish } from '../../../shared/fish.ts';
 import { isOwners } from '../../../shared/owner.ts';
-import { drawOne, drawUpTo, drawWeighted } from './chance.ts';
+import { drawOne, drawSeed, drawUpTo, drawWeighted } from './chance.ts';
 import type { Depth } from './sim.ts';
 
 /** A fish as it swims here: the owner's with a number drawn anew each time it comes, which its style, its bones and its
@@ -50,7 +50,7 @@ function drawDepth(random: () => number): Depth {
 /** A member drawn from the pool: neither the visitor's fish nor the newest; the owner's dressed anew, unless it comes
  * dressed, as the row of a search showed it (src/tank/list/search.ts). */
 function drawn(fish: Dressed, depth: Depth, random: () => number): Member {
-    const dressed = isOwners(fish) ? { ...fish, dress: fish.dress ?? drawUpTo(random, 2 ** 31) } : fish;
+    const dressed = isOwners(fish) ? { ...fish, dress: fish.dress ?? drawSeed(random) } : fish;
     return { fish: dressed, depth, own: false, newest: false, hidden: false, reported: false };
 }
 

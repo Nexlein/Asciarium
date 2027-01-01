@@ -49,5 +49,9 @@ Not chosen:
 
 - A thing in low poly is its faces and what paints them (`Solid` and `Paint`); `facetArt` puts it in the page.
 - The visit's light is drawn once, as the first thing in low poly asks for it (`visitLight`).
-- The width of the seam is written twice, in `src/styles/tank/low-poly.css` and as `SEAM` in `src/tank/card/king-picture.ts`; `src/tank/css-values.test.ts` keeps them the same.
+- The width of the seam is written twice, in `src/styles/tank/low-poly.css` and as `SEAM` in `src/tank/picture/king-picture.ts`; `src/tank/css-values.test.ts` keeps them the same.
 - On the downloaded picture, a drawn fish throws its glow as one shape: a blur for each face would take a phone seconds.
+
+## Errata
+
+- 2027-01-01, Consequences: `src/tank/card/king-picture.ts` → `src/tank/picture/king-picture.ts`, what paints a picture sorted into a folder of its own ([ADR 0087](0087-share-and-take-a-fish-away.md))

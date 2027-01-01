@@ -2,7 +2,7 @@
 // (docs/adr/0030-the-decor-is-generated-from-rules.md), never from a list of finished ones: in pixels, in characters,
 // mixed, points in characters on a band in pixels (docs/adr/0032-ascii-and-pixel-art-mixed.md), or in low poly
 // (faceted-crown.ts). Each side is the other's mirror, so one crown serves a fish facing either way. Pure: no page.
-// glyph-element.ts puts it in the page (src/styles/tank/king.css), src/tank/card/king-picture.ts on the downloaded
+// glyph-element.ts puts it in the page (src/styles/tank/king.css), src/tank/picture/king-picture.ts on the downloaded
 // picture.
 import type { Solid } from '../low-poly/solids.ts';
 import type { Dye } from '../pixel-art/dyes.ts';
@@ -11,7 +11,7 @@ import { drawn } from '../pixel-art/rows.ts';
 import type { Pixels, Rows } from '../pixel-art/rows.ts';
 import { drawCount, drawOne, shuffled, within } from '../world/chance.ts';
 import type { Random, Range } from '../world/chance.ts';
-import { GLYPHS, glyph } from '../world/glyphs.ts';
+import { COLUMN, GLYPHS, glyph } from '../world/glyphs.ts';
 import { drawFacetedCrown } from './faceted-crown.ts';
 import type { CrownColour } from './faceted-crown.ts';
 
@@ -165,8 +165,8 @@ function inPixels(random: Random): Shape {
 }
 
 /** Where the mono font's characters end, in em of their own size, from their baseline: strokes run under it, letters
- * stand on it, a band's line lies over it. */
-const FONT = { stroke: -0.14, line: 0.265, cap: 0.7 } as const;
+ * stand on it, a band's line lies over it; a stroke's top is over a letter's. */
+const FONT = { stroke: -0.14, line: 0.265, cap: 0.7, tall: 0.77 } as const;
 
 /** Its three points in characters, standing `foot` em over its foot, and their tips. */
 function pointsInCharacters(random: Random, foot: number): Pick<Shape, 'marks' | 'tips'> {
@@ -215,6 +215,17 @@ const STYLES = [inPixels, inCharacters, inBoth, inFacets] as const;
 /** How many columns wide its drawing is and how many rows high, in pixels or in facets: none for one in characters. */
 export const sizeOf = ({ pixels, solid }: Pick<Crown, 'pixels' | 'solid'>): { wide: number; high: number } =>
     solid ?? { wide: pixels?.rows[0]!.length ?? 0, high: pixels?.rows.length ?? 0 };
+
+/** How far its top is over the middle of the line, in em of it: leaning back, it lifts its front corners. */
+export function riseOf(crown: Crown): number {
+    const { wide, high } = sizeOf(crown);
+    const lean = (crown.lean * Math.PI) / 180;
+    const corners = [
+        { x: (wide / 2) * CROWN.pixel, y: high * CROWN.pixel },
+        ...crown.marks.map(({ x, y }) => ({ x: x + (COLUMN / 2) * CROWN.font, y: y + FONT.tall * CROWN.font }))
+    ];
+    return 0.5 - crown.foot.down + Math.max(...corners.map(({ x, y }) => x * Math.sin(lean) + y * Math.cos(lean)));
+}
 
 /** A crown that stands on `foot`, from these numbers: the same ones, the same crown. */
 export function drawCrown(random: Random, foot: Foot): Crown {

@@ -32,7 +32,7 @@ export interface SeabedHandle {
 /** How wide a column of the grid is drawn, in pixels: read from the page, which may round the font's advance at
  * this small size (12 px of IBM Plex Mono, 7.2 px by its metrics, is drawn 7 px wide on some systems). 0 for a floor
  * not laid out, under an element not shown. */
-function measureCell(floor: HTMLElement): number {
+export function measureCell(floor: HTMLElement): number {
     const probe = document.createElement('pre');
     probe.className = 'seabed-measure';
     probe.textContent = 'x'.repeat(100);

@@ -8,7 +8,7 @@ const CI = !!process.env.CI;
 const VISUAL = !!process.env.VISUAL_TESTS;
 // Set by scripts/gallery.ts (npm run gallery): the gallery of floors only, for the eye
 const GALLERY = !!process.env.GALLERY;
-// Set by scripts/clips.ts (npm run media:clips): the docs' clips and the postcard only, one at a time
+// Set by scripts/clips.ts (npm run media:clips): the docs' clips and stills only, one at a time
 const CLIPS = !!process.env.CLIPS;
 
 /**

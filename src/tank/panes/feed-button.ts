@@ -7,6 +7,7 @@ import type { Lang } from '../../core/lang.ts';
 import { holdStill, prefersReducedMotion } from '../../ui/motion.ts';
 import { partsIn } from '../../ui/parts.ts';
 import { FOOD } from '../pixel-art/icons.ts';
+import { isFreeEscape } from './pane.ts';
 import { showIcon } from './pill.ts';
 import { fedText, fullText } from '../words.ts';
 
@@ -89,7 +90,7 @@ export function createFeeder({ tank, button, icon, said }: FeedParts, lang: Lang
         turn(true);
     });
     window.addEventListener('keydown', (event) => {
-        if (on && event.key === 'Escape' && !event.defaultPrevented) turn(false);
+        if (on && isFreeEscape(event)) turn(false);
     });
     const sync = () => {
         button.hidden = prefersReducedMotion();

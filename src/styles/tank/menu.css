@@ -1,0 +1,34 @@
+/* A small menu beside its button (src/tank/panes/menu.ts): a pane of glass over everything, its middle on the button's
+   (--x), kept in the window; under it, or over it where the window ends (--y). In the page's own pixels, so it
+   scrolls with its button */
+.menu {
+    /* Less to see through than a pane's glass: it lies over their words */
+    --glass: color-mix(in oklab, var(--surface) 92%, transparent);
+    --side: 8px;
+    --wide: min(13.5rem, 100% - 2 * var(--side));
+
+    position: absolute;
+    inset: calc(var(--y) + 4px) auto auto
+        clamp(var(--side), var(--x) - var(--wide) / 2, 100% - var(--wide) - var(--side));
+    width: var(--wide);
+    margin: 0;
+    padding: 6px 10px;
+    border: 0;
+    color: var(--ink);
+
+    /* Its edge, as a pane's (.glass in base.css) */
+    @media (forced-colors: active) {
+        border: 1px solid CanvasText;
+    }
+}
+
+.menu-over {
+    inset-block-start: calc(var(--y) - 4px);
+    translate: 0 -100%;
+}
+
+/* Its buttons one under the other, from one line on the left */
+.menu:popover-open {
+    display: grid;
+    justify-items: start;
+}

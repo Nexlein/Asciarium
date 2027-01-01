@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { isDrawing } from '../../../tests/fixtures.ts';
 import { seeded } from '../world/chance.ts';
 import { GLYPHS } from '../world/glyphs.ts';
-import { CROWN, drawCrown, elapsed } from './crown.ts';
+import { CROWN, drawCrown, elapsed, riseOf } from './crown.ts';
 import type { Crown } from './crown.ts';
 
 const FOOT = { along: 0.7, down: 0.1 };
@@ -109,6 +109,28 @@ describe("the crown of the owner's fish", () => {
             if (text[1] === '|') expect(text).toBe('\\|/');
             const jewels = crown.marks.filter(({ jewel }) => jewel).map(({ character }) => character);
             expect(jewels.join('')).toBe(GLYPHS.crownJewel.includes(text[1]!) ? text[1] : '');
+        }
+    });
+
+    it('says how high it rises, leaning as it does: over all it draws, and hardly more', () => {
+        for (const crown of crowns) {
+            const { pixels, solid, marks, lean } = crown;
+            const drawn = solid
+                ? solid.faces.flatMap(({ points }) => points.map(([x, y]) => [x - solid.wide / 2, solid.high - y]))
+                : (pixels?.rows ?? []).flatMap((row, y, { length }) =>
+                      Array.from(row).flatMap((letter, x) =>
+                          letter === '.' ? [] : [0, 1].map((side) => [x + side - row.length / 2, length - y])
+                      )
+                  );
+            const points = [
+                ...drawn.map(([x = 0, y = 0]) => [x * CROWN.pixel, y * CROWN.pixel]),
+                // A capital of the mono font, 0.6 em wide and 0.7 em high
+                ...marks.map(({ x, y }) => [x + 0.3 * CROWN.font, y + 0.7 * CROWN.font])
+            ];
+            const turn = (lean * Math.PI) / 180;
+            const top = Math.max(...points.map(([x = 0, y = 0]) => x * Math.sin(turn) + y * Math.cos(turn)));
+            const over = riseOf(crown) - (0.5 - FOOT.down + top);
+            expect([over > -1e-9, over < 0.2], `${styleOf(crown)} ${over}`).toEqual([true, true]);
         }
     });
 

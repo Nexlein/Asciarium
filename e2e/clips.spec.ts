@@ -1,10 +1,10 @@
-// The docs' clips and the download's postcard, for the eye, not a test (npm run media:clips, scripts/clips.ts): the
+// The docs' clips and the downloads they show, for the eye, not a test (npm run media:clips, scripts/clips.ts): the
 // tank swimming as a swap comes, each way a made fish goes into the water, the page arriving, a swap on a phone, a
 // pinch eaten, a half-turn, a creature passing by, rain and snow at the surface, a current, the plankton under the
 // mouse. Each one is the production build in Chromium, recorded by Playwright (`video`), the API answered
 // (answers.ts), the day fixed and the page's random seeded, so a run draws much the same; motion on, as a visitor's.
 // Each clip's moment is marked as it comes, in seconds of its recording; scripts/clips.ts cuts that much into a GIF in
-// docs/media/. The postcard is the download itself, saved beside the videos for the script to size.
+// docs/media/. The downloads are saved as they are, beside the videos, for the script to size.
 import { writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import type { Page } from '@playwright/test';
@@ -13,15 +13,15 @@ import type { Fish } from '../shared/fish.ts';
 import { en } from '../src/i18n/en.ts';
 import { SWAP_WAIT } from '../src/tank/world/school.ts';
 import { OWNERS, latest } from '../tests/fixtures.ts';
-import type { Clip } from '../scripts/clips.ts';
-import { CLIPS, POSTCARD_FILE } from '../scripts/clips.ts';
+import type { Clip, STILLS } from '../scripts/clips.ts';
+import { CLIPS } from '../scripts/clips.ts';
 import { answer, answerMaking } from './answers.ts';
 import { test } from './fixtures.ts';
 import { untilDrawn, varied } from './picture.ts';
-import { LATER, WAY, castSize, openMaker, seedSequence, settled, simWait, useFixedDay } from './tank.ts';
+import { LATER, WAY, castSize, downloaded, openMaker, seedSequence, settled, simWait, useFixedDay } from './tank.ts';
 
 /** The fish of every clip, of random parts and colours, more than a wide screen's cast, so swaps have some to bring
- * in; the newest named, for the postcard. */
+ * in; the newest named, for the downloads. */
 const FISH = [...varied(36).slice(0, -1), OWNERS];
 Object.assign(FISH[0]!, { name: 'Nemo' });
 
@@ -324,14 +324,18 @@ test('the plankton under the mouse', async ({ page }) => {
     });
 });
 
-test("the newest fish's postcard", async ({ page }) => {
+test('the newest fish taken away: its postcard in each theme, its sticker', async ({ page }) => {
     await open(page);
     await page.getByRole('button', { name: en.tank.list }).click();
-    const [saved] = await Promise.all([
-        page.waitForEvent('download'),
-        page.getByRole('button', { name: en.tank.download, exact: true }).click()
-    ]);
-    await saved.saveAs(resolve(CLIPS, POSTCARD_FILE));
+    const save = async (format: string, file: keyof typeof STILLS) => {
+        await page.getByRole('button', { name: en.tank.download, exact: true }).click();
+        const saved = await downloaded(page, () => page.getByRole('button', { name: format }).click());
+        await saved.saveAs(resolve(CLIPS, file));
+    };
+    await save(en.tank.formats.picture, 'postcard.png');
+    await save(en.tank.formats.sticker, 'sticker.png');
+    await page.locator("[data-theme-id='daylight']").click();
+    await save(en.tank.formats.picture, 'postcard-daylight.png');
 });
 
 /** Where a crop of `length` about `middle` starts, moved inside `room` where it would cross an edge. */

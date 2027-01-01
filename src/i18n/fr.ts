@@ -64,6 +64,10 @@ export const frTank: TankWords = {
         reportGone: "Ce poisson a déjà quitté l'aquarium.",
         reportFailed: "Impossible d'envoyer le signalement. Réessayez plus tard.",
         download: 'Télécharger',
+        formats: { picture: 'Image', sticker: 'Autocollant', text: 'Copier le texte' },
+        textCopied: 'Texte copié.',
+        textFailed: 'Impossible de copier le texte.',
+        saveFailed: 'Impossible de créer le fichier. Rechargez la page et réessayez.',
         copyLink: 'Copier le lien',
         linkCopied: 'Lien copié.',
         copyFailed: 'Impossible de copier le lien.',
@@ -282,7 +286,7 @@ export const fr: Dictionary = {
                 meta: 'votre navigateur seulement',
                 what: "Le thème, la langue, la pause, si vous avez fermé ou suivi les astuces de la première visite, et le jour de votre dernière plongée complète dans l'aquarium\u00a0: gardés dans votre navigateur, jamais envoyés.",
                 keys: 'Leurs clés\u00a0:',
-                local: "Télécharger l'image d'un poisson et nourrir les poissons se font entièrement dans votre navigateur."
+                local: "Télécharger l'image ou l'autocollant d'un poisson, en copier le texte et nourrir les poissons se font entièrement dans votre navigateur."
             },
             nothing: {
                 item: "Rien d'autre",

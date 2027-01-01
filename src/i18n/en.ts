@@ -78,6 +78,11 @@ export const enTank = {
         reportGone: 'This fish has already left the tank.',
         reportFailed: 'The report could not be sent. Try again later.',
         download: 'Download',
+        /** What a fish is taken away as, in the menu under Download: saved in a file, or copied as text. */
+        formats: { picture: 'Picture', sticker: 'Sticker', text: 'Copy as text' },
+        textCopied: 'Text copied.',
+        textFailed: 'The text could not be copied.',
+        saveFailed: 'The file could not be made. Reload the page and try again.',
         copyLink: 'Copy link',
         linkCopied: 'Link copied.',
         copyFailed: 'The link could not be copied.',
@@ -127,7 +132,8 @@ export const enTank = {
         cancel: 'Cancel',
         legal: 'What the tank keeps, and your rights',
         made: 'Your fish {name} swims in the tank.',
-        /** On the button that opens the device's share menu on the fish just made, and what it shares with the link. */
+        /** On the button that opens the device's share menu on the fish just made, and what it shares with its picture
+         * and its link. */
         share: 'Share',
         shareSays: 'My fish {name} swims in Asciarium.',
         empty: 'Give your fish a name.',
@@ -309,7 +315,7 @@ export const en = {
                 meta: 'your browser only',
                 what: 'Theme, language, pause, whether you closed or followed the first-visit tips, and the day of your last full dive into the tank: kept in your browser, sent nowhere.',
                 keys: 'Their keys:',
-                local: "Downloading a fish's picture and feeding the fish happen in your browser alone."
+                local: "Downloading a fish's picture or sticker, copying a fish as text and feeding the fish happen in your browser alone."
             },
             nothing: {
                 item: 'Nothing else',

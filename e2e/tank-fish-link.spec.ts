@@ -9,27 +9,10 @@ import { fr } from '../src/i18n/fr.ts';
 import { numbered } from '../tests/fixtures.ts';
 import { answer, answerFound, answerMaking, named } from './answers.ts';
 import { expect, statusOf, test } from './fixtures.ts';
-import { bootPaused, reachedMiddle, sendBulle, simWait } from './tank.ts';
+import { bootPaused, copied, reachedMiddle, sendBulle, simWait, stubClipboard } from './tank.ts';
 
 /** The seed that boots the tank with another fish than the linked one in open water. */
 const SEED = 3;
-
-/** The clipboard, as the page writes it: kept on the page's root, or refused when `refused`. The same in every engine,
- * none of which lets a test read the real one alike. */
-const stubClipboard = (page: Page, refused = false) =>
-    page.addInitScript((refuse) => {
-        Object.defineProperty(navigator, 'clipboard', {
-            value: {
-                writeText: (text: string) => {
-                    if (refuse) return Promise.reject(new DOMException('Refused', 'NotAllowedError'));
-                    document.documentElement.dataset['copied'] = text;
-                    return Promise.resolve();
-                }
-            }
-        });
-    }, refused);
-
-const copied = (page: Page) => page.evaluate(() => document.documentElement.dataset['copied']);
 
 /** A point of open water: in the tank, with neither a fish, the card, the words nor a control under it. */
 const openWater = (page: Page) =>
@@ -272,8 +255,9 @@ test.describe('the fish just made', () => {
         await stubClipboard(page);
         await page.addInitScript(() => {
             navigator.canShare = () => true;
-            navigator.share = (data) => {
-                document.documentElement.dataset['shared'] = JSON.stringify(data);
+            navigator.share = (data = {}) => {
+                const files = data.files?.map(({ name, type }) => `${name} ${type}`);
+                document.documentElement.dataset['shared'] = JSON.stringify({ ...data, files });
                 return Promise.resolve();
             };
         });
@@ -281,15 +265,17 @@ test.describe('the fish just made', () => {
         await expect(button).toHaveAccessibleName(`${isMobile ? en.maker.share : en.tank.copyLink} (Bulle)`);
         await (isMobile ? button.tap() : button.click());
         const url = new URL('/fish/5', page.url()).href;
-        const shared = await page.evaluate(() => document.documentElement.dataset['shared']);
-        if (isMobile)
-            expect(JSON.parse(shared ?? '{}')).toEqual({
+        const shared = () => page.evaluate(() => document.documentElement.dataset['shared']);
+        // Its picture, painted as the button is pressed, and its link in the text beside it
+        if (isMobile) {
+            await expect.poll(shared).toBeDefined();
+            expect(JSON.parse((await shared()) ?? '{}')).toEqual({
                 title: 'Asciarium',
-                text: 'My fish Bulle swims in Asciarium.',
-                url
+                text: `My fish Bulle swims in Asciarium. ${url}`,
+                files: ['asciarium-bulle-5.png image/png']
             });
-        else {
-            expect([shared, await copied(page)]).toEqual([undefined, url]);
+        } else {
+            expect([await shared(), await copied(page)]).toEqual([undefined, url]);
             await expect(page.locator('.intro-shared')).toHaveText(en.tank.linkCopied);
         }
     });

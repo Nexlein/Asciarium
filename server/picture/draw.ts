@@ -1,15 +1,16 @@
 // The picture of a fish, for the networks and messages that show a link to it
 // ([ADR 0079](../../docs/adr/0079-a-picture-for-each-fish-s-link.md)): in Midnight, the fish big in the middle of the
 // tank's water, the site's name above it, its own name, its number and the day it came below, and bubbles either side,
-// drawn from ranges by its number. As the picture a visitor downloads (src/tank/card/postcard.ts), but with no browser:
-// characters are stamped from the sheets (sheets.ts) on a copy of the water.
+// drawn from ranges by its number. As the picture a visitor downloads (src/tank/picture/postcard.ts), but with no
+// browser: characters are stamped from the sheets (sheets.ts) on a copy of the water.
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import type { Fish } from '../../shared/fish.ts';
 import { drawFish, fishSegments } from '../../shared/fish.ts';
 import { isOwners, ownersTag } from '../../shared/owner.ts';
 import type { Lang } from '../../src/core/lang.ts';
-import { BUBBLE_INK, bubbles, FISH_GLOW, MONO_BASELINE, TAG as CARD_TAG } from '../../src/tank/card/postcard.ts';
+import { BUBBLE_INK, bubbles, FISH_GLOW, TAG as CARD_TAG } from '../../src/tank/picture/postcard.ts';
+import { MONO_BASELINE } from '../../src/tank/world/glyphs.ts';
 import { hueColour } from '../../src/tank/draw/chroma.ts';
 import { numberText, sinceText } from '../../src/tank/words.ts';
 import { seeded } from '../../src/tank/world/chance.ts';

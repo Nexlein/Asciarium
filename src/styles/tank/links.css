@@ -16,7 +16,7 @@
     border-top: 1px solid var(--hair);
 }
 
-/* In the fish's top corners, its link to copy on the left and its picture to download on the right: each the icon
+/* In the fish's top corners, its link to copy on the left and the menu that takes it away on the right: each the icon
    alone, its brackets tight as the bar's, so the card is no taller and the longest fish, centred, keeps clear of them;
    as tall as the card's links */
 .card-copy,

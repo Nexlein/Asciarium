@@ -325,19 +325,28 @@
     margin: 0;
     color: var(--ink);
     font: 500 0.875rem/1.4 var(--font-sans);
+
+    /* A name in large text may be wider than a phone */
+    overflow-wrap: anywhere;
 }
 
 :is(.intro-own, .intro-linked):not(:empty) {
     margin-top: 6px;
 }
 
-/* The line and the button that shows the fish just made to someone (src/tank/panes/share-button.ts), beside it where
-   both fit, else under it */
+/* The line and the buttons that show the fish just made to someone (src/tank/panes/share-button.ts), beside it where
+   they fit, else under it */
 .intro-mine {
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
     gap: 0 12px;
+}
+
+.intro-shows {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 8px;
 }
 
 /* The hint a first visit finds (src/tank/panes/hint.ts): a small pane of glass where a pane hangs, a line for each

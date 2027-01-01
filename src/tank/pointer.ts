@@ -6,6 +6,7 @@
 // or press: they would wait, and play out once it goes again. A creature passing by takes a press on itself first
 // (src/tank/passers/passers.ts). Feeding, a press drops a pinch of food instead (feed-button.ts).
 import { holdStill } from '../ui/motion.ts';
+import { closeMenu } from './panes/menu.ts';
 import type { Member } from './world/cast.ts';
 import { pointAt, ripple, tap } from './world/sim.ts';
 import type { World } from './world/sim.ts';
@@ -24,7 +25,7 @@ export const LEAVE_WAIT = 300;
 const SHAKE = 24;
 /** The page's controls in the tank, the list of fish, the maker, the hint and a fish's card among them: they take their
  * own presses. */
-const CONTROLS = 'a, button, .fish-list, .fish-maker, .links-pane, .hint, .card';
+const CONTROLS = 'a, button, .fish-list, .fish-maker, .links-pane, .hint, .card, .menu';
 
 /** Whether this is the open water, neither a control nor the words. */
 const isOpenWater = (target: EventTarget | null) =>
@@ -133,6 +134,12 @@ export function followPointer(tank: HTMLElement, world: World, to: PointerHandle
     tank.addEventListener('pointerdown', (event) => {
         // The main button only: the others open a menu, scroll or go back, a pen's barrel button too
         if (event.button !== 0) {
+            down = undefined;
+            return;
+        }
+        // A press that closes a menu (panes/menu.ts) does nothing else, but on a control
+        const pressed = event.target instanceof Element ? event.target : tank;
+        if (closeMenu(pressed) && !pressed.closest(CONTROLS)) {
             down = undefined;
             return;
         }
