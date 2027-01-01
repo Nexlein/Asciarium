@@ -93,6 +93,8 @@ export function createShare({ row, button, icon, word, download, downloadIcon, s
             // Firefox), it works at the next one
             const open = (data: ShareData) =>
                 openMenu(data, () => {
+                    // Another fish may be offered by now
+                    if (offered !== fish) return;
                     offerLink();
                     act?.();
                 });

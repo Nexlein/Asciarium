@@ -166,6 +166,19 @@ describe('the fish just made', () => {
         expect(showIcon).toHaveBeenLastCalledWith(icon, COPY);
     });
 
+    it('leaves the button to the fish offered since, when the menu fails for the one before', async () => {
+        const { button, word, offer, press } = start();
+        const menu = Promise.withResolvers<void>();
+        share.mockReturnValueOnce(menu.promise);
+        offer(BULLE);
+        await press();
+        offer({ ...numbered(44), name: 'Ada' });
+        menu.reject(new DOMException('', 'NotAllowedError'));
+        await vi.advanceTimersByTimeAsync(0);
+        expect([copied, word.textContent]).toEqual([[], 'Share']);
+        expect(button.setAttribute).toHaveBeenLastCalledWith('aria-label', 'Share (Ada)');
+    });
+
     it('has a button that copies from then on once its menu failed, the copy tried so late after the press refused too', async () => {
         const { button, word, said, offer, press } = start();
         const write = vi.spyOn(navigator.clipboard, 'writeText').mockRejectedValueOnce(new Error('no gesture'));
