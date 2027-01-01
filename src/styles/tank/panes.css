@@ -325,6 +325,9 @@
     margin: 0;
     color: var(--ink);
     font: 500 0.875rem/1.4 var(--font-sans);
+
+    /* A name in large text may be wider than a phone */
+    overflow-wrap: anywhere;
 }
 
 :is(.intro-own, .intro-linked):not(:empty) {
