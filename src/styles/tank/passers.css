@@ -101,6 +101,9 @@
     border-radius: 14px;
     color: var(--ink);
     font: 500 0.875rem/1.35 var(--font-sans);
+
+    /* No word alone on the last row */
+    text-wrap: pretty;
     pointer-events: none;
     transition: opacity 0.3s var(--ease-out);
 }
