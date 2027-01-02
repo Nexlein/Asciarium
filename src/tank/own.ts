@@ -1,4 +1,4 @@
-// The visitor's own fish (docs/design/panes.md, "Making a fish"; docs/adr/0022-make-a-fish-in-the-page.md): where it
+// The visitor's own fish (docs/design/visitor.md, "Making a fish"; docs/adr/0022-make-a-fish-in-the-page.md): where it
 // stands as the API says, and what the page shows for it: the line under the count, with a button to share a fish just
 // made, the list's reports, the links' button and the maker. One made here, or found once another tab made it, comes in
 // as theirs; one let go from the maker's open pane goes into the water its way (arrivals.ts). The reports it sends and

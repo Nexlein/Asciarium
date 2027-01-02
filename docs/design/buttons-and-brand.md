@@ -1,6 +1,6 @@
 # Buttons, cursors and brand images
 
-The pieces the pages share. All of them: [Design](README.md).
+The pieces the pages share. The other pages: [Design](README.md).
 
 ## Buttons
 

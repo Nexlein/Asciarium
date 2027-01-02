@@ -1,4 +1,4 @@
-// The top of the maker (docs/design/panes.md, "Making a fish"; docs/adr/0034-make-a-fish-on-the-fish.md): the fish as
+// The top of the maker (docs/design/visitor.md, "Making a fish"; docs/adr/0034-make-a-fish-on-the-fish.md): the fish as
 // it is made, large, each part that takes a colour a tab of its own under its word (maker-fields.ts), the mouth a
 // picture only; the die that draws a fish at random, and the links' tab, as icons. While the pane is open the fish
 // swims on the spot and its eye blinks now and then; it first lights its parts in turn, so they read as things to

@@ -358,7 +358,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: RELAYOUT_WAIT, runWhileShown, relayoutOn
   - → ui/motion
   - ← tank/tank
-- **own.ts** (201) — The visitor's own fish (docs/design/panes.md, "Making a fish"; docs/adr/0022-make-a-fish-in-the-page.md): where it stands as the API says...
+- **own.ts** (201) — The visitor's own fish (docs/design/visitor.md, "Making a fish"; docs/adr/0022-make-a-fish-in-the-page.md): where it stands as the API sa...
   - exports: Own, createOwn
   - → shared/api, shared/fish, shared/owner, core/lang, ui/motion, tank/arrivals, tank/attention, tank/world/school/cast, tank/client/client, tank/list/list, tank/maker/maker, tank/panes/my-links, tank/panes/pane, tank/draw/fish/render, tank/world/school/school, tank/world/sim, tank/words
   - ← tank/first-load, tank/tank
@@ -607,15 +607,15 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - tests: facets.test.ts, light.test.ts, motifs.test.ts, relief.test.ts, sky.test.ts, solids.test.ts, tones.test.ts, weather.test.ts
 
 ## src/tank/maker
-- **maker-fields.ts** (422) — The maker's form (maker.ts; docs/design/panes.md, "Making a fish"; docs/adr/0034-make-a-fish-on-the-fish.md): its parts in the page, and ...
+- **maker-fields.ts** (422) — The maker's form (maker.ts; docs/design/visitor.md, "Making a fish"; docs/adr/0034-make-a-fish-on-the-fish.md): its parts in the page, an...
   - exports: randomParts, makerParts, MakerParts, MakerFields, makerFields
   - → shared/fish, shared/api, shared/links, shared/name, core/lang, i18n/dictionaries, tank/world/chance, tank/colours/colours, tank/panes/field-error, tank/colours/hues, ui/parts, tank/panes/link-fields, tank/maker/maker-stage, tank/panes/pill, tank/pixel-art/icons, tank/maker/tabs, tank/words
   - ← tank/maker/maker, tank/tank-parts
-- **maker-stage.ts** (253) — The top of the maker (docs/design/panes.md, "Making a fish"; docs/adr/0034-make-a-fish-on-the-fish.md): the fish as it is made, large, ea...
+- **maker-stage.ts** (253) — The top of the maker (docs/design/visitor.md, "Making a fish"; docs/adr/0034-make-a-fish-on-the-fish.md): the fish as it is made, large, ...
   - exports: PREVIEW_FACING, PreviewBox, Stage, createStage
   - → shared/fish, shared/json, ui/motion, tank/world/chance, tank/world/ways/launch, tank/world/personality, tank/pixel-art/icons, tank/panes/pill, tank/draw/fish/line-element
   - ← tank/maker/maker-fields, tank/maker/maker
-- **maker.ts** (210) — Making the visitor's fish (docs/design/panes.md, "Making a fish"; docs/adr/0022-make-a-fish-in-the-page.md): a pane of glass under the wo...
+- **maker.ts** (210) — Making the visitor's fish (docs/design/visitor.md, "Making a fish"; docs/adr/0022-make-a-fish-in-the-page.md): a pane of glass under the ...
   - exports: LetGo, FishMaker, createMaker
   - → shared/api, shared/fish, core/deferred, core/lang, tank/client/client, tank/world/ways/launch, tank/panes/field-error, tank/maker/maker-fields, tank/maker/maker-stage, tank/panes/pane, tank/words
   - ← tank/arrivals, tank/own, tank/tank
@@ -625,14 +625,14 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - tests: maker-fields.test.ts, maker-stage.test.ts, tabs.test.ts
 
 ## src/tank/panes
-- **feed-button.ts** (116) — Feeding the fish, the page's side (docs/design/panes.md, "Feeding the fish"; docs/adr/0038-feeding-the-fish.md): the Feed button and what...
+- **feed-button.ts** (116) — Feeding the fish, the page's side (docs/design/visitor.md, "Feeding the fish"; docs/adr/0038-feeding-the-fish.md): the Feed button and wh...
   - exports: feedParts, FeedHandlers, Feeder, createFeeder
   - → core/lang, ui/motion, ui/parts, tank/pixel-art/icons, tank/panes/pane, tank/panes/pill, tank/words
   - ← tank/tank-parts, tank/tank
 - **field-error.ts** (84) — A typed field's error, as the maker's name (maker-fields.ts) and the links' fields (link-fields.ts) say it: under the field, once it is l...
   - exports: FieldError, sayAfterPress, fieldError
   - ← tank/maker/maker-fields, tank/maker/maker, tank/panes/link-fields, tank/panes/my-links
-- **hint.ts** (175) — The hint a first visit finds under the words (docs/design/panes.md, "The first visit"; docs/adr/0040-a-hint-for-a-first-visit.md): what t...
+- **hint.ts** (175) — The hint a first visit finds under the words (docs/design/visitor.md, "The first visit"; docs/adr/0040-a-hint-for-a-first-visit.md): what...
   - exports: HintStep, HINT_KEY, wasHintPutAway, putHintAway, allDone, hintParts, HintParts, HintHandlers, Hint, createHint
   - → ui/motion, ui/parts, ui/storage, tank/world/chance, tank/world/sim, tank/panes/pane
   - ← e2e/fixtures, tank/attention, tank/tank-parts, tank/tank
@@ -644,7 +644,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: menuIsOpen, closeMenu, hangMenu
   - → tank/pixel-art/rows, tank/panes/pill
   - ← tank/panes/pane, tank/pointer, tank/share/take-away
-- **my-links.ts** (121) — The links of the visitor's own fish (docs/design/panes.md, "Your links"; docs/adr/0033-links-on-a-fish.md): a pane of glass under the wor...
+- **my-links.ts** (121) — The links of the visitor's own fish (docs/design/visitor.md, "Your links"; docs/adr/0033-links-on-a-fish.md): a pane of glass under the w...
   - exports: myLinksParts, MyLinks, createMyLinks
   - → shared/fish, core/lang, ui/parts, tank/client/client, tank/panes/field-error, tank/panes/link-fields, tank/panes/pane, tank/draw/fish/line-element, tank/words
   - ← tank/own, tank/tank-parts, tank/tank
@@ -1035,7 +1035,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: briefly, outcome, copyText
   - → tank/panes/pill, tank/pixel-art/icons, tank/pixel-art/rows
   - ← tank/card/card, tank/list/list, tank/share/fish-link, tank/share/share-button, tank/share/take-away
-- **share-button.ts** (112) — Showing the fish just made to someone (docs/design/panes.md, "Making a fish"; docs/adr/0073-share-the-fish-just-made.md, docs/adr/0087-sh...
+- **share-button.ts** (112) — Showing the fish just made to someone (docs/design/visitor.md, "Making a fish"; docs/adr/0073-share-the-fish-just-made.md, docs/adr/0087-...
   - exports: shareParts, Share, createShare
   - → shared/fish, core/lang, ui/parts, tank/share/download, tank/share/fish-link, tank/share/outcome, tank/share/take-away, tank/screen/font, tank/pixel-art/icons, tank/words, tank/panes/pane, tank/panes/pill
   - ← tank/status-lines, tank/tank-parts

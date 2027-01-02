@@ -1,6 +1,6 @@
 # What a visitor does
 
-Feeding the fish, the first visit, making a fish and its links. All of them: [Design](README.md).
+Feeding the fish, the first visit, making a fish and its links. The other pages: [Design](README.md).
 
 ## Feeding the fish
 

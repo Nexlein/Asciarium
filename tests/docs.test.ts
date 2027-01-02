@@ -1,6 +1,6 @@
-// Keeps the docs true: relative links and #anchors resolve, files named in `code` exist, every `npm run <script>` is in
-// package.json, the indexes list every page, docs/media/ holds only what a doc shows, and the pictures sit centred.
-// External links stay out: the pre-commit hook runs offline.
+// Keeps the docs true: relative links and #anchors resolve, files named in `code` exist, as do the pages and sections
+// the code names, every `npm run <script>` is in package.json, the indexes list every page, docs/media/ holds only what
+// a doc shows, and the pictures sit centred. External links stay out: the pre-commit hook runs offline.
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { join, posix, resolve } from 'node:path';
@@ -218,9 +218,9 @@ function designRow(part: string): string[] {
     return [...cell.matchAll(/`([^`]+)`/g)].map(([, value = '']) => value);
 }
 
-/** A row of the maker's table in docs/design/panes.md, below "Read as": its shapes, then the names read for them. */
+/** A row of the maker's table in docs/design/visitor.md, below "Read as": its shapes, then the names read for them. */
 function readAsRow(part: string): [string[], string[]] {
-    const table = read('docs/design/panes.md').split('| Part | Shapes')[1] ?? '';
+    const table = read('docs/design/visitor.md').split('| Part | Shapes')[1] ?? '';
     const [, shapes = '', names = ''] = new RegExp(`^\\| ${part} +\\|([^|]+)\\|([^|]+)\\|`, 'm').exec(table) ?? [];
     return [
         [...shapes.matchAll(/`([^`]+)`/g)].map(([, value = '']) => value),
@@ -262,24 +262,25 @@ describe('docs', () => {
         expect(media.filter((file) => statSync(join(ROOT, file)).size > MAX_BYTES)).toEqual([]);
     });
 
-    it('names from the code only sections that exist: docs/<page>.md, "One", "Two" and "Three", or docs/<page>.md#one', () => {
+    it('names from the code only pages and sections that exist: docs/<page>.md, "One" and "Two", or docs/<page>.md#one', () => {
         const broken: string[] = [];
         let named = 0;
         for (const file of FILES.filter((name) => /\.(?:ts|css|html)$/.test(name) && existsSync(join(ROOT, name)))) {
             // A comment's lines as one: a section's name may run over two
             const text = read(file).replace(/\n\s*(?:\/\/|\*(?!\/))?\s*/g, ' ');
-            for (const [, page = '', list = ''] of text.matchAll(
-                /(docs\/(?!adr\/)[\w/-]+\.md), ((?:"[^"]+"(?:, | and )?)+)/g
+            for (const [mention, page = '', anchor, list = ''] of text.matchAll(
+                /(docs\/[\w/-]+\.md)(?:#([\w-]+))?(?:, ((?:"[^"]+"(?:, | and | or |; )?)+))?/g
             )) {
-                const headings = isTracked(page) ? (read(page).match(/^#{1,6} .+$/gm) ?? []) : [];
-                const sections = new Set(headings.map((heading) => heading.replace(/^#+ /, '')));
+                if (!isTracked(page) || (anchor && !anchors(read(page)).has(anchor)))
+                    broken.push(`${file}: ${mention}`);
+                if (!isTracked(page) || !list) continue;
+                const { prose } = split(read(page));
                 for (const [, section = ''] of list.matchAll(/"([^"]+)"/g)) {
                     named++;
-                    if (!sections.has(section)) broken.push(`${file}: ${page}, "${section}"`);
+                    if (!prose.match(/^#{1,6} .+$/gm)?.some((heading) => heading.replace(/^#+ /, '') === section))
+                        broken.push(`${file}: ${page}, "${section}"`);
                 }
             }
-            for (const [, page = '', anchor = ''] of text.matchAll(/(docs\/(?!adr\/)[\w/-]+\.md)#([\w-]+)/g))
-                if (!isTracked(page) || !anchors(read(page)).has(anchor)) broken.push(`${file}: ${page}#${anchor}`);
         }
         expect(named).toBeGreaterThan(20);
         expect(broken).toEqual([]);
@@ -419,7 +420,7 @@ describe('docs', () => {
         expect(designRow('Size')).toEqual(SIZES.map(String));
     });
 
-    it('names in docs/design/panes.md every shape of shared/fish.ts as the English words do, in order', () => {
+    it('names in docs/design/visitor.md every shape of shared/fish.ts as the English words do, in order', () => {
         const { tails, bodies, eyes, sizes } = en.maker;
         expect(readAsRow('Tail')).toEqual([[...TAILS], TAILS.map((tail) => tails[tail])]);
         expect(readAsRow('Body')).toEqual([[...BODIES], BODIES.map((body) => bodies[body])]);

@@ -1,6 +1,6 @@
 # The tank
 
-What is around the fish: the water, the light and the weather, what lives in the water, and the floor. All of them: [Design](README.md).
+What is around the fish: the water, the light and the weather, what lives in the water, and the floor. The other pages: [Design](README.md).
 
 ## The tank's look
 
