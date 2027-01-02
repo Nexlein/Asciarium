@@ -510,10 +510,11 @@ test.describe('a fish taken away', () => {
         page
     }) => {
         await page.setViewportSize({ width: 360, height: 740 });
+        await page.emulateMedia({ forcedColors: 'active' });
+        // As the page opens: set later, the words move down as the button is pressed, and the press misses it
+        await page.addInitScript(addRules, ':root { font-size: 200% }');
         await answer(page, { fish: named() });
         await page.goto('/fr/');
-        await page.evaluate(addRules, ':root { font-size: 200% }');
-        await page.emulateMedia({ forcedColors: 'active' });
         await page.getByRole('button', { name: fr.tank.list }).click();
         await page.getByRole('button', { name: fr.tank.download, exact: true }).click();
         const menu = page.locator('.menu:popover-open');
