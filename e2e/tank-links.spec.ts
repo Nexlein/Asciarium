@@ -26,6 +26,17 @@ function linked(): Fish[] {
 /** The rel every link to a visitor's address carries. */
 const REL = 'nofollow ugc noopener noreferrer';
 
+/** Opens the maker, the API refusing the site of the fish sent once `answerNow` is called; the bodies sent, in
+ * order. */
+async function openRefusing(page: Page) {
+    await answer(page, { fish: named() });
+    const { promise: after, resolve: answerNow } = Promise.withResolvers<void>();
+    const refusal = { status: 400, json: { error: 'bad-link', kind: 'site', reason: 'refused' }, after } as const;
+    const sent = await answerMaking(page, refusal);
+    await page.goto('/');
+    return { ...(await openMaker(page)), sent, answerNow };
+}
+
 /** Answers `PATCH /api/me` with these answers in turn, the last one again; the bodies sent, in order. Other methods
  * fall back to `answer`'s: register this after it. */
 async function answerLinks(page: Page, ...answers: (Me | Refusal)[]): Promise<unknown[]> {
@@ -239,15 +250,7 @@ test.describe('links in the maker', () => {
         allowedErrors
     }) => {
         allowedErrors.push(statusOf(400));
-        await answer(page, { fish: named() });
-        const held = Promise.withResolvers<void>();
-        const sent = await answerMaking(page, {
-            status: 400,
-            json: { error: 'bad-link', kind: 'site', reason: 'refused' },
-            after: held.promise
-        });
-        await page.goto('/');
-        const { pane, name } = await openMaker(page);
+        const { pane, name, sent, answerNow } = await openRefusing(page);
         await name.fill('Bulle');
         await pane.getByRole('tab', { name: en.links.tab }).click();
         const site = pane.getByRole('textbox', { name: en.links.kinds.site });
@@ -255,7 +258,7 @@ test.describe('links in the maker', () => {
         await pane.getByRole('button', { name: en.maker.send }).click();
         await expect.poll(() => sent.length).toBe(1);
         await site.fill('');
-        held.resolve();
+        answerNow();
         await expect(site).toHaveAttribute('aria-invalid', 'true');
         await site.blur();
         await expect(site).not.toHaveAttribute('aria-invalid');
@@ -342,15 +345,7 @@ test.describe("the maker's tabs", () => {
         allowedErrors
     }) => {
         allowedErrors.push(statusOf(400));
-        await answer(page, { fish: named() });
-        const held = Promise.withResolvers<void>();
-        const sent = await answerMaking(page, {
-            status: 400,
-            json: { error: 'bad-link', kind: 'site', reason: 'refused' },
-            after: held.promise
-        });
-        await page.goto('/');
-        const { pane, name } = await openMaker(page);
+        const { pane, name, sent, answerNow } = await openRefusing(page);
         await name.fill('Bulle');
         await pane.getByRole('tab', { name: en.links.tab }).click();
         await pane.getByRole('textbox', { name: en.links.kinds.site }).fill('bulle.example');
@@ -359,7 +354,7 @@ test.describe("the maker's tabs", () => {
         await expect.poll(() => sent.length).toBe(1);
         const elsewhere = page.getByRole('button', { name: en.tank.list });
         await elsewhere.focus();
-        held.resolve();
+        answerNow();
         await expect(pane.getByRole('status')).toHaveText(en.links.notAdded);
         await expect(pane.getByRole('tab', { name: en.maker.tail })).toHaveAttribute('aria-selected', 'true');
         await expect(elsewhere).toBeFocused();
@@ -372,15 +367,7 @@ test.describe("the maker's tabs", () => {
     }) => {
         desktopOnly('a keyboard');
         allowedErrors.push(statusOf(400));
-        await answer(page, { fish: named() });
-        const held = Promise.withResolvers<void>();
-        const sent = await answerMaking(page, {
-            status: 400,
-            json: { error: 'bad-link', kind: 'site', reason: 'refused' },
-            after: held.promise
-        });
-        await page.goto('/');
-        const { button, pane, name } = await openMaker(page);
+        const { button, pane, name, sent, answerNow } = await openRefusing(page);
         await name.fill('Bulle');
         const linksTab = pane.getByRole('tab', { name: /^Links/ });
         await linksTab.click();
@@ -391,7 +378,7 @@ test.describe("the maker's tabs", () => {
         await page.keyboard.press('Escape');
         await expect(pane).toBeHidden();
         await expect(button).toBeFocused();
-        held.resolve();
+        answerNow();
         await expect(page.locator('.intro-own')).toHaveText(en.links.notAdded);
         await page.keyboard.press('Enter');
         await expect(linksTab).toHaveAttribute('aria-selected', 'true');
