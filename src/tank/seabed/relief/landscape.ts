@@ -7,7 +7,7 @@ import { PIXEL } from '../../pixel-art/rows.ts';
 import { drawCount, within } from '../../world/chance.ts';
 import type { Random, Range } from '../../world/chance.ts';
 import { FITS } from '../grid.ts';
-import type { Tint } from '../tints.ts';
+import type { Tint } from '../../low-poly/tints.ts';
 import type { Rock } from '../pieces.ts';
 import * as plants from '../plants.ts';
 import { fineStrokes, foldedStrokes, grown } from './growth.ts';

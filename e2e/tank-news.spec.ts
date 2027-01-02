@@ -6,7 +6,7 @@ import type { Page } from '@playwright/test';
 import type { Fish } from '../shared/fish.ts';
 import { en } from '../src/i18n/en.ts';
 import { NEWS_WAIT } from '../src/tank/client/news.ts';
-import { MADE } from '../src/tank/world/school.ts';
+import { MADE } from '../src/tank/world/school/school.ts';
 import { OWNERS, ordinary } from '../tests/fixtures.ts';
 import { answer, answerFound } from './answers.ts';
 import { expect, test } from './fixtures.ts';

@@ -5,7 +5,7 @@
 // For both themes: the light gives each its tones (src/tank/low-poly/tones.ts). Pure: no page.
 import { between, drawUpTo, within } from '../world/chance.ts';
 import type { Random } from '../world/chance.ts';
-import type { Lch, Paint } from '../low-poly/tones.ts';
+import type { Lch, Paint } from './tones.ts';
 import { drawHue } from '../pixel-art/dyes.ts';
 import type { Hues } from '../pixel-art/dyes.ts';
 

@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { seeded } from '../../world/chance.ts';
 import { startCrawler } from './crawler.ts';
-import { FREE, Part, placeOf, play } from '../fixture.ts';
+import { FREE, Part, placeOf, play } from './fixture.ts';
 import type { Grazer, Morsel } from './grazing.ts';
 
 vi.stubGlobal('document', { documentElement: { classList: { contains: () => false } } });

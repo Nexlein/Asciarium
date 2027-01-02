@@ -1,9 +1,9 @@
-// The way a fish swapped out leaves the tank, drawn (src/tank/world/exits.ts). Swum in the world:
-// src/tank/world/sim/leaving.test.ts; set off by the school: src/tank/world/school.test.ts.
+// The way a fish swapped out leaves the tank, drawn (src/tank/world/ways/exits.ts). Swum in the world:
+// src/tank/world/sim/leaving.test.ts; set off by the school: src/tank/world/school/school.test.ts.
 import { describe, expect, it } from 'vitest';
-import { seeded } from './chance.ts';
+import { seeded } from '../chance.ts';
 import { EXIT, planExit } from './exits.ts';
-import type { Exit } from './sim.ts';
+import type { Exit } from '../sim.ts';
 
 /** How often each way comes in `count` plans for a fish `sideTime` seconds from out past a wall. */
 function shares(sideTime: number, count = 4000): Record<string, number> {

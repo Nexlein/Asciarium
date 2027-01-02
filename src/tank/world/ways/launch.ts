@@ -3,9 +3,9 @@
 // still in it, and the fish comes in past a wall; or the fish swims off from the preview, slowly, shrinking to its
 // size, and the pane fades behind it; or the pane fades, and the fish dives in from the surface. Pure: arrivals.ts
 // draws the way and sets it off, maker.ts swims the preview, sim.ts the fish.
-import { drawCount, drawOne, within } from './chance.ts';
-import type { Random } from './chance.ts';
-import { smooth } from './easing.ts';
+import { drawCount, drawOne, within } from '../chance.ts';
+import type { Random } from '../chance.ts';
+import { smooth } from '../easing.ts';
 
 /** The launch's times, in seconds, and the ranges each way is drawn from. The pane fades; the preview, swum onto the
  * fish, fades out over it as the fish swims on, and the name under the fish fades in. Heights are shares of the open

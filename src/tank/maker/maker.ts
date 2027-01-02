@@ -8,7 +8,7 @@ import { deferred } from '../../core/deferred.ts';
 import type { Lang } from '../../core/lang.ts';
 import { createFishSender } from '../client/client.ts';
 import type { MakeOutcome } from '../client/client.ts';
-import { LAUNCH } from '../world/launch.ts';
+import { LAUNCH } from '../world/ways/launch.ts';
 import { sayAfterPress } from '../panes/field-error.ts';
 import { makerFields } from './maker-fields.ts';
 import type { MakerFields, MakerParts } from './maker-fields.ts';

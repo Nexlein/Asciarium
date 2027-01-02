@@ -1,17 +1,17 @@
 // The fish on the page (docs/design.md, "Fish on the page"): who swims (cast.ts) put into the world (sim.ts), one
 // swapped now and then for one that waits (waiting.ts), the leaving one going its way out as the new one comes its way
 // in (comings.ts). No DOM here: a FishDrawer draws.
-import type { Me, OwnFish } from '../../../shared/api.ts';
-import type { Fish } from '../../../shared/fish.ts';
-import { isOwners } from '../../../shared/owner.ts';
+import type { Me, OwnFish } from '../../../../shared/api.ts';
+import type { Fish } from '../../../../shared/fish.ts';
+import { isOwners } from '../../../../shared/owner.ts';
 import { arrival, bringing, firstCast, joining, nextSwap, relief, stranger } from './cast.ts';
 import type { Member } from './cast.ts';
-import { within } from './chance.ts';
+import { within } from '../chance.ts';
 import { startComings } from './comings.ts';
 import type { Entrance, Ways } from './comings.ts';
 import type { FishDrawer } from './fish-drawer.ts';
-import { inSight, swimmerOf } from './sim.ts';
-import type { Launch, World } from './sim.ts';
+import { inSight, swimmerOf } from '../sim.ts';
+import type { Launch, World } from '../sim.ts';
 import { startWaiting } from './waiting.ts';
 
 /** How many fish swim at once: on a wide screen, on a phone either way up (device() in src/tank/screen/screen.ts). */
@@ -25,6 +25,7 @@ export const VISITS = { first: [5, 25], stay: [60, 120], away: [90, 240] } as co
 /** Fish made elsewhere meanwhile (School.hear): how many of them come in at most, the latest, the others waiting for a
  * swap; seconds of the world's time before each, then seconds its name shows under it, drawn between these. */
 export const MADE = { most: 3, wait: [2, 9], named: [6, 10] } as const;
+
 export interface School {
     /** Who swims, in the cast's order: the fish the page's link names, the visitor's fish, the newest, then the
      * others. */
@@ -54,7 +55,7 @@ export interface School {
      * as anyone's, it leaves at once to come back as theirs: the own fish never swaps out, so leaving costs it nothing.
      * One that was theirs before, another fish (a new cookie, from another tab), leaves at once: one fish is theirs.
      * Let into the water `from` the maker (sim/entering.ts), it comes in its way, whole at once; but for a dive, which
-     * fades in from the glare of the surface as it goes down (comesWhole). */
+     * fades in from the glare of the surface as it goes down (comings.ts). */
     arrive(mine: OwnFish, from?: Launch): void;
     /** A fish the visitor found by its link comes in for them (`bringing`, cast.ts), first, its way in one that is in
      * sight soon, as a linked fish's; a full cast's fish leaves its way. Swimming already, it stays; still leaving

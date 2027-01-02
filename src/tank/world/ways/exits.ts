@@ -1,12 +1,12 @@
 // How a fish swapped out leaves the tank (docs/adr/0042-fish-come-and-go-their-ways.md): a way drawn at each swap, so
 // no two are alike. It swims out past the wall nearer to it, as one comes in past a wall, backwards; it goes up into
 // the glare of the surface or down to the floor as it fades, a dive or a rise backwards; or it fades where it swims.
-// Pure: school.ts sets it off, sim/leaving.ts swims it. The fish coming in takes one of the first cast's ways
+// Pure: comings.ts sets it off, sim/leaving.ts swims it. The fish coming in takes one of the first cast's ways
 // (descent.ts).
-import { drawWeighted, within } from './chance.ts';
-import type { Random } from './chance.ts';
+import { drawWeighted, within } from '../chance.ts';
+import type { Random } from '../chance.ts';
 import { ENTRY } from './descent.ts';
-import type { Exit } from './sim.ts';
+import type { Exit } from '../sim.ts';
 
 /** How a fish swapped out leaves. */
 export const EXIT = {

@@ -5,7 +5,7 @@ import { glint } from '../../low-poly/motifs.ts';
 import { above, cap, facesOf, limb, moved, quad, ring } from '../../low-poly/solids.ts';
 import type { Face, Limb, Place, Point, Ring, Solid } from '../../low-poly/solids.ts';
 import type { Random } from '../../world/chance.ts';
-import type { Tint } from '../tints.ts';
+import type { Tint } from '../../low-poly/tints.ts';
 
 export type Faces = Face<Tint>[];
 

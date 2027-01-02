@@ -7,7 +7,7 @@ import type { Paint, Step } from '../../low-poly/tones.ts';
 import { besideLimb, toneOf } from '../../low-poly/relief.ts';
 import type { Dot } from '../../low-poly/relief.ts';
 import { PIXEL } from '../../pixel-art/rows.ts';
-import type { Tint } from '../../seabed/tints.ts';
+import type { Tint } from '../../low-poly/tints.ts';
 import { isInside } from '../parts.ts';
 import type { Part } from '../parts.ts';
 

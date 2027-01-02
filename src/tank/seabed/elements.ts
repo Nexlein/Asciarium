@@ -13,7 +13,7 @@ import type { Look, Painted, Shaded } from './looks.ts';
 export type Styled = HTMLElement | SVGSVGElement;
 
 /** Where things are stood: the layer they go in, and its columns' width, in pixels. */
-export interface Ground {
+export interface Place {
     layer: HTMLElement;
     cell: number;
 }
@@ -31,7 +31,7 @@ export function stand(element: Styled, cell: number, { col, row }: Spot, lift = 
 }
 
 /** An element of these classes on its spot. */
-export function placed(tag: string, cls: string, { layer, cell }: Ground, spot: Spot, lift = 0): HTMLElement {
+export function placed(tag: string, cls: string, { layer, cell }: Place, spot: Spot, lift = 0): HTMLElement {
     const element = document.createElement(tag);
     element.className = cls;
     stand(element, cell, spot, lift);
@@ -91,7 +91,7 @@ export function fill(pre: HTMLElement, sprite: Sprite): HTMLElement {
 
 /** A solid shape under an outline: `heights` in rows, one per column from `col`, over `base` pixels of the plane's
  * foot; its top `lift` pixels under the outline. */
-export function mass(cls: string, { layer, cell }: Ground, col: number, base: number, heights: number[], lift = 0) {
+export function mass(cls: string, { layer, cell }: Place, col: number, base: number, heights: number[], lift = 0) {
     const tall = (Math.max(...heights) + 1) * GRID.line + base;
     const wide = heights.length * cell;
     const top = (height: number) => (tall - base - height * GRID.line + lift).toFixed(1);
@@ -109,7 +109,7 @@ export function mass(cls: string, { layer, cell }: Ground, col: number, base: nu
 }
 
 /** A pose of a thing on its spot. */
-export function placedArt(look: Look, { layer, cell }: Ground, spot: Spot, index = 0): SVGSVGElement {
+export function placedArt(look: Look, { layer, cell }: Place, spot: Spot, index = 0): SVGSVGElement {
     const svg = art(look, index);
     stand(svg, cell, spot);
     layer.append(svg);

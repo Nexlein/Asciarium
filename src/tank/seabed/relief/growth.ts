@@ -5,7 +5,7 @@ import { reliefsOf } from '../../low-poly/relief.ts';
 import type { Relief, Stroke } from '../../low-poly/relief.ts';
 import { within } from '../../world/chance.ts';
 import type { Random } from '../../world/chance.ts';
-import type { Tint } from '../tints.ts';
+import type { Tint } from '../../low-poly/tints.ts';
 
 /** A thing that grows: its poses, the same size, the first the one it stands in; the hue its own colour comes in, any
  * unless told. It looks the same from either side. */

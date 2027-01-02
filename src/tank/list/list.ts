@@ -6,7 +6,7 @@
 import type { Fish } from '../../../shared/fish.ts';
 import type { Lang } from '../../core/lang.ts';
 import { LOCALES } from '../../core/lang.ts';
-import type { Member } from '../world/cast.ts';
+import type { Member } from '../world/school/cast.ts';
 import type { ReportResult } from '../client/client.ts';
 import { rowPieces } from '../card/facts.ts';
 import { linkList } from '../card/link-rows.ts';

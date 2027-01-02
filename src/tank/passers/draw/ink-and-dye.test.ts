@@ -1,13 +1,13 @@
 // The ink an octopus leaves (src/tank/passers/draw/ink.ts) and the colours it takes (dye.ts).
 import { describe, expect, it } from 'vitest';
-import { tintsOf } from '../seabed/tints.ts';
-import { seeded } from '../world/chance.ts';
-import { dyed } from './draw/dye.ts';
-import type { Paints } from './draw/dye.ts';
-import { INK, MURK, cloudOf } from './draw/ink.ts';
-import type { Stuff } from './draw/ink.ts';
-import { MIDWAY } from './parts.ts';
-import type { Part } from './parts.ts';
+import { tintsOf } from '../../low-poly/tints.ts';
+import { seeded } from '../../world/chance.ts';
+import { dyed } from './dye.ts';
+import type { Paints } from './dye.ts';
+import { INK, MURK, cloudOf } from './ink.ts';
+import type { Stuff } from './ink.ts';
+import { MIDWAY } from '../parts.ts';
+import type { Part } from '../parts.ts';
 
 const SEEDS = Array.from({ length: 60 }, (_, seed) => seed + 1);
 const at = (seed: number, stroke: number) => cloudOf(INK, seeded(seed))({ ...MIDWAY, stroke });

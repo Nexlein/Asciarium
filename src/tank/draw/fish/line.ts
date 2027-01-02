@@ -10,7 +10,7 @@ import type { Bone } from '../king/king.ts';
 import { KING_LENGTH, SKULL_LENGTH, kingOf } from '../king/king.ts';
 
 /** A fish to draw: its parts, its number if it has one yet (one being made has none), and the number the owner's is
- * dressed by (Dressed, src/tank/world/cast.ts). */
+ * dressed by (Dressed, src/tank/world/school/cast.ts). */
 export type Look = FishParts & { number?: number; dress?: number | undefined };
 
 /** Which way a fish faces. */

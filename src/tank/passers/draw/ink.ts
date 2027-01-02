@@ -2,7 +2,7 @@
 // (docs/adr/0086-the-water-is-alive.md): puffs that spread and grow as it thins, drawn in its style as any creature is
 // (parts.ts), its stroke how far the cloud has spread. Pure: no page.
 import { drawCount, drawOne, within } from '../../world/chance.ts';
-import type { Tint } from '../../seabed/tints.ts';
+import type { Tint } from '../../low-poly/tints.ts';
 import type { Random, Range } from '../../world/chance.ts';
 import { ring } from '../../low-poly/solids.ts';
 import type { Point } from '../../low-poly/solids.ts';

@@ -1,7 +1,7 @@
 // What the world asks of what draws its fish (src/tank/draw/fish/render.ts), so it runs in Node without a page. Pure:
 // no page.
 import type { Member } from './cast.ts';
-import type { Swimmer } from './sim.ts';
+import type { Swimmer } from '../sim.ts';
 
 /** A fish's line as drawn, in pixels. */
 type Size = Pick<Swimmer, 'width' | 'height' | 'count' | 'head'>;

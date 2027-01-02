@@ -11,7 +11,7 @@ import type { Rock } from '../pieces.ts';
 import * as plants from '../plants.ts';
 import { framed, limbsOf, rooted } from './model.ts';
 import type { Faces, Model } from './model.ts';
-import type { Tint } from '../tints.ts';
+import type { Tint } from '../../low-poly/tints.ts';
 
 /** How a rock is cut, its places and heights as shares of its own. Its outline's corners: how far apart they are, in
  * columns, the fewest it has, how far off its place each may be, a share of the room between two, and how far off its

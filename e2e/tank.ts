@@ -10,7 +10,7 @@ import type { Download, Locator, Page } from '@playwright/test';
 import type { Dictionary } from '../src/i18n/en.ts';
 import { en } from '../src/i18n/en.ts';
 import { HANDHELD } from '../src/tank/world/screen-kind.ts';
-import { CAST_SIZE } from '../src/tank/world/school.ts';
+import { CAST_SIZE } from '../src/tank/world/school/school.ts';
 import { PAUSE_KEY } from '../src/ui/motion.ts';
 import { expect } from './fixtures.ts';
 
@@ -204,9 +204,9 @@ export async function swimsWithout(page: Page, script: string, visit: number, se
     expect(await transform(fish)).not.toBe(from);
 }
 
-/** Every draw at random gives this, so the fish made goes into the water one way (src/tank/world/launch.ts): a third of
- * the draws each, in from a side (the left, under one half), swum off from the preview, dived from the surface (facing
- * left, over one half). */
+/** Every draw at random gives this, so the fish made goes into the water one way (src/tank/world/ways/launch.ts): a
+ * third of the draws each, in from a side (the left, under one half), swum off from the preview, dived from the surface
+ * (facing left, over one half). */
 export const WAY = { in: 0.2, swim: 0.5, dive: 0.8 } as const;
 
 /** Each style the owner's fish is drawn in (src/tank/draw/king/king.ts): the draw at random (seedRandom) that dresses

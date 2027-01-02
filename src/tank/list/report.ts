@@ -2,7 +2,7 @@
 // Report reports the fish chosen in the list, once asked again with its name; one report at a time, and a line says
 // what became of it. Built with textContent.
 import type { Lang } from '../../core/lang.ts';
-import type { Member } from '../world/cast.ts';
+import type { Member } from '../world/school/cast.ts';
 import type { ReportResult } from '../client/client.ts';
 import { busyWhile, isFreeEscape } from '../panes/pane.ts';
 import { partsIn } from '../../ui/parts.ts';

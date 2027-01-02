@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { seeded } from '../../world/chance.ts';
 import { startCrab } from './crab.ts';
 import type { DrawnSeabed } from '../draw.ts';
-import { FRAME, Part, placeOf, play } from '../fixture.ts';
+import { FRAME, Part, placeOf, play } from './fixture.ts';
 import { reaches } from './grazing.ts';
 import type { Morsel } from './grazing.ts';
 

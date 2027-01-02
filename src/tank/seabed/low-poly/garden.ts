@@ -12,7 +12,7 @@ import type { AnemoneShape } from '../pieces.ts';
 import * as plants from '../plants.ts';
 import { column, FLAT, framed, limbsOf, rooted, stone } from './model.ts';
 import type { Faces, Model } from './model.ts';
-import type { Tint } from '../tints.ts';
+import type { Tint } from '../../low-poly/tints.ts';
 
 /** A knob at a tip: a stone cut in five. */
 const knob = (random: Random, middle: Place, across: number): Faces =>

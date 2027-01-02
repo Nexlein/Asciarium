@@ -6,10 +6,10 @@
 import { turned } from '../../../../shared/fish.ts';
 import type { Fish } from '../../../../shared/fish.ts';
 import { ownersTag } from '../../../../shared/owner.ts';
-import { isNamed } from '../../world/cast.ts';
-import type { Member } from '../../world/cast.ts';
-import { LAUNCH } from '../../world/launch.ts';
-import type { FishDrawer } from '../../world/fish-drawer.ts';
+import { isNamed } from '../../world/school/cast.ts';
+import type { Member } from '../../world/school/cast.ts';
+import { LAUNCH } from '../../world/ways/launch.ts';
+import type { FishDrawer } from '../../world/school/fish-drawer.ts';
 import { mouthOpen } from '../../world/sim.ts';
 import type { Swimmer } from '../../world/sim.ts';
 import type { Turn } from '../../world/turns.ts';

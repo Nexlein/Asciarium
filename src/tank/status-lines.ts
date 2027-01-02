@@ -7,7 +7,7 @@ import type { Lang } from '../core/lang.ts';
 import { createShare } from './share/share-button.ts';
 import type { TankParts } from './tank-parts.ts';
 import { countText, describedText, loadErrorText } from './words.ts';
-import type { School } from './world/school.ts';
+import type { School } from './world/school/school.ts';
 
 type Lines = Pick<TankParts, 'count' | 'described' | 'ownLine' | 'linkedLine' | 'shareUi'>;
 

@@ -10,7 +10,7 @@ import { keepLoading } from './client/keep-loading.ts';
 import type { Own } from './own.ts';
 import type { createStatusLines } from './status-lines.ts';
 import { linkedGoneText } from './words.ts';
-import type { School } from './world/school.ts';
+import type { School } from './world/school/school.ts';
 
 /** What the load moves: the number the page's link asks for, what it waits for (`ready`, the tank laid out), the school
  * it starts from the list, the visitor's own fish if known and the linked one (`bringing`), the fish held and linked,

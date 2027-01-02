@@ -14,7 +14,7 @@ import { DAY_MS } from '../../shared/time.ts';
 import type { Lang } from '../core/lang.ts';
 import { LOCALES } from '../core/lang.ts';
 import { WORDS } from '../i18n/dictionaries.ts';
-import type { Member } from './world/cast.ts';
+import type { Member } from './world/school/cast.ts';
 import type { Doing } from './world/sim.ts';
 import { colourOf } from './colours/colours.ts';
 import type { LinksOutcome, MakeOutcome, ReportResult } from './client/client.ts';

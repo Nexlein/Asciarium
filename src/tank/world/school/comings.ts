@@ -3,11 +3,11 @@
 // say (school.ts). Pure: no page.
 import { isNamed } from './cast.ts';
 import type { Member } from './cast.ts';
-import { within } from './chance.ts';
-import type { First } from './descent.ts';
+import { within } from '../chance.ts';
+import type { First } from '../ways/descent.ts';
 import type { FishDrawer } from './fish-drawer.ts';
-import { addFish, isOut, leaveBy, removeFish, swimmerOf } from './sim.ts';
-import type { Exit, Launch, Swimmer, World } from './sim.ts';
+import { addFish, isOut, leaveBy, removeFish, swimmerOf } from '../sim.ts';
+import type { Exit, Launch, Swimmer, World } from '../sim.ts';
 
 /** Seconds a fish takes to fade in or out, drawn for each fade. */
 export const FADE = [0.9, 1.5] as const;
@@ -61,7 +61,7 @@ export interface Comings {
     /** The visitor asked for this fish by its link: it starts clear of the words. */
     seek(id: string): void;
     isLeaving(id: string): boolean;
-    /** Whether this fish is done coming in, and not leaving. */
+    /** Whether this fish neither fades in nor leaves: one coming in whole, or still to come, counts too. */
     isIn(id: string): boolean;
     /** Those still fading in: sent out now, they would flash whole first. */
     fadingIn(): string[];

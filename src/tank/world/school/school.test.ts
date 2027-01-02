@@ -1,15 +1,15 @@
 import { describe, expect, it, vi } from 'vitest';
-import { LIST_SIZE } from '../../../shared/api.ts';
-import type { Me } from '../../../shared/api.ts';
-import type { Fish } from '../../../shared/fish.ts';
-import { isOwners } from '../../../shared/owner.ts';
-import { OWNERS, latest, numbered, ordinary } from '../../../tests/fixtures.ts';
+import { LIST_SIZE } from '../../../../shared/api.ts';
+import type { Me } from '../../../../shared/api.ts';
+import type { Fish } from '../../../../shared/fish.ts';
+import { isOwners } from '../../../../shared/owner.ts';
+import { OWNERS, latest, numbered, ordinary } from '../../../../tests/fixtures.ts';
 import { FADE, OUT_MOST } from './comings.ts';
 import type { Ways } from './comings.ts';
 import type { FishDrawer } from './fish-drawer.ts';
 import { MADE, startSchool, SWAP_WAIT, VISITS } from './school.ts';
-import { advance, createWorld, isOut, settleWorld, STEP } from './sim.ts';
-import type { Exit, Tank } from './sim.ts';
+import { advance, createWorld, isOut, settleWorld, STEP } from '../sim.ts';
+import type { Exit, Tank } from '../sim.ts';
 
 const TANK: Tank = { left: 40, right: 1400, top: 120, bottom: 700, surface: 30 };
 

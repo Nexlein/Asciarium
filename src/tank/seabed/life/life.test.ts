@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { seeded } from '../../world/chance.ts';
 import type { Living } from '../types.ts';
 import type { DrawnSeabed } from '../draw.ts';
-import { Part } from '../fixture.ts';
+import { Part } from './fixture.ts';
 import { startLife } from './life.ts';
 
 const motion = vi.hoisted(() => ({ paused: false, reduced: false }));

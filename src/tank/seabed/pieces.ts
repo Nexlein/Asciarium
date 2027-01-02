@@ -362,7 +362,7 @@ export function stalk(height: number, winds: string): string {
 }
 
 /** An anemone's shape: its tentacles, how many, how far they fan out either side and how long they are, and the
- * characters of their beads and of its core. Within the reach its bed leaves either side (`ANEMONE` in scenes.ts). */
+ * characters of their beads and of its core. Within the reach its bed leaves either side (`ANEMONE` in parts.ts). */
 export interface AnemoneShape {
     tentacles: number;
     /** The outer tentacles' angle from upright, in degrees. */

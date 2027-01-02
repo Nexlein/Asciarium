@@ -136,7 +136,7 @@
     transition: none;
 }
 
-/* The fish made, swimming off from the preview (src/tank/maker/maker.ts, src/tank/world/launch.ts): out of reach
+/* The fish made, swimming off from the preview (src/tank/maker/maker.ts, src/tank/world/ways/launch.ts): out of reach
    (inert), the fish whole as it will swim, it swims out of the pane, and the glass clears round it and all but the fish
    fades, once it is on its way (--let-go-wait); the fish let go then takes the preview's place in the water, and the
    pane closes. The other ways in, the pane fades whole. Held still, by the pause or reduced motion, nothing is

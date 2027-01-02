@@ -1,8 +1,8 @@
-// The visitor's fish let go from the maker: the way drawn, and how it goes (src/tank/world/launch.ts). Swum in the
+// The visitor's fish let go from the maker: the way drawn, and how it goes (src/tank/world/ways/launch.ts). Swum in the
 // world: src/tank/world/sim/entering.test.ts; drawn in the page: e2e/tank-maker.spec.ts.
 import { describe, expect, it } from 'vitest';
-import { seeded } from './chance.ts';
-import type { Range } from './chance.ts';
+import { seeded } from '../chance.ts';
+import type { Range } from '../chance.ts';
 import { LAUNCH, diveAt, endSpeed, planLaunch, swimFrames, swimPath } from './launch.ts';
 import type { Flight, LaunchPlan } from './launch.ts';
 

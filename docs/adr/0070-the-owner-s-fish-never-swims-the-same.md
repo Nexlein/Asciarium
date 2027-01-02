@@ -18,7 +18,7 @@ Every fish keeps one personality, read from its id: its half-turn, its swim, its
 | Its entrance   | a trail of gold bubbles from all along its back, once half of it is past the wall, or at once where it fades in, how many and how close drawn each time (`FANFARE` and `BUBBLE.wait` in `src/tank/world/sim/bubbles.ts`)                                       |
 | Its bubbles    | gold ever after, now and then as the others' (the `bubble-gold` class in `src/styles/tank/creatures.css`); like the newest fish's, they always find room: 50 bubbles at once at most, where 30 ([ADR 0018](0018-tank-engine.md)) lost one in five of the trail |
 
-Under reduced motion and in a tank held still, no bubble rises, as for any fish, and no trail is kept for later; an arrival cut short lets it go on. In a tank held still, it swims from the start, and starts below the words: behind them, it would stay hidden. So do the visitor's own fish and one asked for by its link (`Ways.highest` in `src/tank/world/school.ts`).
+Under reduced motion and in a tank held still, no bubble rises, as for any fish, and no trail is kept for later; an arrival cut short lets it go on. In a tank held still, it swims from the start, and starts below the words: behind them, it would stay hidden. So do the visitor's own fish and one asked for by its link (`Ways.highest` in `src/tank/world/school/comings.ts`).
 
 Not chosen:
 
@@ -31,3 +31,7 @@ Not chosen:
 - `Personality.turn` may be missing, for this fish alone; what turns a fish reads the style the swimmer carries (`Swimmer.style`).
 - The other fish swim as before, to the draw: `src/tank/world/sim/seeds.test.ts` pins whole worlds.
 - The number that dresses it now moves it too: a test that asks for one style of drawing (`KING` in `e2e/tank.ts`) gets one way of swimming with it.
+
+## Errata
+
+- 2027-01-02, Decision: (`Ways.highest` in `src/tank/world/school.ts`) → (`Ways.highest` in `src/tank/world/school/comings.ts`)

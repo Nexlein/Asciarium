@@ -3,13 +3,13 @@
 // in one by one, each its own way: past a wall, alone or in a small school, out of the water where it swims, falling
 // from the sky, or up from the floor. Every number is drawn within a range, so no two arrivals are alike. Pure:
 // descent-view.ts plays it, arrivals.ts lets the fish in (sim.ts swims them).
-import { between, drawCount, drawOne, drawWeighted, within } from './chance.ts';
-import type { Random, Range } from './chance.ts';
-import { GLYPHS } from './glyphs.ts';
+import { between, drawCount, drawOne, drawWeighted, within } from '../chance.ts';
+import type { Random, Range } from '../chance.ts';
+import { GLYPHS } from '../glyphs.ts';
 import { LAUNCH, SIDES } from './launch.ts';
-import { MOTIF_STYLES, styleOf } from './mix.ts';
-import type { Mix, MotifStyle } from './mix.ts';
-import type { Screen } from './screen-kind.ts';
+import { MOTIF_STYLES, styleOf } from '../mix.ts';
+import type { Mix, MotifStyle } from '../mix.ts';
+import type { Screen } from '../screen-kind.ts';
 
 /** How long the arrival is: `full` the first time a visitor comes that day, `short` once they have seen it
  * (docs/adr/0081-a-shorter-arrival-the-same-day.md). */

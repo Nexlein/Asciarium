@@ -3,7 +3,7 @@ import { seeded } from '../world/chance.ts';
 import { cellsOf, dress, facesLeft, pose } from './looks.ts';
 import type { Thing } from './looks.ts';
 import type { Model } from './low-poly/model.ts';
-import { tintsOf } from './tints.ts';
+import { tintsOf } from '../low-poly/tints.ts';
 import type { Figure } from './pixels.ts';
 import { seaFlowers } from './relief/garden.ts';
 import { THINGS, drawThing } from './things.ts';

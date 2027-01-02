@@ -6,7 +6,7 @@ import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
-import { pull, pullImage } from '../scripts/playwright-image.ts';
+import { pull, pullImage } from './playwright-image.ts';
 
 vi.mock('node:child_process', () => ({ spawnSync: vi.fn() }));
 // No real pause between two tries

@@ -12,10 +12,10 @@
  * (tokens.css); the sea under it takes the sky's colours.
  */
 
-/* The camera's numbers until the script draws its own (DESCENT.unset, src/tank/world/descent.ts), and how a part of the
-   page comes in (one of DESCENT.parts), kept by a script late to run. On the body: the bar, outside the tank, comes in
-   by them too. A reload puts the page back where it was by a part of it: moving, that part would scroll the page, which
-   lands it, so none is taken */
+/* The camera's numbers until the script draws its own (DESCENT.unset, src/tank/world/ways/descent.ts), and how a part
+   of the page comes in (one of DESCENT.parts), kept by a script late to run. On the body: the bar, outside the tank,
+   comes in by them too. A reload puts the page back where it was by a part of it: moving, that part would scroll the
+   page, which lands it, so none is taken */
 .home {
     --sink: 1.9s;
     --sink-from: 1.2s;

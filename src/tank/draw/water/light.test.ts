@@ -3,7 +3,7 @@ import { createLight, drawWaves, glyphFor, lightField, maskAt } from './light.ts
 import type { Ring, Waves } from './light.ts';
 import { seeded } from '../../world/chance.ts';
 import { RIPPLE_LIFE } from '../../world/sim.ts';
-import { mediaOf } from '../../screen/screen-fixture.ts';
+import { mediaOf } from '../../screen/fixture.ts';
 import { SURFACE } from '../../screen/bounds.ts';
 
 /** A window of 1,440 by 900 CSS pixels in cells of 8.4 by 18 */

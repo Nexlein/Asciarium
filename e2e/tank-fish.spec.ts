@@ -6,7 +6,7 @@ import { en } from '../src/i18n/en.ts';
 import { fr } from '../src/i18n/fr.ts';
 import { vividChroma } from '../src/tank/colours/chroma.ts';
 import { FONT_WAIT } from '../src/tank/screen/font.ts';
-import { CAST_SIZE } from '../src/tank/world/school.ts';
+import { CAST_SIZE } from '../src/tank/world/school/school.ts';
 import { PHONE } from '../src/tank/world/screen-kind.ts';
 import { ordinary } from '../tests/fixtures.ts';
 import { answer } from './answers.ts';

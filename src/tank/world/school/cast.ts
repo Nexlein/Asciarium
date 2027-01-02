@@ -1,11 +1,11 @@
 // Who swims (docs/adr/0018-tank-engine.md): the visitor's own fish and the newest always, the others drawn from the
 // latest fish the API sends (LIST_SIZE, shared/api.ts), and now and then one swapped for another. Plain data, no DOM.
-import { LIST_SIZE, fishOf } from '../../../shared/api.ts';
-import type { Me, OwnFish } from '../../../shared/api.ts';
-import type { Fish } from '../../../shared/fish.ts';
-import { isOwners } from '../../../shared/owner.ts';
-import { drawOne, drawSeed, drawUpTo, drawWeighted } from './chance.ts';
-import type { Depth } from './sim.ts';
+import { LIST_SIZE, fishOf } from '../../../../shared/api.ts';
+import type { Me, OwnFish } from '../../../../shared/api.ts';
+import type { Fish } from '../../../../shared/fish.ts';
+import { isOwners } from '../../../../shared/owner.ts';
+import { drawOne, drawSeed, drawUpTo, drawWeighted } from '../chance.ts';
+import type { Depth } from '../sim.ts';
 
 /** A fish as it swims here: the owner's with a number drawn anew each time it comes, which its style, its bones and its
  * crown are drawn from (kingOf, src/tank/draw/king/king.ts), so the tank, its card, the list and its picture show the

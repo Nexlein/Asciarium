@@ -2,8 +2,9 @@
 // of square pixels is, its poses, in rows of palette letters, top first, '.' clear (src/tank/pixel-art/rows.ts), and
 // how one is cut to stand on a floor. The figures themselves are drawn on the spot in src/tank/seabed/figures/, from
 // rules and ranges (docs/adr/0045-pixel-creatures-from-rules.md), their parts as well as their sizes, so a floor seldom
-// draws a crab or a shell another drew (docs/adr/0060-figures-drawn-from-enough-parts-to-seldom-repeat.md); their
-// colours and the way they face are drawn with their low poly twins' (looks.ts). Pure: no page.
+// draws a crab or a shell another drew (docs/adr/0060-figures-drawn-from-enough-parts-to-seldom-repeat.md). A figure
+// keeps its silhouette and its letters, and its poses come from the same drawn sizes, so one that moves stays itself;
+// its colours and the way it faces are drawn with its low poly twin's (looks.ts). Pure: no page.
 import type { Dyed } from '../pixel-art/dyes.ts';
 import { PIXEL } from '../pixel-art/rows.ts';
 import type { Rows } from '../pixel-art/rows.ts';

@@ -9,7 +9,7 @@ import { moveTo } from '../draw/move.ts';
 import type { Parallax } from '../draw/parallax.ts';
 import { boundsOf } from '../low-poly/solids.ts';
 import { toned } from '../low-poly/tones.ts';
-import { tintsOf } from '../seabed/tints.ts';
+import { tintsOf } from '../low-poly/tints.ts';
 import { device, screen } from '../screen/screen.ts';
 import { seeded, within } from '../world/chance.ts';
 import type { Random } from '../world/chance.ts';

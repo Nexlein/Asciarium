@@ -9,7 +9,7 @@ import type { Page, Route } from '@playwright/test';
 import type { Lang } from '../src/core/lang.ts';
 import { localizedPath } from '../src/core/lang.ts';
 import { DICTIONARIES } from '../src/i18n/dictionaries.ts';
-import { CAST_SIZE } from '../src/tank/world/school.ts';
+import { CAST_SIZE } from '../src/tank/world/school/school.ts';
 import { THEMES } from '../src/ui/themes.ts';
 import { OWNERS } from '../tests/fixtures.ts';
 import { answer, answerMaking, answerSearch } from './answers.ts';

@@ -11,7 +11,7 @@ import type { Page } from '@playwright/test';
 import { TOKEN_MIN_AGE_MS } from '../shared/api.ts';
 import type { Fish } from '../shared/fish.ts';
 import { en } from '../src/i18n/en.ts';
-import { SWAP_WAIT } from '../src/tank/world/school.ts';
+import { SWAP_WAIT } from '../src/tank/world/school/school.ts';
 import { OWNERS, latest } from '../tests/fixtures.ts';
 import type { Clip, STILLS } from '../scripts/clips.ts';
 import { CLIPS } from '../scripts/clips.ts';
@@ -44,7 +44,8 @@ const TAIL = 0.5;
 const MARGIN = 0.5;
 /** Seconds a made fish is seen swimming in the tank once wholly in sight. */
 const SEEN = 1.5;
-/** The longest a swap may take to come: the longest gap between two (src/tank/world/school.ts), in the world's time. */
+/** The longest a swap may take to come: the longest gap between two (src/tank/world/school/school.ts), in the world's
+ * time. */
 const SWAP_TIMEOUT = simWait(SWAP_WAIT[1]);
 /** A whole screen's GIF width, in pixels: about the width the README shows it at. A phone's, about as tall. */
 const WHOLE = 640;
@@ -149,7 +150,7 @@ for (const way of ['in', 'swim', 'dive'] as const)
         await page.locator('.tank .fish-own').waitFor({ state: 'attached' });
         await page.evaluate(() => (window as Held).hold());
         // Until the fish is wholly in sight, placed (its transform drawn): in from a side, it cruises hidden a moment
-        // first (LAUNCH.in in src/tank/world/launch.ts), then comes in slowly: about 7 s here, 20 to spare
+        // first (LAUNCH.in in src/tank/world/ways/launch.ts), then comes in slowly: about 7 s here, 20 to spare
         await page.waitForFunction(
             () => {
                 const fish = document.querySelector('.tank .fish-own')?.closest<HTMLElement>('.fish');

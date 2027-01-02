@@ -9,7 +9,7 @@ import { isOwners } from '../../../shared/owner.ts';
 import type { Lang } from '../../core/lang.ts';
 import { WORDS } from '../../i18n/dictionaries.ts';
 import { holdStill, prefersReducedMotion } from '../../ui/motion.ts';
-import type { Member } from '../world/cast.ts';
+import type { Member } from '../world/school/cast.ts';
 import { facts, piece } from './facts.ts';
 import { linkCopier } from '../share/fish-link.ts';
 import { briefly } from '../share/outcome.ts';

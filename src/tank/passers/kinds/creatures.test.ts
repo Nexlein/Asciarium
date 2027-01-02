@@ -1,10 +1,10 @@
 // The four creatures that pass by, at every moment of their swim, whatever they are drawn in.
 import { describe, expect, it } from 'vitest';
-import { seeded } from '../world/chance.ts';
-import { CREATURES } from './fixture.ts';
-import { octopus } from './kinds/octopus.ts';
-import { MIDWAY, placesOf } from './parts.ts';
-import type { Moment, Part, Posture } from './parts.ts';
+import { seeded } from '../../world/chance.ts';
+import { CREATURES } from '../fixture.ts';
+import { octopus } from './octopus.ts';
+import { MIDWAY, placesOf } from '../parts.ts';
+import type { Moment, Part, Posture } from '../parts.ts';
 
 const SEEDS = Array.from({ length: 120 }, (_, seed) => seed + 1);
 const AT_REST: Moment = { ...MIDWAY, stroke: 0 };

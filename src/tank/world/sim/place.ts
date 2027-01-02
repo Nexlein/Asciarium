@@ -1,6 +1,6 @@
 // Where a fish is: the walls, its lanes and its line, its bob about it, its shape for a turn. Shared by every module
 // that moves a fish.
-import { diveAt } from '../launch.ts';
+import { diveAt } from '../ways/launch.ts';
 import type { TurnShape } from '../turns.ts';
 import type { Swimmer, Tank, World } from './types.ts';
 

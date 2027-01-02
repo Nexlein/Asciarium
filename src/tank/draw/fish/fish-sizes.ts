@@ -3,8 +3,8 @@
 import type { Fish } from '../../../../shared/fish.ts';
 import { ownersTag } from '../../../../shared/owner.ts';
 import { device, screen } from '../../screen/screen.ts';
-import { isNamed } from '../../world/cast.ts';
-import type { Member } from '../../world/cast.ts';
+import { isNamed } from '../../world/school/cast.ts';
+import type { Member } from '../../world/school/cast.ts';
 import { MONO } from '../../world/glyphs.ts';
 import { clamp } from '../../world/sim.ts';
 import type { Depth } from '../../world/sim.ts';

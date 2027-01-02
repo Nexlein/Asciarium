@@ -1,5 +1,5 @@
 // The seabed, drawn at random for each visit (docs/adr/0028-the-seabed-is-drawn-at-random.md): sand of a drawn kind,
-// a few scenes spread along it with open sand between (src/tank/seabed/scenes.ts), small things on the open sand, a
+// a few scenes spread along it with open sand between (reef.ts, scenes.ts), small things on the open sand, a
 // crab that crosses now and then, the far dunes, and the sediment the footer lies in. Every count, size and chance
 // comes from the screen's budget (budget.ts). The hues come from a sequence of their own, seeded from the floor's, so
 // a change to the colours never moves a thing; the twins' motifs and figures from another
@@ -21,21 +21,10 @@ import type { Sprite } from './grid.ts';
 import { createGround, farDunes } from './ground.ts';
 import { ROAM, dress } from './looks.ts';
 import { trinket } from './pieces.ts';
-import {
-    ANEMONE,
-    anemoneBed,
-    creature,
-    garden,
-    made,
-    meadow,
-    posy,
-    reef,
-    shrimpPart,
-    star,
-    trinketPart,
-    wreck
-} from './scenes.ts';
-import type { Lay, Part } from './scenes.ts';
+import { ANEMONE, anemoneBed, creature, made, posy, shrimpPart, star, trinketPart } from './parts.ts';
+import type { Lay, Part } from './parts.ts';
+import { reef } from './reef.ts';
+import { garden, meadow, wreck } from './scenes.ts';
 import type { Living, Seabed } from './types.ts';
 
 /** The grid's rows: the highest a rock and what stands on it reach, over the highest dune. */

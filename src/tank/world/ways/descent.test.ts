@@ -1,13 +1,13 @@
 // The page's arrival from above the water: the camera's way down, the rush of bubbles and how each fish of the first
-// cast comes in (src/tank/world/descent.ts). Played: e2e/tank-descent.spec.ts; the new ways swum:
+// cast comes in (src/tank/world/ways/descent.ts). Played: e2e/tank-descent.spec.ts; the new ways swum:
 // src/tank/world/sim/entering.test.ts.
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { seeded } from './chance.ts';
-import type { Range } from './chance.ts';
+import { seeded } from '../chance.ts';
+import type { Range } from '../chance.ts';
 import { DESCENT, ENTRY, isUnderWay, planDescent, planEntries, planEntry, playedFrom } from './descent.ts';
 import type { CastPlan, DescentPlan, Entry, First, Length } from './descent.ts';
-import { MOTIF_STYLES, mixOf } from './mix.ts';
+import { MOTIF_STYLES, mixOf } from '../mix.ts';
 
 /** A visit's mix of styles. */
 const MIX = mixOf(1);
@@ -156,7 +156,7 @@ describe('playedFrom', () => {
     });
 
     it('are the numbers descent.css gives the camera and the words before the script runs, in shares of its time', () => {
-        const css = readFileSync(new URL('../../styles/descent.css', import.meta.url), 'utf8');
+        const css = readFileSync(new URL('../../../styles/descent.css', import.meta.url), 'utf8');
         const value = (name: string) => Number(new RegExp(`${name}:\\s*([\\d.]+)`).exec(css)?.[1]);
         expect(value('--sink')).toBe(DESCENT.unset.sink);
         expect(value('--sink-from')).toBe(DESCENT.unset.start);

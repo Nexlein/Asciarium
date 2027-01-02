@@ -11,7 +11,7 @@
 ## Decision
 
 - **The budget** (`src/tank/seabed/budget.ts`): every count, size and chance the composer draws within, per screen: how many scenes and how far their count strays, the rocks' and the beds' sizes, the worms, a meadow's beds, the small things per 100 columns as a range and their kinds as weighted shares in one draw (`drawWeighted`), the grains of the sand and of the sediment, the shells buried in it, a shell or pebbles, a far stalk of kelp.
-- **A piece's ranges beside it**: named at the top of its file, never inline: `SHAPES` and `LOOKS` in `pieces.ts`, `SAND` in `ground.ts`, `SHAPES` and `LOOKS` in `motifs.ts`, `STAR` in `twins.ts`, a bottle's `BOTTLE` and `SINKS` in `figures/wreck.ts`, a worm's tube, a kelp's foot and a seahorse's hold in `scenes.ts`, the gaps' share of the open sand in `compose.ts`. Only an even pick of a side or a way stays inline (`random() < 0.5`). This supersedes, in [ADR 0028](0028-the-seabed-is-drawn-at-random.md), a draw that only picks a side, a shape or a look staying where it is drawn.
+- **A piece's ranges beside it**: named at the top of its file, never inline: `SHAPES` and `LOOKS` in `pieces.ts`, `SAND` in `ground.ts`, `SHAPES` and `LOOKS` in `motifs.ts`, `STAR` in `twins.ts`, a bottle's `BOTTLE` and `SINKS` in `figures/wreck.ts`, a worm's tube, a kelp's foot and a seahorse's hold in `reef.ts`, the gaps' share of the open sand in `compose.ts`. Only an even pick of a side or a way stays inline (`random() < 0.5`). This supersedes, in [ADR 0028](0028-the-seabed-is-drawn-at-random.md), a draw that only picks a side, a shape or a look staying where it is drawn.
 - **The middle stays**: each new range's middle is the number it replaces, as in [ADR 0047](0047-motion-from-named-ranges.md). A phone's garden keeps two corals: a range round two would leave one coral alone or crowd a phone's floor with three.
 
 ## Consequences
@@ -21,4 +21,4 @@
 
 ## Errata
 
-- 2027-01-02, Decision: a bottle's `BOTTLE` and `SINKS` in `figures.ts` → a bottle's `BOTTLE` and `SINKS` in `figures/wreck.ts`
+- 2027-01-02, Decision: a bottle's `BOTTLE` and `SINKS` in `figures.ts`, a worm's tube, a kelp's foot and a seahorse's hold in `scenes.ts` → a bottle's `BOTTLE` and `SINKS` in `figures/wreck.ts`, a worm's tube, a kelp's foot and a seahorse's hold in `reef.ts`

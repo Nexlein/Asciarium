@@ -4,7 +4,7 @@
 import { createClouds } from './draw/clouds.ts';
 import { MURK } from './draw/ink.ts';
 import { device } from '../screen/screen.ts';
-import { tintsOf } from '../seabed/tints.ts';
+import { tintsOf } from '../low-poly/tints.ts';
 import { drawOne, within } from '../world/chance.ts';
 import { smooth } from '../world/easing.ts';
 import { MOTIF_STYLES, styleOf } from '../world/mix.ts';

@@ -39,9 +39,19 @@ const WORLD_TESTS_MAY_IMPORT = new Map([
     ['src/tank/seabed/grid.ts', 'the seabed grid and its sprites, for the same test'],
     ['tests/fixtures.ts', 'the fish the unit tests share']
 ]);
-/** Every specifier of a file: import or export ... from '...', import '...', import('...'). */
+/** import or export ... from '...', import '...', import('...'), between quotes of any kind. */
 const ANY_SPECIFIER =
-    /^\s*(?:import|export)\b[^;'"]*?\bfrom\s*['"]([^'"\n]+)['"]|^\s*import\s*['"]([^'"\n]+)['"]|\bimport\(\s*['"]([^'"\n]+)['"]/gm;
+    /^\s*(?:(?:import|export)\b[^;'"]*?\bfrom|import)\s*(['"])([^'"\n]+)\1|\bimport\(\s*(['"`])([^'"`\n]+)\3/gm;
+
+/** A file's code, without its comments: they may name what the code may not, or hide what it imports. */
+function codeOf(file: string): string {
+    return readFileSync(resolve(ROOT, file), 'utf8').replaceAll(/\/\*[\s\S]*?\*\/|(?<![:'"`])\/\/.*$/gm, '');
+}
+
+/** Every specifier of a file's code. */
+function specifiersOf(file: string): string[] {
+    return [...codeOf(file).matchAll(ANY_SPECIFIER)].map((match) => match[2] ?? match[4] ?? '');
+}
 
 // The tank's script reads its words from WORDS only (docs/adr/0059-lighter-frames-and-fewer-requests.md): one read of
 // the whole dictionaries brings every page's words, the legal page's too, back into it. The pages built in Node
@@ -57,13 +67,10 @@ describe("the tank's script's words", () => {
 
     it('never names DICTIONARIES or lookup, nor imports en.ts or fr.ts', () => {
         const wrong = code.flatMap((file) => {
-            const text = readFileSync(resolve(ROOT, file), 'utf8');
-            // Comments may name them: the code may not
-            const bare = text.replaceAll(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '');
-            const names = [...bare.matchAll(/\b(DICTIONARIES|lookup)\b/g)].map((match) => match[1] ?? '');
-            const imports = [...text.matchAll(ANY_SPECIFIER)]
-                .map((match) => match[1] ?? match[2] ?? match[3] ?? '')
-                .filter((specifier) => /^src\/i18n\/(en|fr)\.ts$/.test(posix.join(posix.dirname(file), specifier)));
+            const names = [...codeOf(file).matchAll(/\b(DICTIONARIES|lookup)\b/g)].map((match) => match[1] ?? '');
+            const imports = specifiersOf(file).filter((specifier) =>
+                /^src\/i18n\/(en|fr)\.ts$/.test(posix.join(posix.dirname(file), specifier))
+            );
             return [...names, ...imports].map((what) => `${file}: ${what}`);
         });
         expect(wrong).toEqual([]);
@@ -82,8 +89,7 @@ describe('the world (src/tank/world/)', () => {
     it('imports only the world and shared/; its tests also Node, Vitest and the modules listed', () => {
         const wrong = world.flatMap((file) => {
             const test = /\.test\.ts$|\/fixture\.ts$/.test(file);
-            return [...readFileSync(resolve(ROOT, file), 'utf8').matchAll(ANY_SPECIFIER)]
-                .map((match) => match[1] ?? match[2] ?? match[3] ?? '')
+            return specifiersOf(file)
                 .filter((specifier) => {
                     if (!specifier.startsWith('.'))
                         return !(test && (specifier === 'vitest' || specifier.startsWith('node:')));
@@ -97,9 +103,10 @@ describe('the world (src/tank/world/)', () => {
     });
 });
 
-/** The folder of src/tank/ a file is in, '' for one at its top. */
+/** The folder of src/tank/ a file is in, '' for one at its top; the words, put together from a few folders and read by
+ * others, count as one. */
 function folderOf(file: string): string {
-    return /^src\/tank\/([^/]+)\//.exec(file)?.[1] ?? '';
+    return file === 'src/tank/words.ts' ? 'words' : (/^src\/tank\/([^/]+)\//.exec(file)?.[1] ?? '');
 }
 
 // The tank's folders, one per job (docs/architecture.md), each with its subfolders: what one needs of another never
@@ -109,8 +116,8 @@ describe("the tank's folders (src/tank/)", () => {
     const imports = files
         .filter((file) => folderOf(file) && !/\.test\.ts$|fixture\.ts$/.test(file))
         .flatMap((file) =>
-            [...readFileSync(resolve(ROOT, file), 'utf8').matchAll(ANY_SPECIFIER)]
-                .map((match) => posix.join(posix.dirname(file), match[1] ?? match[2] ?? match[3] ?? ''))
+            specifiersOf(file)
+                .map((specifier) => posix.join(posix.dirname(file), specifier))
                 .filter((target) => target.startsWith('src/tank/') && folderOf(target) !== folderOf(file))
                 .map((target) => ({ file, target }))
         );
@@ -132,8 +139,8 @@ describe("the tank's folders (src/tank/)", () => {
         expect(links.map(({ file, target }) => `${file} -> ${target}`)).toEqual([]);
     });
 
-    it('take nothing from the top but the words, which the top puts together from them', () => {
-        const wrong = imports.filter(({ target }) => !folderOf(target) && target !== 'src/tank/words.ts');
+    it('take nothing from the top but the words', () => {
+        const wrong = imports.filter(({ target }) => !folderOf(target));
         expect(wrong.map(({ file, target }) => `${file} -> ${target}`)).toEqual([]);
     });
 });

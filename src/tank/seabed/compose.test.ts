@@ -12,7 +12,7 @@ import { GRID, hasClass, widthOf } from './grid.ts';
 import type { CellMotif, Sprite } from './grid.ts';
 import { ROAM, cellsOf, sizeOf } from './looks.ts';
 import type { Look } from './looks.ts';
-import { ANEMONE } from './scenes.ts';
+import { ANEMONE } from './parts.ts';
 import { THINGS } from './things.ts';
 
 // What each thing drawn for a floor is, by the kind asked for: the wrecks' own things are never twins

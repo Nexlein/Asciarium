@@ -4,7 +4,7 @@ import { lit } from '../../low-poly/relief.ts';
 import { PIXEL } from '../../pixel-art/rows.ts';
 import { seeded } from '../../world/chance.ts';
 import { GRID } from '../grid.ts';
-import { tintsOf } from '../tints.ts';
+import { tintsOf } from '../../low-poly/tints.ts';
 import { rock } from '../pieces.ts';
 import { carveRock } from './landscape.ts';
 

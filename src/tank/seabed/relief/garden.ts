@@ -6,7 +6,7 @@ import type { Limb, Place } from '../../low-poly/solids.ts';
 import type { Stroke } from '../../low-poly/relief.ts';
 import { drawCount, within } from '../../world/chance.ts';
 import type { Random } from '../../world/chance.ts';
-import type { Tint } from '../tints.ts';
+import type { Tint } from '../../low-poly/tints.ts';
 import * as plants from '../plants.ts';
 import { fineStrokes, grown, strokesOf } from './growth.ts';
 import type { Growth } from './growth.ts';

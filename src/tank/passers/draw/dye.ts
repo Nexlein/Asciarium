@@ -1,7 +1,7 @@
 // A creature's colours as it takes others (docs/adr/0077-passers-by.md): every one of them on its way from what it was
 // to what it will be, its hue the shorter way round. Pure: no page.
 import type { Lch, Paint } from '../../low-poly/tones.ts';
-import type { Tint } from '../../seabed/tints.ts';
+import type { Tint } from '../../low-poly/tints.ts';
 
 export type Paints = Readonly<Record<Tint, Paint>>;
 

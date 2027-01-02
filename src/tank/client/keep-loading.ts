@@ -1,4 +1,4 @@
-// What the tank needs (tank.ts: the list of fish before they join, the visitor's own fish when its answer did not
+// What the tank needs (first-load.ts: the list of fish before they join, the visitor's own fish when its answer did not
 // come), asked until it comes: each failure is told, then it is asked again a little later, a few times, and whenever
 // the network comes back; both slowly after that, while the page shows. One request at a time.
 
@@ -8,7 +8,7 @@ const RETRY_WAIT = 10_000;
 /** Past those, asked `slowly`: the first wait, in milliseconds, each next one twice as long, up to the longest. A tab
  * left open on the list's error comes back once the store does: about 7 tries its first hour (the 3 quick ones, then
  * at about 2, 6, 14 and 30 minutes), 2 an hour after, none while hidden; each of the tank's tries is 2 or 3 requests
- * (the list, `/api/me`, the linked number: tank.ts). */
+ * (the list, `/api/me`, the linked number: first-load.ts). */
 const SLOW_WAIT = 2 * 60_000;
 const SLOW_WAIT_MAX = 30 * 60_000;
 

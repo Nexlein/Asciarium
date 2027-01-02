@@ -4,7 +4,7 @@ import { between, drawCount, drawOne, within } from '../chance.ts';
 import type { Random } from '../chance.ts';
 import { smooth } from '../easing.ts';
 import type { Gait, Move, Swim } from '../personality.ts';
-import { diveAt } from '../launch.ts';
+import { diveAt } from '../ways/launch.ts';
 import { blow, breathe, bubbleMouth } from './bubbles.ts';
 import { courseOf } from './courses.ts';
 import type { Course } from './courses.ts';
@@ -226,7 +226,7 @@ export function swim(world: World, fish: Swimmer): void {
     const { dive, exit } = fish;
     if (dive?.fall && !held) dive.fall.time = Math.min(dive.fall.time + STEP, dive.fall.took);
     else if (dive && !held) dive.time = Math.min(dive.time + STEP, dive.took);
-    // On its way out, it goes that way and no other; up or down, as the fade takes it (school.ts)
+    // On its way out, it goes that way and no other; up or down, as the fade takes it (comings.ts)
     const side = exit?.way === 'side' ? exit : undefined;
     const vertical = exit?.way === 'side' ? undefined : exit;
     if (vertical) vertical.time = Math.min(vertical.time + STEP, vertical.took);

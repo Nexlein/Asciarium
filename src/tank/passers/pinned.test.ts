@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { hash } from '../../../tests/fixtures.ts';
 import { lightOf } from '../low-poly/light.ts';
 import { runsOf } from '../low-poly/relief.ts';
-import { tintsOf } from '../seabed/tints.ts';
+import { tintsOf } from '../low-poly/tints.ts';
 import { seeded } from '../world/chance.ts';
 import { glyphsOfCreature } from './draw/characters.ts';
 import { startCrossing } from './crossing.ts';
