@@ -29,9 +29,9 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: varied, settle, untilDrawn
   - → shared/fish, tank/world/chance, ui/themes, tests/fixtures
   - ← scripts/brand-images, scripts/fish-picture
-- **tank.ts** (287) — What the tank's browser tests share (the tank-*.spec.ts files, and the clips of clips.spec.ts): how many fish the device shows, reading t...
-  - exports: castSize, reachedMiddle, simWait, playUntil, QUIET, nextFrames, reach, transform, cardCoversList, animations, light, countFrames, useFixedDay, pauseFirst, seedRandom, seedSequence, bootPaused, LATER, KEPT_OUT, swimsWithout, WAY, KING, TEXT_SPACING, addRules, composedEscape, settled, openMaker, sendBulle, stubClipboard, copied, downloaded
-  - → i18n/en, tank/world/screen-kind, tank/world/school/school, ui/motion, e2e/fixtures
+- **tank.ts** (292) — What the tank's browser tests share (the tank-*.spec.ts files, and the clips of clips.spec.ts): how many fish the device shows, reading t...
+  - exports: castSize, reachedMiddle, simWait, LET_GO, playUntil, QUIET, nextFrames, reach, transform, cardCoversList, animations, light, countFrames, useFixedDay, pauseFirst, seedRandom, seedSequence, bootPaused, LATER, KEPT_OUT, swimsWithout, WAY, KING, TEXT_SPACING, addRules, composedEscape, settled, openMaker, sendBulle, stubClipboard, copied, downloaded
+  - → i18n/en, tank/world/screen-kind, tank/world/school/school, tank/world/ways/launch, ui/motion, e2e/fixtures
   - ← scripts/fish-picture
 - tests: a11y.spec.ts, api.spec.ts, clips.spec.ts, gallery.spec.ts, legal.spec.ts, not-found.spec.ts, pages.spec.ts, smoke.spec.ts, tank-card.spec.ts, tank-cursor.spec.ts, tank-decor.spec.ts, tank-descent.spec.ts, tank-download.spec.ts, tank-feed.spec.ts, tank-fish-link.spec.ts, tank-fish.spec.ts, tank-hint.spec.ts, tank-links.spec.ts, tank-list.spec.ts, tank-maker.spec.ts, tank-news.spec.ts, tank-owner.spec.ts, tank-passers.spec.ts, tank-phone.spec.ts, tank-report.spec.ts, tank-seabed.spec.ts, tank-search.spec.ts, tank-still.spec.ts, tank-swap.spec.ts, tank-water.spec.ts, tank-weather.spec.ts, visual.spec.ts
 
@@ -1214,7 +1214,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - **launch.ts** (148) — The visitor's fish, let go from the maker (docs/adr/0035-three-ways-into-the-water.md): one of three ways into the water, drawn at each l...
   - exports: LAUNCH, LaunchPlan, SIDES, planLaunch, Flight, swimPath, endSpeed, swimFrames, diveAt
   - → tank/world/chance, tank/world/easing
-  - ← tank/arrivals, tank/draw/fish/render, tank/maker/maker-stage, tank/maker/maker, tank/world/sim/place, tank/world/sim/swim, tank/world/ways/descent
+  - ← e2e/tank, tank/arrivals, tank/draw/fish/render, tank/maker/maker-stage, tank/maker/maker, tank/world/sim/place, tank/world/sim/swim, tank/world/ways/descent
 - tests: descent.test.ts, exits.test.ts, launch.test.ts
 
 ## src/ui

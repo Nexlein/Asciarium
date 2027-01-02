@@ -13,10 +13,19 @@ import { LOOKS } from '../src/tank/world/sky/sky.ts';
 import { ordinary } from '../tests/fixtures.ts';
 import { answer } from './answers.ts';
 import { expect, test } from './fixtures.ts';
-import { addRules, castSize, pauseFirst, seedRandom, seedSequence, simWait } from './tank.ts';
+import { addRules, bootPaused, castSize, pauseFirst, seedRandom, seedSequence, simWait } from './tank.ts';
 
 /** Holds the camera above the water, however slow the machine: held from the first paint, before the page's script. */
 const holdCamera = (page: Page) => page.addInitScript(addRules, '* { animation-play-state: paused !important }');
+
+/** Opens the page on its way down for as long as the test likes: the camera held, and the clock that ends the descent
+ * and brings the fish in stopped. On a slow machine the camera could else be down before the test does anything. */
+async function openOnTheWayDown(page: Page): Promise<void> {
+    await holdCamera(page);
+    await bootPaused(page, 1);
+    await page.goto('/', { waitUntil: 'domcontentloaded' });
+    await expect(page.locator('.descent-sky > *').first()).toBeAttached();
+}
 
 /** A tap where `target` sits once the page has arrived, its fish in: read on a first load, landed at once. Leaves the
  * page loaded again, held above the water, its fish in too, so their count has pushed `target` to its place. */
@@ -615,14 +624,15 @@ test.describe('as the page arrives', () => {
 
     test('lands at once on a key: every fish in, under the water', async ({ page }) => {
         await answer(page, { fish: ordinary(30) });
-        await page.goto('/');
+        await openOnTheWayDown(page);
         const size = await castSize(page);
         await expect(page.locator('.tank .fish')).not.toHaveCount(0);
+        expect(await page.locator('.tank .fish').count()).toBeLessThan(size);
         await expect(page.locator('.tank')).not.toHaveClass(/\barrived\b/);
         await page.keyboard.press('Shift');
         await expect(page.locator('.tank')).toHaveClass(/\barrived\b/);
-        // At once: sooner than the first cast's last fish would come in on its own
-        await expect(page.locator('.tank .fish')).toHaveCount(size, { timeout: 1000 });
+        // At once: no time runs, so none came in on its own
+        await expect(page.locator('.tank .fish')).toHaveCount(size);
         expect(await wordsTranslate(page)).toBe('none');
         await expect(page.locator('.descent-sky > *')).toHaveCount(0);
     });
@@ -637,8 +647,7 @@ test.describe('as the page arrives', () => {
     });
 
     test('lands at once when the tab is put away, which stops the fish but not the camera', async ({ page }) => {
-        await page.goto('/', { waitUntil: 'domcontentloaded' });
-        await expect(page.locator('.descent-sky > *').first()).toBeAttached();
+        await openOnTheWayDown(page);
         await page.evaluate(() => {
             Object.defineProperty(document, 'hidden', { value: true, configurable: true });
             document.dispatchEvent(new Event('visibilitychange'));

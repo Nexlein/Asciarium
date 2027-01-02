@@ -11,6 +11,7 @@ import type { Dictionary } from '../src/i18n/en.ts';
 import { en } from '../src/i18n/en.ts';
 import { HANDHELD } from '../src/tank/world/screen-kind.ts';
 import { CAST_SIZE } from '../src/tank/world/school/school.ts';
+import { LAUNCH } from '../src/tank/world/ways/launch.ts';
 import { PAUSE_KEY } from '../src/ui/motion.ts';
 import { expect } from './fixtures.ts';
 
@@ -36,6 +37,10 @@ const SLOWEST_WORLD = 3;
 /** An expect `timeout` for what the tank's world takes this many of its own seconds to do (a fish coming in, a
  * launch, a bubble): expect's usual five seconds, and those seconds at the slowest engine's speed on top. */
 export const simWait = (seconds: number) => ({ timeout: Math.ceil(5000 + seconds * SLOWEST_WORLD * 1000) });
+
+/** How long to wait for a fish just made to be in, the maker's pane gone, whichever way it goes, drawn at random: the
+ * slowest way's time, swum off from the preview and coasting out (src/tank/world/ways/launch.ts). */
+export const LET_GO = simWait(LAUNCH.swim.took[1] + LAUNCH.coast);
 
 /** Plays the paused clock (bootPaused) until this reads `value`, `step` seconds at a time: for what the tank's world
  * does within `seconds` of its own. */
