@@ -52,7 +52,6 @@ export const near = (random: Random, [x, y, z]: Point, by: number): Point => [
     z + (2 * random() - 1) * by
 ];
 
-/** A place on the drawing: across, and down. */
 /** A place, or a point as seen from the front. */
 export type Seen = readonly [x: number, y: number, ...out: unknown[]];
 

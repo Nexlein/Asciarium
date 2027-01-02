@@ -17,7 +17,7 @@ import type { DieFace } from '../pixel-art/icons.ts';
 import { showIcon } from '../panes/pill.ts';
 import { swimAt, swimmingSegments } from '../draw/fish/line-element.ts';
 
-/** The way the preview's fish faces: the way it swims off once let go (maker.ts). */
+/** The way the preview's fish faces: the way it swims off once let go (let-go.ts). */
 export const PREVIEW_FACING = 'right';
 
 /** How the fish swims on the spot: its pace (world/sim/swim.ts), so its wave's beat and swing (swimAt); then, in

@@ -71,11 +71,6 @@ export function planLaunch(random: Random): LaunchPlan {
     };
 }
 
-/** A progress, held between its ends. */
-function held(progress: number): number {
-    return clamp(progress);
-}
-
 /** The preview's swim off, in pixels and seconds: from where it was, its nose goes `along` its way and `drop` down,
  * and the fish shrinks to `scale` of the preview's size, in `took` seconds; it tilts as its plane's fish do (`tilt`,
  * personality.ts), from how fast it sinks or rises. */
@@ -92,7 +87,7 @@ export interface Flight {
  * settles at its height; it shrinks most at first, as a fish swimming away into the water. Its pitch is in degrees,
  * nose up above 0, as the world's (sim.ts). */
 export function swimPath(flight: Flight, progress: number): { x: number; y: number; scale: number; pitch: number } {
-    const at = held(progress);
+    const at = clamp(progress);
     const sinking = (flight.drop * 6 * at * (1 - at)) / flight.took;
     const { gain, most } = flight.tilt;
     return {
@@ -144,6 +139,6 @@ export function swimFrames(flight: Flight, facing: 'right' | 'left'): { swim: Sw
 /** How a dive goes, `progress` (0 to 1) into it: how much of its drop is left, falling fast as it goes in and levelling
  * out, and how far its nose is down, as steep as its fall. Both from 1 to 0. */
 export function diveAt(progress: number): { drop: number; nose: number } {
-    const left = 1 - held(progress);
+    const left = 1 - clamp(progress);
     return { drop: left ** 2, nose: left };
 }

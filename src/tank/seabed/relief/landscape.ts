@@ -2,6 +2,7 @@
 // of kelp, a tuft of grass, each drawn from rules and ranges (docs/adr/0030-the-decor-is-generated-from-rules.md) and
 // as large as its characters are (src/tank/seabed/pieces.ts). Pure: no page.
 import type { Limb } from '../../low-poly/solids.ts';
+import { clamp } from '../../world/geometry.ts';
 import type { Place } from '../../world/geometry.ts';
 import type { Grain, Relief } from '../../low-poly/relief.ts';
 import { PIXEL } from '../../pixel-art/rows.ts';
@@ -58,7 +59,7 @@ function drawnLine(random: Random, wide: number, apart: Range, draw: () => numbe
 
 /** The number `at` steps along a list, straight from one to the next, and no further than its ends. */
 function numberAt(list: readonly number[], at: number): number {
-    const from = Math.min(Math.max(0, Math.floor(at)), list.length - 1);
+    const from = clamp(Math.floor(at), 0, list.length - 1);
     const to = Math.min(from + 1, list.length - 1);
     return list[from]! + (list[to]! - list[from]!) * Math.max(0, at - from);
 }
