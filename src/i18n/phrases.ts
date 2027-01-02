@@ -27,7 +27,7 @@ export const PHRASES = {
         { en: 'Try turning the sea off and on.', fr: "Essayez d'éteindre la mer et de la rallumer." },
         { en: 'I was in the backlog.', fr: "J'étais dans le backlog." },
         { en: "I'm not a bug.", fr: 'Je ne suis pas un bug.' },
-        { en: 'No fish was hurt in this commit.', fr: "Aucun poisson n'a souffert de ce commit." }
+        { en: 'No fish were harmed in this commit.', fr: 'Aucun poisson maltraité dans ce commit.' }
     ],
     octopus: [
         { en: 'Eight arms, zero bugs.', fr: 'Huit bras, zéro bug.' },
@@ -41,8 +41,8 @@ export const PHRASES = {
         { en: 'Eight branches, no conflicts.', fr: 'Huit branches, aucun conflit.' },
         { en: 'Nine brains, one stand-up.', fr: 'Neuf cerveaux, une seule réunion.' },
         { en: 'Pair programming? I do it alone.', fr: 'Le pair programming\u00a0? Je le fais seule.' },
-        { en: 'Eight tabs open. One per arm.', fr: 'Huit onglets ouverts. Un par bras.' },
-        { en: 'My arms run in parallel.', fr: 'Mes bras tournent en parallèle.' },
+        { en: "Eight tabs. I know which one's noisy.", fr: 'Huit onglets. Je sais lequel fait du bruit.' },
+        { en: 'I hug in parallel.', fr: 'Je fais des câlins en parallèle.' },
         { en: 'Ink is my Ctrl+Z.', fr: "L'encre, c'est mon Ctrl+Z." }
     ],
     shrimp: [
@@ -53,12 +53,12 @@ export const PHRASES = {
         { en: 'Cocktail? Never heard of it.', fr: 'Un cocktail\u00a0? Connais pas.' },
         { en: 'Mind the feelers.', fr: 'Attention aux antennes.' },
         { en: 'Zero downtime, coming through!', fr: 'Mise à jour sans coupure, je file\u00a0!' },
-        { en: 'Small commits, and often.', fr: 'De petits commits, et souvent.' },
+        { en: 'Commit small, commit often.', fr: 'De petits commits, et souvent.' },
         { en: 'Shipped! Next!', fr: "C'est livré\u00a0! Au suivant\u00a0!" },
         { en: 'A hotfix on legs.', fr: 'Un hotfix sur pattes.' },
         { en: 'Under ten kilobytes, shell included.', fr: 'Moins de dix kilo-octets, carapace comprise.' },
-        { en: 'The CI? I wait on the run.', fr: "La CI\u00a0? Je l'attends en courant." },
-        { en: 'Low latency, long feelers.', fr: 'Petite latence, longues antennes.' }
+        { en: 'CI running? So am I.', fr: 'La CI tourne\u00a0? Moi, je cours.' },
+        { en: 'Low latency, long feelers.', fr: 'Faible latence, longues antennes.' }
     ],
     jellyfish: [
         { en: 'No brain, no worries.', fr: 'Pas de cerveau, pas de souci.' },
@@ -70,7 +70,7 @@ export const PHRASES = {
         { en: 'No brain, just a neural network.', fr: 'Pas de cerveau, juste un réseau de neurones.' },
         { en: 'My data? Transparent, like me.', fr: 'Mes données\u00a0? Transparentes, comme moi.' },
         { en: 'Stateless, and fine with it.', fr: "Sans état, et sans états d'âme." },
-        { en: 'I hallucinate a little. The light.', fr: "J'hallucine un peu. C'est la lumière." },
+        { en: 'I hallucinate a bit. Blame the light.', fr: "J'hallucine un peu. C'est la lumière." },
         { en: 'Serverless since forever.', fr: 'Sans serveur depuis toujours.' },
         { en: 'A small model, but it floats.', fr: 'Un petit modèle, mais il flotte.' },
         { en: 'Async by nature.', fr: 'Asynchrone de nature.' }
@@ -86,7 +86,7 @@ export const PHRASES = {
         { en: 'I write the test first. Hence the pace.', fr: "J'écris le test d'abord. D'où la lenteur." },
         { en: 'Long-term support, in person.', fr: "Le support à long terme, c'est moi." },
         { en: 'Never broke a build. Yet.', fr: "Jamais cassé un build. Pour l'instant." },
-        { en: 'My shell? On my back.', fr: 'Mon shell\u00a0? Sur mon dos.' },
+        { en: 'My shell? Hardened.', fr: 'Mon shell\u00a0? Blindé.' },
         { en: 'Still on version one.', fr: 'Toujours en version un.' },
         { en: 'I read the docs. All of them.', fr: "J'ai lu la doc. En entier." }
     ],
