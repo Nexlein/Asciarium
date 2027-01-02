@@ -1,8 +1,9 @@
-// The list of fish (docs/design/card-and-list.md, "The list"): every fish swimming, for the keyboard, screen readers, and anyone who
-// would rather read than chase a fish (docs/adr/0010-accessibility-and-motion.md). One Tab stop; each row read aloud as
-// one line, in the words it shows (words.ts: spokenText, docs/adr/0019-list-in-words.md). Over the rows, a search for a
-// fish by its link (search.ts); under them, the links of the fish chosen (link-rows.ts); its foot takes that fish
-// away (take-away.ts), copies its link (fish-link.ts) and reports it (report.ts). Built with textContent.
+// The list of fish (docs/design/card-and-list.md, "The list"): every fish swimming, for the keyboard, screen readers,
+// and anyone who would rather read than chase a fish (docs/adr/0010-accessibility-and-motion.md). One Tab stop; each
+// row read aloud as one line, in the words it shows (words.ts: spokenText, docs/adr/0019-list-in-words.md). Over the
+// rows, a search for a fish by its link (search.ts); under them, the links of the fish chosen (link-rows.ts); its foot
+// takes that fish away (take-away.ts), copies its link (fish-link.ts) and reports it (report.ts). Built with
+// textContent.
 import type { Fish } from '../../../shared/fish.ts';
 import type { Lang } from '../../core/lang.ts';
 import { LOCALES } from '../../core/lang.ts';

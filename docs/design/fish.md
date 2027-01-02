@@ -131,5 +131,5 @@ In the style of the fish's personality, read from its id, or for the owner's fis
 - each character moves on its own, on a far fish too; only the owner's skull moves in one piece. The card never covers them (`lineBox`)
 
 <p align="center">
-    <img src="../media/half-turn.gif" width="480" alt="Close on a few fish in Midnight: one turns round in a scramble, its characters jumbled for a moment, then set again facing the other way, while the others swim on">
+    <img src="../media/half-turn.gif" width="480" alt="Close on a few fish in Midnight: one turns round, its characters coming apart for a moment, then set again facing the other way, while the others swim on">
 </p>

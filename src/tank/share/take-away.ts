@@ -1,6 +1,6 @@
-// Taking a fish away (docs/design/card-and-list.md, "Downloading a fish"; docs/adr/0087-share-and-take-a-fish-away.md): what a
-// Download button opens, wherever it stands (a fish's card, the list's foot, beside the line of the fish just made): a
-// menu that saves the fish's picture or its sticker, or copies it as text.
+// Taking a fish away (docs/design/card-and-list.md, "Downloading a fish"; docs/adr/0087-share-and-take-a-fish-away.md):
+// what a Download button opens, wherever it stands (a fish's card, the list's foot, beside the line of the fish just
+// made): a menu that saves the fish's picture or its sticker, or copies it as text.
 import type { Fish } from '../../../shared/fish.ts';
 import type { Lang } from '../../core/lang.ts';
 import { WORDS } from '../../i18n/dictionaries.ts';

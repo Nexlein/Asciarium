@@ -262,6 +262,29 @@ describe('docs', () => {
         expect(media.filter((file) => statSync(join(ROOT, file)).size > MAX_BYTES)).toEqual([]);
     });
 
+    it('names from the code only sections that exist: docs/<page>.md, "One", "Two" and "Three", or docs/<page>.md#one', () => {
+        const broken: string[] = [];
+        let named = 0;
+        for (const file of FILES.filter((name) => /\.(?:ts|css|html)$/.test(name) && existsSync(join(ROOT, name)))) {
+            // A comment's lines as one: a section's name may run over two
+            const text = read(file).replace(/\n\s*(?:\/\/|\*(?!\/))?\s*/g, ' ');
+            for (const [, page = '', list = ''] of text.matchAll(
+                /(docs\/(?!adr\/)[\w/-]+\.md), ((?:"[^"]+"(?:, | and )?)+)/g
+            )) {
+                const headings = isTracked(page) ? (read(page).match(/^#{1,6} .+$/gm) ?? []) : [];
+                const sections = new Set(headings.map((heading) => heading.replace(/^#+ /, '')));
+                for (const [, section = ''] of list.matchAll(/"([^"]+)"/g)) {
+                    named++;
+                    if (!sections.has(section)) broken.push(`${file}: ${page}, "${section}"`);
+                }
+            }
+            for (const [, page = '', anchor = ''] of text.matchAll(/(docs\/(?!adr\/)[\w/-]+\.md)#([\w-]+)/g))
+                if (!isTracked(page) || !anchors(read(page)).has(anchor)) broken.push(`${file}: ${page}#${anchor}`);
+        }
+        expect(named).toBeGreaterThan(20);
+        expect(broken).toEqual([]);
+    });
+
     it('gives every image a text for screen readers', () => {
         expect(
             DOCS.flatMap((doc) => imagesWithoutAlt(split(read(doc)).prose).map((image) => `${doc}: ${image}`))

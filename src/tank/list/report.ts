@@ -1,6 +1,6 @@
-// Reporting a fish, at the foot of the list of fish (docs/design/card-and-list.md, "The list"): while the visitor's own fish swims,
-// Report reports the fish chosen in the list, once asked again with its name; one report at a time, and a line says
-// what became of it. Built with textContent.
+// Reporting a fish, at the foot of the list of fish (docs/design/card-and-list.md, "The list"): while the visitor's own
+// fish swims, Report reports the fish chosen in the list, once asked again with its name; one report at a time, and a
+// line says what became of it. Built with textContent.
 import type { Lang } from '../../core/lang.ts';
 import type { Member } from '../world/school/cast.ts';
 import type { ReportResult } from '../client/client.ts';

@@ -1,6 +1,6 @@
-// A fish in a file (docs/design/card-and-list.md, "Downloading a fish"; docs/adr/0087-share-and-take-a-fish-away.md): its picture
-// (picture.ts) or its sticker (sticker.ts), a PNG made in the browser. A script of its own, which download.ts fetches:
-// most visitors take no fish away.
+// A fish in a file (docs/design/card-and-list.md, "Downloading a fish"; docs/adr/0087-share-and-take-a-fish-away.md):
+// its picture (picture.ts) or its sticker (sticker.ts), a PNG made in the browser. A script of its own, which
+// download.ts fetches: most visitors take no fish away.
 import type { Fish } from '../../../shared/fish.ts';
 import type { Lang } from '../../core/lang.ts';
 import { paintPicture } from './picture.ts';

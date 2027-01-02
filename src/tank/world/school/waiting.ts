@@ -1,6 +1,6 @@
-// The fish that wait for a place in the tank (docs/design/who-swims.md, "Fish on the page"): those of the latest list, less those
-// that must not come back on this visit, and those made since the page came, which come in first, in their own time.
-// Who takes whose place: cast.ts; when: school.ts. Pure: no page.
+// The fish that wait for a place in the tank (docs/design/who-swims.md, "Fish on the page"): those of the latest list,
+// less those that must not come back on this visit, and those made since the page came, which come in first, in their
+// own time. Who takes whose place: cast.ts; when: school.ts. Pure: no page.
 import type { Fish } from '../../../../shared/fish.ts';
 import { newsOf, span } from './cast.ts';
 import type { Member } from './cast.ts';

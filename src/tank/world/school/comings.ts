@@ -1,6 +1,6 @@
-// How fish come into the world and leave it, drawn or not (docs/design/who-swims.md, "Ways in and out"): each in its own way
-// (Ways) or fading where it swims, out of the world and the page once gone. Who comes and who leaves is the school's to
-// say (school.ts). Pure: no page.
+// How fish come into the world and leave it, drawn or not (docs/design/who-swims.md, "Ways in and out"): each in its
+// own way (Ways) or fading where it swims, out of the world and the page once gone. Who comes and who leaves is the
+// school's to say (school.ts). Pure: no page.
 import { isNamed } from './cast.ts';
 import type { Member } from './cast.ts';
 import { within } from '../chance.ts';

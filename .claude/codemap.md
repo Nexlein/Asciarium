@@ -382,7 +382,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: WaterLife, startWaterLife
   - → ui/motion, tank/draw/water/current-view, tank/passers/murk, tank/draw/parallax, tank/draw/water/plankton-view, tank/pointer, tank/seabed/draw, tank/world/mix, tank/seabed/seabed, tank/world/sim
   - ← tank/late-scripts
-- **words.ts** (340) — The tank's words in the page's language (docs/design/who-swims.md, "Fish on the page", "The card" and "The list"): how many fish swim, th...
+- **words.ts** (340) — The tank's words in the page's language (docs/design/who-swims.md, "Fish on the page"; docs/design/card-and-list.md, "The card" and "The ...
   - exports: countText, fedText, fullText, loadErrorText, describedText, dateText, daysText, numberText, marksText, statesText, askText, reportText, ownText, longDateText, longDaysText, sinceText, doingText, spokenText, colourText, drawnText, nameCountText, nameErrorText, notAddedText, makeFailedText, linkedHereText, searchFoundText, linkedGoneText, downloadName, madeText, shareText, shareButtonText, shareButtonName, linkErrorText, linksText, linksTabText, linksOfText
   - → shared/api, shared/fish, shared/links, shared/name, shared/owner, shared/time, core/lang, i18n/dictionaries, tank/world/school/cast, tank/world/sim, tank/colours/colours, tank/client/client
   - ← server/fish-page, server/picture/draw, tank/attention, tank/card/facts, tank/first-load, tank/list/list, tank/list/report, tank/list/search, tank/maker/maker-fields, tank/maker/maker, tank/own, tank/panes/feed-button, tank/panes/link-fields, tank/panes/my-links, tank/picture/picture, tank/share/fish-text, tank/share/share-button, tank/share/take-away, tank/status-lines

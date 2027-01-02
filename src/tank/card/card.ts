@@ -1,10 +1,11 @@
-// A fish's card (docs/design/card-and-list.md, "The card"): a pane of frosted glass beside the fish the visitor looks at, with the
-// fish drawn big, its name and number, what it is up to, the day it was made and its days in the tank, and the marks of
-// the visitor's own fish and the newest, its links (link-rows.ts), and two buttons by the fish: one to copy its link
-// (fish-link.ts), one to take it away in a file or as text (take-away.ts). Built with textContent and placed by its
-// transform: the only layout it reads is its own size, when it shows, when what its fish is up to changes and when the
-// tank is laid out again (a font come in). Hidden from screen readers, its links and its buttons out of the Tab order:
-// the list of fish (list.ts) gives them the same words, links and buttons (docs/adr/0010-accessibility-and-motion.md).
+// A fish's card (docs/design/card-and-list.md, "The card"): a pane of frosted glass beside the fish the visitor looks
+// at, with the fish drawn big, its name and number, what it is up to, the day it was made and its days in the tank, and
+// the marks of the visitor's own fish and the newest, its links (link-rows.ts), and two buttons by the fish: one to
+// copy its link (fish-link.ts), one to take it away in a file or as text (take-away.ts). Built with textContent and
+// placed by its transform: the only layout it reads is its own size, when it shows, when what its fish is up to changes
+// and when the tank is laid out again (a font come in). Hidden from screen readers, its links and its buttons out of
+// the Tab order: the list of fish (list.ts) gives them the same words, links and buttons
+// (docs/adr/0010-accessibility-and-motion.md).
 import { isOwners } from '../../../shared/owner.ts';
 import type { Lang } from '../../core/lang.ts';
 import { WORDS } from '../../i18n/dictionaries.ts';
