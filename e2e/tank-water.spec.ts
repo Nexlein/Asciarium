@@ -324,8 +324,11 @@ test.describe('crumbs left on the sand', () => {
     test('cloud the water once there are too many, and it clears', async ({ page, desktopOnly }) => {
         desktopOnly('a mouse');
         await boot(page, 0);
+        // The crab keeps to the clock: where the engine is short of frames, it is quick next to the tank's world, and
+        // would eat them all before the water clouds
+        await holdCrab(page);
         const murk = page.locator('.tank .murk');
-        await feed(page, 5, page.viewportSize()!.width * 0.4);
+        await feed(page, 5, page.viewportSize()!.width * 0.5);
         await playUntil(page, async () => (await murk.count()) > 0, true, 60);
         await playUntil(page, async () => (await page.locator('.crumb').count()) + (await murk.count()), 0, 60);
     });
