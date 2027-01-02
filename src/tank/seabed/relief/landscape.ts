@@ -1,7 +1,8 @@
 // The seabed's landscape in pixels (docs/adr/0085-the-whole-seabed-in-three-styles.md): a rock with its cave, a stalk
 // of kelp, a tuft of grass, each drawn from rules and ranges (docs/adr/0030-the-decor-is-generated-from-rules.md) and
 // as large as its characters are (src/tank/seabed/pieces.ts). Pure: no page.
-import type { Limb, Place } from '../../low-poly/solids.ts';
+import type { Limb } from '../../low-poly/solids.ts';
+import type { Place } from '../../world/geometry.ts';
 import type { Grain, Relief } from '../../low-poly/relief.ts';
 import { PIXEL } from '../../pixel-art/rows.ts';
 import { drawCount, within } from '../../world/chance.ts';

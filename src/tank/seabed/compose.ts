@@ -7,7 +7,7 @@
 import { keysOf } from '../../../shared/json.ts';
 import { OVERHANG } from '../screen/bounds.ts';
 import type { Screen } from '../world/screen-kind.ts';
-import { clamp } from '../world/sim.ts';
+import { clamp } from '../world/geometry.ts';
 import { drawNear, drawOne, drawUpTo, drawWeighted, seeded, shuffled, within } from '../world/chance.ts';
 import type { Range } from '../world/chance.ts';
 import { MOTIF_STYLES, styler } from '../world/mix.ts';

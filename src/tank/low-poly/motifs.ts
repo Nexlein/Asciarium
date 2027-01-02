@@ -5,7 +5,8 @@
 import { drawCount, within } from '../world/chance.ts';
 import type { Random } from '../world/chance.ts';
 import { cap, facesOf, near, quad, ring, roundAt } from './solids.ts';
-import type { Place, Point, Solid } from './solids.ts';
+import type { Point, Solid } from './solids.ts';
+import type { Place } from '../world/geometry.ts';
 
 /** What a motif's face is painted with: the colour around it, at the tone its light gives it; or that colour held
  * lighter, darker or thin, as a pixel motif's (TONES in src/tank/pixel-art/rows.ts). */

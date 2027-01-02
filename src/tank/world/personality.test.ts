@@ -20,6 +20,9 @@ function expectFair(count: Map<string, number>, styles: readonly string[]): void
     for (const style of styles) expect(count.get(style), style).toBeGreaterThan((MANY.length / styles.length) * 0.8);
 }
 
+/** Every swim, the calmest first: how lively a fish is sets its speed, and the rest with it. */
+const byLiveliness = () => MANY.map(({ swim }) => swim).toSorted((a, b) => a.speed - b.speed);
+
 describe("a fish's personality", () => {
     it('gives each fish its own temper: loners and sociable ones, curious or not, bold or timid', () => {
         for (const trait of ['social', 'curious', 'bold'] as const) {
@@ -70,20 +73,18 @@ describe("a fish's personality", () => {
         for (const count of tenths) expect(count).toBeGreaterThan(MANY.length * 0.08);
     });
 
-    it('goes quicker and beats faster the livelier it is', () => {
-        const byEnergy = MANY.map(({ swim }) => swim).toSorted((a, b) => a.energy - b.energy);
-        const speeds = byEnergy.map((swim) => swim.speed);
-        expect(speeds).toEqual(speeds.toSorted((a, b) => a - b));
-        expect(speeds[0]).toBeGreaterThanOrEqual(12);
-        expect(speeds.at(-1)).toBeLessThanOrEqual(44);
-        const [calm, lively] = [byEnergy.slice(0, 600), byEnergy.slice(-600)];
+    it('goes at a cruise within its range, and beats faster the livelier it is', () => {
+        const all = byLiveliness();
+        expect(all[0]!.speed).toBeGreaterThanOrEqual(12);
+        expect(all.at(-1)!.speed).toBeLessThanOrEqual(44);
+        const [calm, lively] = [all.slice(0, 600), all.slice(-600)];
         const mean = (list: typeof calm) => list.reduce((sum, swim) => sum + swim.beat, 0) / list.length;
         expect(mean(lively)).toBeGreaterThan(mean(calm) + 3);
     });
 
     it('speeds up sooner and darts off harder the livelier it is', () => {
-        const byEnergy = MANY.map(({ swim }) => swim).toSorted((a, b) => a.energy - b.energy);
-        const [calm, lively] = [byEnergy[0]!, byEnergy.at(-1)!];
+        const all = byLiveliness();
+        const [calm, lively] = [all[0]!, all.at(-1)!];
         expect(lively.habits.start).toBeLessThan(calm.habits.start);
         expect(lively.habits.dash).toBeGreaterThan(calm.habits.dash);
     });

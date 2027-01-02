@@ -19,7 +19,7 @@ export const CAST_SIZE = { wide: 24, phone: 10 } as const;
 /** Seconds of the world's time between two swaps, drawn between these. */
 export const SWAP_WAIT = [15, 30] as const;
 /** Seconds of the world's time the owner's fish takes before it first comes, then stays, then is away, each drawn
- * between these ([ADR 0068](../../../docs/adr/0068-the-owner-s-fish.md)): soon enough for every visitor to see it, and
+ * between these (docs/adr/0068-the-owner-s-fish.md): soon enough for every visitor to see it, and
  * back sooner than the others once many fish wait for a place. */
 export const VISITS = { first: [5, 25], stay: [60, 120], away: [90, 240] } as const;
 /** Fish made elsewhere meanwhile (School.hear): how many of them come in at most, the latest, the others waiting for a

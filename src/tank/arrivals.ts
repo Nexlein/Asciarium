@@ -19,7 +19,8 @@ import type { Parallax } from './draw/parallax.ts';
 import { personalityOf } from './world/personality.ts';
 import { fishSize, lineWidth, nameOverhang } from './draw/fish/fish-sizes.ts';
 import type { Coming, Entrance, Ways } from './world/school/comings.ts';
-import { clamp, cruiseOf, sideTime } from './world/sim.ts';
+import { cruiseOf, sideTime } from './world/sim.ts';
+import { clamp } from './world/geometry.ts';
 import type { Launch, Swimmer, World } from './world/sim.ts';
 
 /** In past the wall on `side`, its line's middle at `middle`, facing the tank: as far out as nothing of it shows, and

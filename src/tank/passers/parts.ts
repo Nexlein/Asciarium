@@ -3,7 +3,8 @@
 // made from these (facets.ts, pixels.ts, characters.ts), so it moves alike in each. A unit is a CSS pixel, its middle
 // at 0, 0; it looks right, or at the viewer. Pure: no page.
 import { placeAt } from '../low-poly/solids.ts';
-import type { Place, Point, Seen } from '../low-poly/solids.ts';
+import type { Point, Seen } from '../low-poly/solids.ts';
+import type { Place } from '../world/geometry.ts';
 import type { Tint } from '../low-poly/tints.ts';
 
 /** A part of a creature, and what it is written in, in characters (characters.ts), nothing where only its drawings show

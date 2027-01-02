@@ -2,7 +2,8 @@
 // a seahorse, each drawn from rules and ranges (docs/adr/0030-the-decor-is-generated-from-rules.md), its poses as many
 // as in pixels (src/tank/seabed/figures/), so it lives the same way. Pure: no page.
 import { facesOf, limb, mesh, moved, near, placeAt, ring, roundAt } from '../../low-poly/solids.ts';
-import type { Place, Point } from '../../low-poly/solids.ts';
+import type { Point } from '../../low-poly/solids.ts';
+import type { Place } from '../../world/geometry.ts';
 import { drawCount, drawOne, drawWeighted, within } from '../../world/chance.ts';
 import type { Random } from '../../world/chance.ts';
 import { eye, framed, stone, strip } from './model.ts';

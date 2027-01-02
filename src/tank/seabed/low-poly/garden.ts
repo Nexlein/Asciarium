@@ -3,7 +3,8 @@
 // (docs/adr/0030-the-decor-is-generated-from-rules.md), about as large as its characters are
 // (src/tank/seabed/pieces.ts). Pure: no page.
 import { facesOf, limb, mesh, near, roundAt, upFrom } from '../../low-poly/solids.ts';
-import type { Place, Point, Solid } from '../../low-poly/solids.ts';
+import type { Point, Solid } from '../../low-poly/solids.ts';
+import type { Place } from '../../world/geometry.ts';
 import { drawCount, within } from '../../world/chance.ts';
 import type { Random } from '../../world/chance.ts';
 import { GRID } from '../grid.ts';

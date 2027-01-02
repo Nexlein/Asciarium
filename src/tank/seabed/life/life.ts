@@ -7,7 +7,7 @@ import { endless, holdAll, motionPaused, prefersReducedMotion } from '../../../u
 import { between, within } from '../../world/chance.ts';
 import { startCrab } from './crab.ts';
 import { startCrawler } from './crawler.ts';
-import type { DrawnSeabed, Posed } from '../draw.ts';
+import type { DrawnSeabed, Posed } from '../drawn.ts';
 import type { Grazed, Grazer, Morsel } from './grazing.ts';
 import type { Living } from '../types.ts';
 

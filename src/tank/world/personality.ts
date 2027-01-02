@@ -37,8 +37,6 @@ export type Move = (typeof MOVES)[number];
 
 /** How a fish swims. */
 export interface Swim {
-    /** From calm (0) to lively (1): sets its speed and its beat. */
-    energy: number;
     body: Body;
     /** Radians per second of its body's wave at cruise. */
     beat: number;
@@ -158,7 +156,6 @@ const OWNERS_WANDER = [12, 35] as const;
 /** The swim the maker's preview shows before its fish has an id, and the tests' fish swim: the tank's first, the same
  * for every fish. */
 export const PLAIN_SWIM: Swim = {
-    energy: 0.5,
     body: { head: 0.15, growth: 1.4, span: 10, sway: 0.07 },
     beat: 7,
     speed: 28,
@@ -204,7 +201,6 @@ function drawSwim(random: Random): Swim {
     const energy = random();
     const style = drawOne(random, PATHS);
     return {
-        energy,
         body: {
             head: within(random, kind.head),
             growth: within(random, kind.growth),

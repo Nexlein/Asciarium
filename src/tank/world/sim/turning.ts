@@ -3,7 +3,8 @@
 import { drawOne } from '../chance.ts';
 import { TURN_STYLES, aheadOf, drawTurn, poseOf } from '../turns.ts';
 import type { Turn, TurnStyle } from '../turns.ts';
-import { bobbed, clamp, laneAt, lineOf, room, shapeOf } from './place.ts';
+import { bobbed, laneAt, lineOf, room, shapeOf } from './place.ts';
+import { clamp } from '../geometry.ts';
 import type { Box, Swimmer, World } from './types.ts';
 
 /** Where a fish's left edge is once `turn` ends, from where it is: its head where the turn puts it, facing round. */

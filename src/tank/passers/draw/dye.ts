@@ -1,9 +1,7 @@
 // A creature's colours as it takes others (docs/adr/0077-passers-by.md): every one of them on its way from what it was
 // to what it will be, its hue the shorter way round. Pure: no page.
-import type { Lch, Paint } from '../../low-poly/tones.ts';
-import type { Tint } from '../../low-poly/tints.ts';
-
-export type Paints = Readonly<Record<Tint, Paint>>;
+import type { Lch } from '../../low-poly/tones.ts';
+import type { Paints, Tint } from '../../low-poly/tints.ts';
 
 function between({ l, c, h }: Lch, to: Lch, far: number): Lch {
     const turn = ((((to.h - h) % 360) + 540) % 360) - 180;

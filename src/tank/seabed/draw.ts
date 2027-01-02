@@ -1,17 +1,17 @@
 // Puts a composed seabed (compose.ts) in the page (docs/adr/0028-the-seabed-is-drawn-at-random.md): the still
 // characters as one block of text, the solid sand and rock under them as shapes cut to their outline, the far dunes
 // in the far plane, the living things each in an element of their own (elements.ts) for src/tank/seabed/life/life.ts to
-// move, and the sediment under the footer's links. Every style goes through the CSSOM and every character through
-// textContent (docs/architecture.md#rules).
+// move (drawn.ts), and the sediment under the footer's links. Every style goes through the CSSOM and every character
+// through textContent (docs/architecture.md#rules).
 import { OVERHANG } from '../screen/bounds.ts';
 import { facetArt } from '../low-poly/svg.ts';
 import { motifArt } from '../pixel-art/svg.ts';
-import { clamp } from '../world/sim.ts';
+import { clamp } from '../world/geometry.ts';
 import { art, fill, firstShown, glyph, litArt, mass, placed, placedArt, stand, stepsOf } from './elements.ts';
-import type { Place, Styled } from './elements.ts';
+import type { Bed, Styled } from './elements.ts';
 import { GRID } from './grid.ts';
 import type { Sprite } from './grid.ts';
-import type { Crawling } from './life/crawler.ts';
+import type { Crawler, DrawnSeabed, Leaning, Posed } from './drawn.ts';
 import type { Way } from './life/grazing.ts';
 import { ROAM, cellsOf, facesLeft, sizeOf } from './looks.ts';
 import { PLUME_IN, anglesOf, stalk } from './pieces.ts';
@@ -26,59 +26,6 @@ const ROCK_LIFT = 3;
 /** The far dunes stand this many rows over the floor's foot. */
 const BACK_RISE = 3;
 
-/** Something that shows one of its poses at a time: a worm's plume out or in, a clam shut or open, eyes open or
- * blinking, sea flowers open or shut, a hermit crab out of its shell or in it, a chest shut or open. */
-export interface Posed {
-    kind: 'plume' | 'clam' | 'eyes' | 'bloom' | 'hermit' | 'chest';
-    living: Living;
-    poses: [Styled, Styled];
-}
-
-/** What crawls on the sand. */
-interface Crawler extends Crawling {
-    living: Living;
-}
-
-/** The seabed in the page: what moves, by how it moves, and how to take it all out. */
-export interface DrawnSeabed {
-    /** Kelp and grass, which lean from their foot. */
-    sways: { living: Living; element: Styled; kind: 'kelp' | 'grass' }[];
-    anemones: { living: Living; tentacles: Styled[] }[];
-    posed: Posed[];
-    snails: Crawler[];
-    seahorses: { living: Living; element: Styled }[];
-    /** Shrimps, their legs one way then the other. */
-    shrimps: (Crawler & { steps: [Styled, Styled] })[];
-    /** What drifts through hues: a garden's corals, sea flowers. */
-    glows: { living: Living; elements: Styled[] }[];
-    /** The crab, its two steps, its stop with claws up, and the ways it may cross: along the sand line and, if the
-     * floor has rocks, over them; a point per column, in pixels from the floor's foot. */
-    crab?: {
-        element: HTMLElement;
-        walk: HTMLElement;
-        halt: Styled;
-        steps: [Styled, Styled];
-        ways: [Way, ...Way[]];
-        /** How wide it is, in pixels. */
-        wide: number;
-        tempo: number;
-    };
-    /** The top of what stands on the floor, sand or rock, in rows over the floor's foot, a column each from the
-     * plane's left; the layer they stand in, and its columns' width: crumbs of food rest there (world/sim/meals.ts). */
-    sand: { layer: HTMLElement; cell: number; tops: number[] };
-    /** What leans in a current (src/tank/draw/water/current-view.ts). */
-    leaning: Leaning[];
-    remove(): void;
-}
-
-/** What stands and leans from its foot, all its poses alike: its kind, which says how supple it is, and where it is
- * across the tank, in pixels. */
-export interface Leaning {
-    elements: readonly (HTMLElement | SVGElement)[];
-    kind: 'kelp' | 'grass' | 'bloom' | 'plume' | 'anemone' | 'seahorse';
-    x: number;
-}
-
 /** Where the seabed goes: the floor's plane, the far plane, and the footer if the page has one. */
 export interface SeabedParts {
     floor: HTMLElement;
@@ -88,32 +35,32 @@ export interface SeabedParts {
 
 /** Draws a rock: in pixels, cut for the page's own columns; in low poly over them, whatever their width; or the solid
  * mass under its characters. */
-function rockOf({ col, row, profile, cut }: Seabed['rocks'][number], place: Place): void {
+function rockOf({ col, row, profile, cut }: Seabed['rocks'][number], bed: Bed): void {
     if (!cut) {
         const foot = `${GRID.base + row * GRID.line}px`;
-        mass('seabed-rock', place, col, 0, profile, ROCK_LIFT).style.bottom = foot;
+        mass('seabed-rock', bed, col, 0, profile, ROCK_LIFT).style.bottom = foot;
         return;
     }
     const svg = litArt(cut);
     // Named for the browser tests alone (e2e/tank-seabed.spec.ts)
     svg.classList.add('seabed-cut');
     if ('solid' in cut) {
-        svg.setAttribute('width', (profile.length * place.cell).toFixed(1));
+        svg.setAttribute('width', (profile.length * bed.cell).toFixed(1));
         svg.setAttribute('preserveAspectRatio', 'none');
     }
-    stand(svg, place.cell, { col, row });
-    place.layer.append(svg);
+    stand(svg, bed.cell, { col, row });
+    bed.layer.append(svg);
 }
 
 /** What sways from its foot: a drawing in its style, or a stalk of kelp or a tuft of grass in characters. */
-function swaying(place: Place, living: Seabed['kelp'][number] | Seabed['grass'][number]): Styled {
+function swaying(bed: Bed, living: Seabed['kelp'][number] | Seabed['grass'][number]): Styled {
     if ('look' in living) {
-        const element = placedArt(living.look, place, living);
+        const element = placedArt(living.look, bed, living);
         element.classList.add('sb-sway');
         return element;
     }
-    if ('sprite' in living) return fill(placed('pre', 'sb-sway', place, living), living.sprite);
-    const element = placed('pre', living.far ? 'sb-kelp sb-kelp-far' : 'sb-kelp', place, living);
+    if ('sprite' in living) return fill(placed('pre', 'sb-sway', bed, living), living.sprite);
+    const element = placed('pre', living.far ? 'sb-kelp sb-kelp-far' : 'sb-kelp', bed, living);
     element.textContent = stalk(living.height, living.turns);
     return element;
 }
@@ -121,10 +68,10 @@ function swaying(place: Place, living: Seabed['kelp'][number] | Seabed['grass'][
 /** An anemone, as the page draws its own (index.html) but in a shape of its own: its tentacles fanned out from its
  * core, in its hues. In pixels or in low poly, each tentacle drawn at its angle over its core; mixed, some beads in
  * pixels. */
-function anemone(place: Place, living: Seabed['anemones'][number]) {
+function anemone(bed: Bed, living: Seabed['anemones'][number]) {
     const { hue, tip, shape, drawing } = living;
     // Its core sits on the sand line
-    const element = placed('div', 'anemone', place, living, 2);
+    const element = placed('div', 'anemone', bed, living, 2);
     element.style.setProperty('--hue', String(hue));
     element.style.setProperty('--tip', String(tip));
     const tentacles = tentaclesOf(shape, drawing);
@@ -170,18 +117,18 @@ function tentaclesOf(shape: AnemoneShape, drawing: AnemoneDrawing): Styled[] {
 }
 
 /** What shows one of its poses at a time, each pose over the other. */
-function posedOf(place: Place, seabed: Seabed): Posed[] {
+function posedOf(bed: Bed, seabed: Seabed): Posed[] {
     const inText = (kind: Posed['kind'], living: Living, sprites: [Sprite, Sprite]): Posed => {
-        const posedAs = (sprite: Sprite) => fill(placed('pre', 'seabed-pose', place, living), sprite);
+        const posedAs = (sprite: Sprite) => fill(placed('pre', 'seabed-pose', bed, living), sprite);
         return { kind, living, poses: firstShown([posedAs(sprites[0]), posedAs(sprites[1])]) };
     };
     const inArt = (kind: Posed['kind'], living: Creature): Posed => {
-        const posedAs = (index: number) => placedArt(living.look, place, living, index);
+        const posedAs = (index: number) => placedArt(living.look, bed, living, index);
         return { kind, living, poses: firstShown([posedAs(0), posedAs(1)]) };
     };
     // A chest's poses in a box of their size, which the tank finds to let bubbles out from (src/tank/screen/measure.ts)
     const chest = (living: Creature): Posed => {
-        const box = placed('div', 'seabed-chest', place, living);
+        const box = placed('div', 'seabed-chest', bed, living);
         const poses = stepsOf(living.look, box);
         box.style.width = `${poses[0].getAttribute('width')}px`;
         box.style.height = `${poses[0].getAttribute('height')}px`;
@@ -223,7 +170,7 @@ function across(heights: number[], wide: number, cell: number): Way {
 }
 
 /** What crawls on the sand, in its element: where it stands, and the way it may take. */
-function crawling({ cell }: Place, { level, column }: Seabed, living: Creature, element: Styled): Crawler {
+function crawling({ cell }: Bed, { level, column }: Seabed, living: Creature, element: Styled): Crawler {
     const { thing } = living.look;
     const { wide } = sizeOf(thing);
     const [left, right] = [OVERHANG, level.length * cell - OVERHANG];
@@ -241,9 +188,9 @@ function crawling({ cell }: Place, { level, column }: Seabed, living: Creature, 
 
 /** The crab, out of sight till it crosses: its two steps, its stop, and the ways it may take, over rocks `tops` high if
  * the floor has some. */
-function crabOf(place: Place, seabed: Seabed, tops: number[]): DrawnSeabed['crab'] {
+function crabOf(bed: Bed, seabed: Seabed, tops: number[]): DrawnSeabed['crab'] {
     if (!seabed.crab) return undefined;
-    const element = placed('div', 'seabed-crab', place, { col: 0, row: 0 });
+    const element = placed('div', 'seabed-crab', bed, { col: 0, row: 0 });
     element.hidden = true;
     const walk = document.createElement('div');
     walk.className = 'seabed-walk';
@@ -253,9 +200,9 @@ function crabOf(place: Place, seabed: Seabed, tops: number[]): DrawnSeabed['crab
     halt.style.opacity = '0';
     element.append(walk, halt);
     const { cols: wide } = cellsOf(look.thing, seabed.column);
-    const ways: [Way, ...Way[]] = [across(seabed.level, wide, place.cell)];
-    if (seabed.rocks.length) ways.push(across(tops, wide, place.cell));
-    return { element, walk, halt, steps, ways, wide: wide * place.cell, tempo };
+    const ways: [Way, ...Way[]] = [across(seabed.level, wide, bed.cell)];
+    if (seabed.rocks.length) ways.push(across(tops, wide, bed.cell));
+    return { element, walk, halt, steps, ways, wide: wide * bed.cell, tempo };
 }
 
 /** What was drawn of what stands by its foot, flowers and plumes among what is posed. */
@@ -301,7 +248,7 @@ export function drawSeabed(seabed: Seabed, { floor, far, foot }: SeabedParts, ce
     const layer = document.createElement('div');
     layer.className = 'seabed';
     floor.replaceChildren(layer);
-    const place: Place = { layer, cell };
+    const bed: Bed = { layer, cell };
     const back = document.createElement('div');
     back.className = 'seabed-back';
     // Over the far kelp, under the far fish
@@ -310,35 +257,33 @@ export function drawSeabed(seabed: Seabed, { floor, far, foot }: SeabedParts, ce
 
     // Back to front, each drawn over those before: kelp behind the rocks, the rocks' and the sand's solid shapes, the
     // characters, the living things
-    const kelp = seabed.kelp.map((living) => ({ living, element: swaying(place, living), kind: 'kelp' as const }));
-    for (const rock of seabed.rocks) rockOf(rock, place);
-    mass('seabed-ground', place, 0, GRID.base, seabed.level).style.bottom = '0px';
-    fill(placed('pre', 'seabed-grid', place, { col: 0, row: 0 }), seabed.grid);
-    const grass = seabed.grass.map((living) => ({ living, element: swaying(place, living), kind: 'grass' as const }));
-    const anemones = seabed.anemones.map((living) => anemone(place, living));
-    const posed = posedOf(place, seabed);
+    const kelp = seabed.kelp.map((living) => ({ living, element: swaying(bed, living), kind: 'kelp' as const }));
+    for (const rock of seabed.rocks) rockOf(rock, bed);
+    mass('seabed-ground', bed, 0, GRID.base, seabed.level).style.bottom = '0px';
+    fill(placed('pre', 'seabed-grid', bed, { col: 0, row: 0 }), seabed.grid);
+    const grass = seabed.grass.map((living) => ({ living, element: swaying(bed, living), kind: 'grass' as const }));
+    const anemones = seabed.anemones.map((living) => anemone(bed, living));
+    const posed = posedOf(bed, seabed);
     const corals = seabed.corals.map((living) => ({
         living,
         elements: [
             'sprite' in living
-                ? fill(placed('pre', 'seabed-pose', place, living), living.sprite)
-                : placedArt(living.look, place, living)
+                ? fill(placed('pre', 'seabed-pose', bed, living), living.sprite)
+                : placedArt(living.look, bed, living)
         ]
     }));
-    const snails = seabed.snails.map((living) =>
-        crawling(place, seabed, living, placedArt(living.look, place, living))
-    );
+    const snails = seabed.snails.map((living) => crawling(bed, seabed, living, placedArt(living.look, bed, living)));
     const seahorses = seabed.seahorses.map((living) => {
-        const element = placedArt(living.look, place, living);
+        const element = placedArt(living.look, bed, living);
         element.classList.add('seabed-seahorse');
         return { living, element };
     });
-    for (const prop of seabed.props) placedArt(prop.look, place, prop);
+    for (const prop of seabed.props) placedArt(prop.look, bed, prop);
     const shrimps = seabed.shrimps.map((living) => {
-        const element = placed('div', 'seabed-shrimp', place, living);
-        return { ...crawling(place, seabed, living, element), steps: stepsOf(living.look, element) };
+        const element = placed('div', 'seabed-shrimp', bed, living);
+        return { ...crawling(bed, seabed, living, element), steps: stepsOf(living.look, element) };
     });
-    const crab = crabOf(place, seabed, tops);
+    const crab = crabOf(bed, seabed, tops);
     const sediment = foot && sedimentIn(foot, seabed.sediment);
     const flowers = posed.filter(({ kind }) => kind === 'bloom');
     const rooted = { sways: [...kelp, ...grass], anemones, posed, seahorses };

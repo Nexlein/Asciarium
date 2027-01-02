@@ -11,7 +11,7 @@ import { NEAR } from './draw/parallax.ts';
 import type { Parallax } from './draw/parallax.ts';
 import { createPlankton } from './draw/water/plankton-view.ts';
 import type { Stir } from './pointer.ts';
-import type { Leaning } from './seabed/draw.ts';
+import type { Leaning } from './seabed/drawn.ts';
 import type { Mix } from './world/mix.ts';
 import type { SeabedHandle } from './seabed/seabed.ts';
 import { MAX_GAP, clearSand, leftovers, letCurrents, middleOf } from './world/sim.ts';

@@ -7,6 +7,7 @@ import { BODIES, EYES, TAILS } from '../../../shared/fish.ts';
 import { within } from './chance.ts';
 import type { Range } from './chance.ts';
 import { smooth } from './easing.ts';
+import { clamp } from './geometry.ts';
 
 export const TURN_STYLES = ['u', 'stack', 'depth', 'ribbon', 'pivot', 'snap', 'scramble', 'leap'] as const;
 export type TurnStyle = (typeof TURN_STYLES)[number];
@@ -168,7 +169,6 @@ export interface Pose {
     noise?: string;
 }
 
-const clamp = (value: number, low: number, high: number) => Math.min(Math.max(value, low), high);
 const sideOf = (random: () => number): 1 | -1 => (random() < 0.5 ? 1 : -1);
 
 /** Draws a turn of `style` for a fish of `shape`: its chances, within RANGES. */

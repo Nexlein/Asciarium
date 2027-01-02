@@ -5,6 +5,7 @@
 import { between, drawCount, drawNear, within } from '../chance.ts';
 import type { Random, Range } from '../chance.ts';
 import type { Fall } from './sky.ts';
+import { clamp } from '../geometry.ts';
 
 /** A piece of the weather: its middle across, and its middle down (a floe's top), in pixels; how wide it is, in
  * pixels, at its full size, and how much of that size it shows; its opacity; how far it leans, in degrees. */
@@ -84,7 +85,7 @@ export interface Surface {
 }
 
 /** How many thousand pixels of water the weather is counted along. */
-const thousands = (width: number) => Math.min(Math.max(width, COUNTED[0]), COUNTED[1]) / 1000;
+const thousands = (width: number) => clamp(width, ...COUNTED) / 1000;
 
 /** What lands, and how it looks at its `age`, in seconds. */
 interface Landing {

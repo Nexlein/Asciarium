@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { lightOf } from './light.ts';
-import type { Place } from './solids.ts';
+import type { Place } from '../world/geometry.ts';
 import { lit, reliefsOf, runsOf, toneOf } from './relief.ts';
 import type { Stroke } from './relief.ts';
 

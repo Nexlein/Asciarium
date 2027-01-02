@@ -5,6 +5,7 @@ import { drawSeed, seeded, within } from '../world/chance.ts';
 import type { Point } from './solids.ts';
 import { STEPS } from './tones.ts';
 import type { Step } from './tones.ts';
+import { clamp } from '../world/geometry.ts';
 
 export interface Light {
     /** Where it comes from: a step long. */
@@ -63,7 +64,7 @@ function facing(points: readonly Point[]): Point {
 export function stepAt([x, y, z]: Point, { from, clear }: Light, calm = 1): Step {
     const square = x * from[0] + y * from[1] + z * from[2];
     const step = Math.round((0.5 + (square - 0.5) * clear * calm) * SPREAD.over - SPREAD.under);
-    return Math.min(STEPS.length - 1, Math.max(0, step)) as Step;
+    return clamp(step, 0, STEPS.length - 1) as Step;
 }
 
 /** A face's tone in this light. */

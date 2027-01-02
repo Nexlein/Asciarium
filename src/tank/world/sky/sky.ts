@@ -12,6 +12,8 @@ import { seasonOf } from './season.ts';
 import type { Season } from './season.ts';
 import { drawStars } from './stars.ts';
 import type { Star } from './stars.ts';
+import { clamp } from '../geometry.ts';
+import { DAY_MS } from '../../../../shared/time.ts';
 
 type Phase = 'dawn' | 'day' | 'dusk' | 'night';
 export type Weather = 'clear' | 'clouds' | 'overcast' | 'rain' | 'snow';
@@ -141,7 +143,6 @@ export interface SkyPlan {
 /** The length of the moon's month, in days, and a new moon it is counted from (2000-01-06, 18:14 UTC). */
 const SYNODIC_DAYS = 29.530588853;
 const NEW_MOON_MS = Date.UTC(2000, 0, 6, 18, 14);
-const DAY_MS = 86_400_000;
 
 /** How high a cloud or a bird flies, from just over the horizon to just under the top (SkyPiece's `up`). */
 const UP = [0.25, 0.95] as const;
@@ -229,7 +230,7 @@ export function planSky(now: Date, random: Random, { screen, wide, southern, mix
     const phase = phaseAt(hours);
     const weather = drawWeather(random, seasonOf(now, southern));
     const rare = drawRare(random, phase, weather);
-    const share = screen === 'phone' ? PHONE_SHARE : Math.min(Math.max(wide / WIDE.usual, 1), WIDE.most);
+    const share = screen === 'phone' ? PHONE_SHARE : clamp(wide / WIDE.usual, 1, WIDE.most);
     const grey = weather !== 'clear' && weather !== 'clouds';
     const piece = (kind: 'cloud' | 'bird', drift: number): SkyPiece => ({
         ...drawLook(random, mix, kind),

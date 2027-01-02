@@ -12,7 +12,7 @@ export type { Crumb } from './sim/crumbs.ts';
 export { clearSand, full, leftovers, pinchNews, scatter } from './sim/meals.ts';
 export { doing } from './sim/minds.ts';
 export type { Doing } from './sim/minds.ts';
-export { STEP, clamp, inSight, middleOf, swimmerOf } from './sim/place.ts';
+export { STEP, inSight, middleOf, swimmerOf } from './sim/place.ts';
 export { RIPPLE_LIFE, ripple } from './sim/ripples.ts';
 export { pointAt } from './sim/sights.ts';
 export { hold, release } from './sim/swim.ts';

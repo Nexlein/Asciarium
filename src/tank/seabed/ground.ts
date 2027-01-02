@@ -2,7 +2,7 @@
 // sand's surface line and grains under it, and the rules for laying a piece down. A piece settles on a patch of sand
 // levelled under it, never on a slope, so it neither hangs in the water nor sinks unevenly. Rows count up from the
 // grid's foot. Pure: no page.
-import { clamp } from '../world/sim.ts';
+import { clamp } from '../world/geometry.ts';
 import { drawOne, within } from '../world/chance.ts';
 import type { Random, Range } from '../world/chance.ts';
 import type { Budget } from './budget.ts';

@@ -13,7 +13,7 @@ import type { Sprite } from './grid.ts';
 import { anemone } from './low-poly/garden.ts';
 import type { FacetedAnemone } from './low-poly/garden.ts';
 import { tintsOf } from '../low-poly/tints.ts';
-import type { Paints } from './looks.ts';
+import type { Paints } from '../low-poly/tints.ts';
 import * as motifs from './motifs.ts';
 import { anglesOf } from './pieces.ts';
 import type { AnemoneShape, TubeShape } from './pieces.ts';

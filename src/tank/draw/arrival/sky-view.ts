@@ -33,6 +33,7 @@ import type { Fall, Look, SkyPiece, SkyPlan } from '../../world/sky/sky.ts';
 import { percent, put } from '../put.ts';
 import type { Drawing } from '../put.ts';
 import { putStar } from './star-view.ts';
+import { clamp } from '../../world/geometry.ts';
 
 /** How far down the sky its stars go, a share of its height, over the horizon's haze. */
 const STARS_OVER = 0.9;
@@ -219,7 +220,7 @@ function paintRainbow(sky: HTMLElement, look: Look, across: number, random: Rand
             if (light) path.setAttribute('opacity', light.toFixed(2));
         });
     const inside = radius - thick * RAINBOW.length;
-    const high = Math.min(FONT.rainbow, Math.max(BOW.small, thick));
+    const high = clamp(thick, BOW.small, FONT.rainbow);
     const cell = { wide: high * COLUMN, high };
     const bands = () =>
         RAINBOW.map((colour, band) => {

@@ -13,7 +13,7 @@ import { motifArt } from '../../pixel-art/svg.ts';
 import { screen } from '../../screen/screen.ts';
 import { GRID } from '../../seabed/grid.ts';
 import { art } from '../../seabed/elements.ts';
-import type { Leaning } from '../../seabed/draw.ts';
+import type { Leaning } from '../../seabed/drawn.ts';
 import { dress as dressed, sizeOf } from '../../seabed/looks.ts';
 import * as landscape from '../../seabed/low-poly/landscape.ts';
 import { stalk, turns } from '../../seabed/pieces.ts';

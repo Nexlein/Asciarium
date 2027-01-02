@@ -96,7 +96,7 @@ function visit(seed: number) {
         planes: [real(far), real(mid), real(near)],
         world,
         size: SIZE,
-        words: () => words.box,
+        taken: () => words.box,
         parallax: { shift: () => drift },
         mix: mixOf(seed),
         lang: 'en'

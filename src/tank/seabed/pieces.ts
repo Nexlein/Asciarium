@@ -8,6 +8,7 @@ import type { Random, Range } from '../world/chance.ts';
 import { GLYPHS, glyph, glyphs } from '../world/glyphs.ts';
 import { art, blank, edge, narrowed, trimmed } from './grid.ts';
 import type { Sprite } from './grid.ts';
+import { clamp } from '../world/geometry.ts';
 
 /** The ranges each piece is drawn within, in columns or rows unless said: a count is a whole number, each as likely,
  * the ends included; a share or an angle any number between. A size's own part (`size`) adds to them where said. A
@@ -92,7 +93,7 @@ export function rock(random: Random, size: number, cave: boolean, tall = within(
     };
     const heights = Array.from({ length: cols }, (_, col) => {
         const across = (col + 0.5) / cols;
-        const leaned = Math.min(1, Math.max(0, across + lean * across * (1 - across) * 2));
+        const leaned = clamp(across + lean * across * (1 - across) * 2);
         const bumped = 1 + bump.height * Math.exp(-((across - bump.at) ** 2) / (2 * bump.width ** 2));
         return rows * Math.pow(Math.sin(Math.PI * leaned), 0.7) * bumped;
     });

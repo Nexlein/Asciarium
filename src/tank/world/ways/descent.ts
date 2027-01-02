@@ -10,6 +10,7 @@ import { LAUNCH, SIDES } from './launch.ts';
 import { MOTIF_STYLES, styleOf } from '../mix.ts';
 import type { Mix, MotifStyle } from '../mix.ts';
 import type { Screen } from '../screen-kind.ts';
+import { clamp } from '../geometry.ts';
 
 /** How long the arrival is: `full` the first time a visitor comes that day, `short` once they have seen it
  * (docs/adr/0081-a-shorter-arrival-the-same-day.md). */
@@ -271,7 +272,7 @@ export function planEntries(
                 entries.push({
                     way: 'side',
                     side,
-                    height: Math.min(Math.max(height + between(random, -spread, spread), 0), 1),
+                    height: clamp(height + between(random, -spread, spread)),
                     after: at
                 });
         } else if (way === 'side') entries.push({ way, side: drawOne(random, SIDES), height, after });

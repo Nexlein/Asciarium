@@ -4,7 +4,7 @@
 import { between, drawCount, drawOne, within } from '../chance.ts';
 import type { Random, Range } from '../chance.ts';
 import { GLYPHS, glyph } from '../glyphs.ts';
-import { clamp } from './place.ts';
+import { clamp } from '../geometry.ts';
 
 /** A crumb in the water, from a pinch. Its place is the world's pixels, as a bubble's. */
 export interface Crumb {
@@ -136,7 +136,7 @@ export function moveCrumb(
     }
     if (crumb.rested !== undefined) {
         crumb.rested += seconds;
-        crumb.opacity = Math.min(Math.max(1 - (crumb.rested - crumb.rest) / crumb.fade, 0), 1);
+        crumb.opacity = clamp(1 - (crumb.rested - crumb.rest) / crumb.fade);
         return crumb.rested < crumb.rest + crumb.fade;
     }
     crumb.age += seconds;

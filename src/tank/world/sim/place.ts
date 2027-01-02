@@ -3,17 +3,13 @@
 import { diveAt } from '../ways/launch.ts';
 import type { TurnShape } from '../turns.ts';
 import type { Swimmer, Tank, World } from './types.ts';
+import { clamp } from '../geometry.ts';
 
 /** One step of the world, in seconds: as often as most screens draw. */
 export const STEP = 1 / 60;
 /** How much of its bob a held fish keeps, about where it was caught: a float of a few pixels, so a mouse kept still
  * stays on it. */
 const HELD_BOB = 0.2;
-
-/** This value kept between `low` and `high`; `low` when there is no room between them. */
-export function clamp(value: number, low: number, high: number): number {
-    return Math.max(low, Math.min(high, value));
-}
 
 /** How far a fish's left edge may travel: none in a tank narrower than the fish, which then stays at the left wall. */
 export function room(tank: Tank, width: number): number {

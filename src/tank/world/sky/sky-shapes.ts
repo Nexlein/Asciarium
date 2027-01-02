@@ -6,7 +6,7 @@ import { drawCount, drawOne, within } from '../chance.ts';
 import type { Random } from '../chance.ts';
 import { GLYPHS, glyph } from '../glyphs.ts';
 import type { MotifStyle } from '../mix.ts';
-import type { Place } from './stars.ts';
+import type { Place } from '../geometry.ts';
 
 /** Whether a place is in a shape. */
 export type Shape = (x: number, y: number) => boolean;

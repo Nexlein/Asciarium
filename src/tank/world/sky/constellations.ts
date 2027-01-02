@@ -11,7 +11,9 @@ import { fixed } from './sky-shapes.ts';
 import { ATLAS } from './star-atlas.ts';
 import type { Asterism, Link } from './star-atlas.ts';
 import { STAR, drawStar } from './stars.ts';
-import type { Place, Star } from './stars.ts';
+import type { Star } from './stars.ts';
+import type { Place } from '../geometry.ts';
+import { clamp } from '../geometry.ts';
 
 /** Stars joined by lines, each star as bright as `lights` has it, from 0 to 1. */
 interface Figure {
@@ -138,7 +140,7 @@ const apart = ([x, y]: Place, [u, v]: Place) => Math.hypot(u - x, v - y);
 /** How far a place is from the line between two others. */
 function aside([x, y]: Place, [a, b]: Place, [c, d]: Place): number {
     const along = ((x - a) * (c - a) + (y - b) * (d - b)) / ((c - a) ** 2 + (d - b) ** 2);
-    const at = Math.min(Math.max(along, 0), 1);
+    const at = clamp(along);
     return Math.hypot(x - a - at * (c - a), y - b - at * (d - b));
 }
 

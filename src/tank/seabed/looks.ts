@@ -5,7 +5,6 @@
 import { drawUpTo } from '../world/chance.ts';
 import type { Random } from '../world/chance.ts';
 import type { Solid } from '../low-poly/solids.ts';
-import type { Paint } from '../low-poly/tones.ts';
 import { colour } from '../pixel-art/dyes.ts';
 import type { Relief } from '../low-poly/relief.ts';
 import { PIXEL } from '../pixel-art/rows.ts';
@@ -14,16 +13,13 @@ import { GRID } from './grid.ts';
 import { solidOf } from './low-poly/model.ts';
 import type { Model } from './low-poly/model.ts';
 import { tintsOf } from '../low-poly/tints.ts';
-import type { Tint } from '../low-poly/tints.ts';
+import type { Paints, Tint } from '../low-poly/tints.ts';
 import { figureSize, rowsOf } from './pixels.ts';
 import type { Figure } from './pixels.ts';
 import type { Growth } from './relief/growth.ts';
 
 /** A thing drawn in one style or the other. */
 export type Thing = Figure | Growth | Model;
-
-/** The colours of what takes the visit's light, by the names its faces or its pixels give them. */
-export type Paints = Readonly<Record<Tint, Paint>>;
 
 /** A drawing in low poly, and what paints it. */
 export interface Painted {

@@ -1,6 +1,7 @@
 // How a fish goes about what it has in mind (docs/adr/0080-the-fish-have-a-mind-of-their-own.md): each step, the height
 // it climbs or dives to, the way it faces and its pace. minds.ts says what it has in mind, swim.ts swims it.
-import { STEP, clamp, lineOf, middleOf, noseTo, swimmerOf, topOf, wayOf } from './place.ts';
+import { STEP, lineOf, middleOf, noseTo, swimmerOf, topOf, wayOf } from './place.ts';
+import { clamp } from '../geometry.ts';
 import { sightOf } from './sights.ts';
 import type { Aim, Swimmer, World } from './types.ts';
 

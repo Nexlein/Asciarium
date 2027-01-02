@@ -9,7 +9,7 @@ import { motifFacets } from '../../low-poly/svg.ts';
 import * as motifs from '../../pixel-art/motifs.ts';
 import { motifArt } from '../../pixel-art/svg.ts';
 import { device } from '../../screen/screen.ts';
-import type { Leaning } from '../../seabed/draw.ts';
+import type { Leaning } from '../../seabed/drawn.ts';
 import { between, drawCount, drawOne, within } from '../../world/chance.ts';
 import type { Range } from '../../world/chance.ts';
 import { GLYPHS, glyph } from '../../world/glyphs.ts';
