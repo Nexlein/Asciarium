@@ -1,13 +1,12 @@
 // Puts a composed seabed (compose.ts) in the page (docs/adr/0028-the-seabed-is-drawn-at-random.md): the still
 // characters as one block of text, the solid sand and rock under them as shapes cut to their outline, the far dunes
-// in the far plane, the living things each in an element of their own for src/tank/seabed/life.ts to move, and the
+// in the far plane, the living things each in an element of their own for src/tank/seabed/life/life.ts to move, and the
 // sediment under the footer's links. Every style goes through the CSSOM and every character through textContent
 // (docs/architecture.md#rules); the classes are in src/styles/seabed.css.
-import { OVERHANG } from '../bounds.ts';
-import type { Leaning } from '../draw/current-view.ts';
+import { OVERHANG } from '../screen/bounds.ts';
 import type { Creature, Living, Seabed } from './types.ts';
-import type { Crawling } from './crawler.ts';
-import type { Way } from './grazing.ts';
+import type { Crawling } from './life/crawler.ts';
+import type { Way } from './life/grazing.ts';
 import { GRID } from './grid.ts';
 import { PLUME_IN, anglesOf, stalk } from './pieces.ts';
 import type { AnemoneShape } from './pieces.ts';
@@ -69,9 +68,17 @@ export interface DrawnSeabed {
     /** The top of what stands on the floor, sand or rock, in rows over the floor's foot, a column each from the
      * plane's left; the layer they stand in, and its columns' width: crumbs of food rest there (world/sim/meals.ts). */
     sand: { layer: HTMLElement; cell: number; tops: number[] };
-    /** What leans in a current (src/tank/draw/current-view.ts). */
+    /** What leans in a current (src/tank/draw/water/current-view.ts). */
     leaning: Leaning[];
     remove(): void;
+}
+
+/** What stands and leans from its foot, all its poses alike: its kind, which says how supple it is, and where it is
+ * across the tank, in pixels. */
+export interface Leaning {
+    elements: readonly (HTMLElement | SVGElement)[];
+    kind: 'kelp' | 'grass' | 'bloom' | 'plume' | 'anemone' | 'seahorse';
+    x: number;
 }
 
 /** Where the seabed goes: the floor's plane, the far plane, and the footer if the page has one. */
@@ -339,7 +346,7 @@ export function drawSeabed(seabed: Seabed, { floor, far, foot }: SeabedParts, ce
             fill(placed('pre', 'seabed-pose', layer, cell, living.col, living.row), sprite);
         return { kind, living, poses: firstShown([posedAs(first), posedAs(second)]) } satisfies Posed;
     };
-    // A chest's poses in a box of their size, which the tank finds to let bubbles out from (src/tank/measure.ts)
+    // A chest's poses in a box of their size, which the tank finds to let bubbles out from (src/tank/screen/measure.ts)
     const chestOf = (living: Creature): Posed => {
         const box = placed('div', 'seabed-chest', layer, cell, living.col, living.row);
         const poses = stepsOf(living.look, box);

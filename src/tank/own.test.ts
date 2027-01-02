@@ -8,13 +8,13 @@ import type { OwnFish } from '../../shared/api.ts';
 import type { Fish } from '../../shared/fish.ts';
 import { member, numbered } from '../../tests/fixtures.ts';
 import { heldTank } from './attention-fixture.ts';
-import { loadMe, sendReport } from './client.ts';
+import { loadMe, sendReport } from './client/client.ts';
 import { createOwn } from './own.ts';
 import type { Own } from './own.ts';
 import { removeFish } from './world/sim.ts';
 import { ownText } from './words.ts';
 
-vi.mock('./client.ts', () => ({ loadMe: vi.fn(), sendReport: vi.fn() }));
+vi.mock('./client/client.ts', () => ({ loadMe: vi.fn(), sendReport: vi.fn() }));
 
 beforeEach(() => {
     vi.stubGlobal('window', new EventTarget());

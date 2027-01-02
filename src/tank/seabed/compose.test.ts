@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { spanOf } from '../../../tests/shapes.ts';
-import { OVERHANG } from '../bounds.ts';
+import { OVERHANG } from '../screen/bounds.ts';
 import { seeded } from '../world/chance.ts';
 import { ASCII_ONLY } from '../world/mix.ts';
 import type { Mix } from '../world/mix.ts';

@@ -2,7 +2,7 @@
 // light. A shade turns toward the blue of the water and a light toward the yellow of the sun, as vivid as the colour
 // is: mixed with blue or black, a warm one would go to mud. A theme has colours of its own, so a tone is written for
 // both and the styles take one (.facet in src/styles/tank/low-poly.css). Pure: no page.
-import { vividChroma } from '../draw/chroma.ts';
+import { vividChroma } from '../colours/chroma.ts';
 
 /** A colour in oklch: lightness and chroma, from 0 to 1, hue in degrees; how solid, 1 unless told. */
 export interface Lch {

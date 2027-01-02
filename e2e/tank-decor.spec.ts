@@ -2,11 +2,11 @@
 // the light glints and follows the theme, the anemones let bubbles out, the planes drift against a mouse, the styles
 // hold what the code draws with, the pause stops every frame, and the words keep under the bar.
 import { en } from '../src/i18n/en.ts';
-import { OVERHANG, SURFACE } from '../src/tank/bounds.ts';
-import { DRAWN } from '../src/tank/draw/decor.ts';
-import { FONT } from '../src/tank/draw/light.ts';
+import { OVERHANG, SURFACE } from '../src/tank/screen/bounds.ts';
+import { DRAWN } from '../src/tank/draw/water/decor.ts';
+import { FONT } from '../src/tank/draw/water/light.ts';
 import { DRIFT, PARALLAX } from '../src/tank/draw/parallax.ts';
-import { NAME } from '../src/tank/draw/fish-sizes.ts';
+import { NAME } from '../src/tank/draw/fish/fish-sizes.ts';
 import { PHONE } from '../src/tank/world/screen-kind.ts';
 import { ordinary } from '../tests/fixtures.ts';
 import { answer } from './answers.ts';

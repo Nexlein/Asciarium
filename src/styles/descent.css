@@ -1,7 +1,7 @@
 /*
  * The page arrives from above the water (docs/adr/0036-the-page-arrives-from-above-the-water.md): the camera starts
  * --dive above the surface, as high as the head script drew it (--high, 0 to 1: vite-plugins/head.ts), and sinks into
- * the tank in --sink, after --sink-from (src/tank/draw/descent-view.ts draws them), in full or short
+ * the tank in --sink, after --sink-from (src/tank/draw/arrival/descent-view.ts draws them), in full or short
  * (docs/adr/0081-a-shorter-arrival-the-same-day.md): every other time here is a share of --sink. Each layer starts
  * lower by its share of the way (--k), the near ones most, so the depth shows; the light, the words and the controls
  * come in once under. Only with JavaScript on, motion allowed and the visitor's pause off:
@@ -101,7 +101,7 @@
     white-space: pre;
 }
 
-/* Each drawing in the colour of its piece, as large as it is drawn (src/tank/draw/sky-view.ts) */
+/* Each drawing in the colour of its piece, as large as it is drawn (src/tank/draw/arrival/sky-view.ts) */
 .descent-sky .motif,
 .sky-rainbow > svg {
     display: block;
@@ -128,14 +128,15 @@
     color: light-dark(#eef1f5, #3c4756);
 }
 
-/* A star, its middle on its place: its size, its colour and its light are its own (src/tank/draw/star-view.ts) */
+/* A star, its middle on its place: its size, its colour and its light are its own
+   (src/tank/draw/arrival/star-view.ts) */
 .sky-star {
     translate: -50% -50%;
     line-height: 1;
 }
 
 /* The lines of a constellation, over its whole box: characters, or a path in pixels or in low poly
-   (src/tank/draw/constellations-view.ts) */
+   (src/tank/draw/arrival/constellations-view.ts) */
 .sky-lines {
     inset: 0;
     line-height: 0;

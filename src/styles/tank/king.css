@@ -3,7 +3,7 @@
 
 /* A rib above the spine and one under it, each a character that sweeps back from its foot in the spine, away from the
    head, as long as its size says (--rib, 0 to 1). Drawn on a picture from the same measures: RIB in
-   src/tank/draw/king.ts */
+   src/tank/draw/king/king.ts */
 .fish-glyph[data-bone] {
     position: relative;
 }
@@ -58,10 +58,10 @@
     text-shadow: 0 0 0.5em currentColor;
 }
 
-/* In pixel art or low poly (src/tank/draw/skeleton.ts, src/tank/draw/faceted-skeleton.ts), a part of the drawing in
-   each character's place, as wide as it, its middle on the line's: the character keeps its room, its ink clear (not its
-   visibility: the drawing, made visible in it, would show through a card hidden behind the list). It never leans as it
-   swims, its columns would part: it bends (.bone-drawing). Swimming left, its mirror */
+/* In pixel art or low poly (src/tank/draw/king/skeleton.ts, src/tank/draw/king/faceted-skeleton.ts), a part of the
+   drawing in each character's place, as wide as it, its middle on the line's: the character keeps its room, its ink
+   clear (not its visibility: the drawing, made visible in it, would show through a card hidden behind the list). It
+   never leans as it swims, its columns would part: it bends (.bone-drawing). Swimming left, its mirror */
 .fish-glyph[data-bone='drawing'] {
     text-shadow: none;
     rotate: none;
@@ -72,8 +72,8 @@
     -webkit-text-fill-color: currentColor;
 }
 
-/* Each part bends with the slope of its body's wave at its place (--slope, bendOf in src/tank/draw/line-element.ts), so
-   the spine runs on from one to the next; the skull, in one piece, does not */
+/* Each part bends with the slope of its body's wave at its place (--slope, bendOf in
+   src/tank/draw/fish/line-element.ts), so the spine runs on from one to the next; the skull, in one piece, does not */
 .bone-drawing {
     position: absolute;
     top: 50%;
@@ -119,9 +119,10 @@
     color: color-mix(in oklab, var(--tone) calc(100% - var(--haze)), var(--water-deep));
 }
 
-/* The crown on the skull, drawn anew at each visit (src/tank/draw/crown.ts): a point, the middle of its foot, which its
-   pieces stand on, leaning back. Swimming left, it leans the other way. Its character stands over the rest of the
-   skull: each is a layer of its own as it swims, and as it turns (GlyphLook.layer in src/tank/draw/turning-line.ts) */
+/* The crown on the skull, drawn anew at each visit (src/tank/draw/king/crown.ts): a point, the middle of its foot,
+   which its pieces stand on, leaning back. Swimming left, it leans the other way. Its character stands over the rest of
+   the skull: each is a layer of its own as it swims, and as it turns (GlyphLook.layer in
+   src/tank/draw/fish/turning-line.ts) */
 .fish-crowned {
     z-index: 1;
 }
@@ -170,7 +171,7 @@
     translate: -50% 0;
 }
 
-/* The gold of its characters, in the hue drawn for its pixels too (--gold-hue, src/tank/draw/crown.ts): a drawing,
+/* The gold of its characters, in the hue drawn for its pixels too (--gold-hue, src/tank/draw/king/crown.ts): a drawing,
    brighter than a text may be */
 .crown-gold {
     --tone: light-dark(oklch(57% 0.118 calc(var(--gold-hue) - 12)), oklch(84% 0.154 var(--gold-hue)));
@@ -222,7 +223,7 @@
 }
 
 /* Its name, for everyone, and the owner's tag after it, a gold pill, smaller, level with its middle; under the ribs.
-   Measured by src/tank/draw/fish-sizes.ts (TAG) */
+   Measured by src/tank/draw/fish/fish-sizes.ts (TAG) */
 .fish-owner {
     top: 162%;
     color: var(--gold-text);

@@ -343,7 +343,7 @@ export function shrimpPart(lay: Lay): Part {
  * reach a little further, over what stands beside it. */
 export const ANEMONE = { foot: 1, reach: 4 } as const;
 
-/** An anemone on the sand at this column, in hues of its own: bubbles rise from it (src/tank/measure.ts). In
+/** An anemone on the sand at this column, in hues of its own: bubbles rise from it (src/tank/screen/measure.ts). In
  * characters, in pixels, in low poly, or its tentacles in characters with some of their beads in pixels. */
 function anemone(lay: Lay, col: number): void {
     lay.ground.settle(col - ANEMONE.foot, 2 * ANEMONE.foot + 1);

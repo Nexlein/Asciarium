@@ -1,14 +1,14 @@
 // A fish on a canvas, in the page's mono font: on its picture (picture.ts) and on its sticker (sticker.ts). Its runs
 // side by side, facing either way; the owner's with its bones and its crown (king-picture.ts), as the page draws them.
 import type { FishParts } from '../../../shared/fish.ts';
-import type { Crown } from '../draw/crown.ts';
-import { crownPaints } from '../draw/faceted-crown.ts';
-import { bonePaints } from '../draw/faceted-skeleton.ts';
-import { crownOf, crownOn } from '../draw/king.ts';
-import type { Bone } from '../draw/king.ts';
-import { bonesOf, lineOf, textOf } from '../draw/line.ts';
-import type { Facing, Glyph, Look, Run } from '../draw/line.ts';
-import { fontIn, wait } from '../font.ts';
+import type { Crown } from '../draw/king/crown.ts';
+import { crownPaints } from '../draw/king/faceted-crown.ts';
+import { bonePaints } from '../draw/king/faceted-skeleton.ts';
+import { crownOf, crownOn } from '../draw/king/king.ts';
+import type { Bone } from '../draw/king/king.ts';
+import { bonesOf, lineOf, textOf } from '../draw/fish/line.ts';
+import type { Facing, Glyph, Look, Run } from '../draw/fish/line.ts';
+import { fontIn, wait } from '../screen/font.ts';
 import { facetsOf } from '../low-poly/facets.ts';
 import type { Facet } from '../low-poly/facets.ts';
 import { visitLight } from '../low-poly/light.ts';

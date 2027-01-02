@@ -2,9 +2,9 @@
 // whatever the page's theme, with the white outline of a sticker cut out, so that it reads on a light chat, a dark one
 // or a photo. Leaning as it falls, with a few bubbles from its mouth, in the three styles: no two are the same. Made in
 // the browser, as its picture (picture.ts).
-import { hueColour } from '../draw/chroma.ts';
-import { drawFacing, widthOf } from '../draw/line.ts';
-import type { Look } from '../draw/line.ts';
+import { hueColour } from '../colours/chroma.ts';
+import { drawFacing, widthOf } from '../draw/fish/line.ts';
+import type { Look } from '../draw/fish/line.ts';
 import { drawCount, drawSeed, within } from '../world/chance.ts';
 import type { Random, Range } from '../world/chance.ts';
 import { glyph } from '../world/glyphs.ts';

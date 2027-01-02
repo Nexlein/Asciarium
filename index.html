@@ -23,8 +23,9 @@
         <!-- bar -->
 
         <main class="tank" id="tank">
-            <!-- The decor: still without JavaScript; src/tank/draw/decor.ts sets it moving. Planes back to front -->
-            <!-- The sky the page arrives from, out of sight above the water (src/tank/draw/descent-view.ts) -->
+            <!-- The decor: still without JavaScript; src/tank/draw/water/decor.ts sets it moving. Planes back to
+                 front -->
+            <!-- The sky the page arrives from, out of sight above the water (src/tank/draw/arrival/descent-view.ts) -->
             <div class="descent-sky" aria-hidden="true"></div>
             <div class="tank-rays" aria-hidden="true">
                 <div class="ray"></div>
@@ -426,9 +427,9 @@ _/<span class="rock-fill">:::::::::::::::::::::::::::::::::::</span>\_</pre>
                      when the maker goes and the list's button is not there -->
                 <div class="intro-mine">
                     <p class="intro-own" role="status" tabindex="-1"></p>
-                    <!-- Shows the fish just made to someone (src/tank/panes/share-button.ts), as long as it swims on
+                    <!-- Shows the fish just made to someone (src/tank/share/share-button.ts), as long as it swims on
                          this visit: the device's share menu, or a copy of its link; and takes it away in a file or as
-                         text (src/tank/card/take-away.ts) -->
+                         text (src/tank/share/take-away.ts) -->
                     <div class="intro-shows" hidden>
                         <button type="button" class="pill pill-strong intro-share">
                             <span class="bracket" aria-hidden="true"></span>
@@ -446,7 +447,7 @@ _/<span class="rock-fill">:::::::::::::::::::::::::::::::::::</span>\_</pre>
                     </div>
                 </div>
                 <p class="visually-hidden intro-shared" role="status"></p>
-                <!-- The fish the page's link names (/fish/42, src/tank/card/fish-link.ts): here, or no longer in
+                <!-- The fish the page's link names (/fish/42, src/tank/share/fish-link.ts): here, or no longer in
                      the tank -->
                 <p class="intro-linked" role="status"></p>
                 <!-- What a first visit can do that no button shows (src/tank/panes/hint.ts), shown once the fish are
@@ -520,8 +521,8 @@ _/<span class="rock-fill">:::::::::::::::::::::::::::::::::::</span>\_</pre>
                         <!-- The links of the fish chosen, when it has any (src/tank/card/link-rows.ts) -->
                         <div class="fish-list-links" hidden></div>
                     </div>
-                    <!-- Taking the fish chosen away (src/tank/card/take-away.ts), copying its link
-                         (src/tank/card/fish-link.ts), said in the line after them; reporting it, while the visitor's
+                    <!-- Taking the fish chosen away (src/tank/share/take-away.ts), copying its link
+                         (src/tank/share/fish-link.ts), said in the line after them; reporting it, while the visitor's
                          own fish swims: asked again first -->
                     <div class="fish-list-foot">
                         <div class="fish-list-actions">

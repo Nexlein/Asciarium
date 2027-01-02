@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { seeded } from '../world/chance.ts';
 import { CREATURES } from './fixture.ts';
-import { octopus } from './octopus.ts';
+import { octopus } from './kinds/octopus.ts';
 import { MIDWAY, placesOf } from './parts.ts';
 import type { Moment, Part, Posture } from './parts.ts';
 

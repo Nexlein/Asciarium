@@ -9,7 +9,7 @@ import type { Lang } from '../../core/lang.ts';
 import { WORDS } from '../../i18n/dictionaries.ts';
 import { stranger } from '../world/cast.ts';
 import type { Member } from '../world/cast.ts';
-import type { Found } from '../client.ts';
+import type { Found } from '../client/client.ts';
 import { rowPieces } from '../card/facts.ts';
 import { partsIn } from '../../ui/parts.ts';
 import { searchFoundText, spokenText } from '../words.ts';

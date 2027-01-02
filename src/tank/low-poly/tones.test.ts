@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { vividChroma } from '../draw/chroma.ts';
+import { vividChroma } from '../colours/chroma.ts';
 import { STEPS, toned } from './tones.ts';
 import type { Lch, Step } from './tones.ts';
 

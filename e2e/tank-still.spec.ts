@@ -140,7 +140,7 @@ test.describe('a list that comes late, once the page has arrived', () => {
         await page.clock.runFor(8000);
         await expect(page.locator('.tank')).toHaveClass(/\barrived\b/);
         await page.getByRole('button', { name: en.controls.pause }).click();
-        // Asked again 10 seconds after it failed (src/tank/keep-loading.ts)
+        // Asked again 10 seconds after it failed (src/tank/client/keep-loading.ts)
         await answer(page, { fish: ordinary(30) });
         await page.clock.runFor(10_000);
         const size = await castSize(page);

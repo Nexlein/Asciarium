@@ -12,7 +12,7 @@ The page asked for the list once. A fish made by someone else while the tank was
 
 | Point              | Choice                                                                                                                                                                                                                                                                                                                                                               |
 | ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| How                | ask for the list again, `GET /api/fish`, which the edge already keeps: nothing new on the server (`src/tank/news.ts`)                                                                                                                                                                                                                                                |
+| How                | ask for the list again, `GET /api/fish`, which the edge already keeps: nothing new on the server (`src/tank/client/news.ts`)                                                                                                                                                                                                                                         |
 | When               | 90 to 180 seconds after the last answer, drawn each time (`NEWS_WAIT`): longer than the edge keeps a list (`LIST_CACHE`), so none is older than the one before it, but for the owner's fish, which the server keeps five minutes (`OWNERS_KEPT_MS`); back on the tab later than that, at once. After a failure, twice as long, and nothing is said: the fish swim on |
 | Only while watched | from the tank's frames, which stop when the page is hidden, the tank off screen or held still; not while the list of fish is open, which shows who swims; not past `ALONE_AFTER` without a move, a press or a key                                                                                                                                                    |
 | A fish made since  | comes in its way, as a swapped one does, on the middle plane, its name under it for a few seconds; one after the other, the last three at most (`MADE` in `src/tank/world/school.ts`), the others waiting for a swap, or for a place where the tank has room                                                                                                         |
@@ -31,9 +31,13 @@ Not chosen:
 
 - One request more for each two minutes or so someone watches; the store sees none of those the edge answers, and at most four a minute from each region ([API](../api.md)).
 - They count against the limits of one address ([ADR 0020](0020-command-budget-per-network.md)): the firewall's 100 requests in 10 minutes hold some 20 people watching at once behind it, an instance's 300 a day some ten hours of one. Past them the list is refused, the fish swim on, but so is a new fish: revisit the pace, or count the list apart, if that ever happens.
-- A page older than the site, which cannot read a fish made since, keeps its fish as they are until it is reloaded (`loadNews` in `src/tank/client.ts`).
+- A page older than the site, which cannot read a fish made since, keeps its fish as they are until it is reloaded (`loadNews` in `src/tank/client/client.ts`).
 - After an outage of the store, an edge that still answers with an old list may send a fish out that swims still: a swap brings it back.
 - A fish the owner hides, or a link he takes off, leaves the pages open and watched within about four minutes, not at the next visit.
 - In a small tank, where all swim, a screen reader hears the new count: it is a status line, as when the owner's fish comes.
 - The pause and reduced motion keep the tank as it is, as they do for swaps.
-- Tests: `src/tank/news.test.ts` (when it is asked for), `src/tank/world/school.test.ts` (who comes and goes), `e2e/tank-news.spec.ts`.
+- Tests: `src/tank/client/news.test.ts` (when it is asked for), `src/tank/world/school.test.ts` (who comes and goes), `e2e/tank-news.spec.ts`.
+
+## Errata
+
+- 2027-01-02, Decision and Consequences: `src/tank/news.ts`, `src/tank/client.ts`, `src/tank/news.test.ts` → `src/tank/client/news.ts`, `src/tank/client/client.ts`, `src/tank/client/news.test.ts`, the folders of src/tank/ sorted by job ([ADR 0088](0088-the-tank-s-folders-need-each-other-one-way.md))

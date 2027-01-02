@@ -1,7 +1,7 @@
 // The design tokens (src/styles/tokens.css): every theme sets the same inputs, every fish hue reads at WCAG AA, as an
-// anemone takes it and as a fish does (src/tank/draw/chroma.ts), also on a fish's card of glass over the water and on
-// the row chosen in the list of fish, on the owner's card of gold, the bar, the words and your fish's name read on the
-// water, the owner's in gold too, and the no-JavaScript
+// anemone takes it and as a fish does (src/tank/colours/chroma.ts), also on a fish's card of glass over the water and
+// on the row chosen in the list of fish, on the owner's card of gold, the bar, the words and your fish's name read on
+// the water, the owner's in gold too, and the no-JavaScript
 // fallback for a light system preference repeats Daylight's values exactly; a seabed shrimp's legs stand out from the
 // water behind them. The canvas draws in the page's monospace, and the ease out is a cubic-bezier.
 import { readFileSync } from 'node:fs';
@@ -9,12 +9,12 @@ import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { HUE_MAX } from '../shared/fish.ts';
 import { MIDNIGHT } from '../server/picture/draw.ts';
-import { bounds } from '../src/tank/bounds.ts';
-import { vividChroma } from '../src/tank/draw/chroma.ts';
+import { bounds } from '../src/tank/screen/bounds.ts';
+import { vividChroma } from '../src/tank/colours/chroma.ts';
 import { MONO } from '../src/tank/world/glyphs.ts';
 import { BUBBLE_LINE } from '../src/tank/pixel-art/motifs.ts';
 import { THEMES } from '../src/ui/themes.ts';
-import { shrimp } from '../src/tank/seabed/figures.ts';
+import { shrimp } from '../src/tank/seabed/figures/shrimp.ts';
 import { STRAY } from '../src/tank/pixel-art/dyes.ts';
 import { seeded } from '../src/tank/world/chance.ts';
 
@@ -200,7 +200,8 @@ function rayAt(depth: number, tokens: Record<string, string>): [Rgb, number] {
 }
 
 /** This water under no ray, one, two and three that cross, their cores lined up: about the most that do; lower
- * down, where each is fainter, a little more very rarely (src/tank/draw/decor.ts places, slants and sways them). */
+ * down, where each is fainter, a little more very rarely (src/tank/draw/water/decor.ts places, slants and sways
+ * them). */
 function underRays(water: Rgb, [ray, alpha]: [Rgb, number]): Rgb[] {
     const lit = [water];
     for (let rays = 1; rays <= 3; rays++) lit.push(over(ray, alpha, lit.at(-1)!));
@@ -303,7 +304,7 @@ describe('themes', () => {
         expect(most).toBeGreaterThan(Number(tokens['--fish-c']));
         for (let hue = 0; hue <= HUE_MAX; hue += 1) {
             expect(vividChroma(lightness, most, hue), `hue ${hue}`).toBeGreaterThanOrEqual(Number(tokens['--fish-c']));
-            // The screen shows it: inside sRGB as computed apart from src/tank/draw/chroma.ts
+            // The screen shows it: inside sRGB as computed apart from src/tank/colours/chroma.ts
             const colour = fromOklch(lightness, vividChroma(lightness, most, hue), hue);
             expect(
                 colour.every((channel) => channel >= -1e-4 && channel <= 1 + 1e-4),
@@ -379,9 +380,9 @@ describe('themes', () => {
             // higher, near the pool's middle, where it is solid. The ink ones (the title, the name in ASCII, the lines
             // under the count) are counted from the top, on the bare water. No word measured passes 45% of the tank's
             // height: the water is counted down to its middle stop. Between the stops the browser mixes in OKLab, as
-            // the stops are mixed colours. Up to three rays can cross under one word (src/tank/draw/decor.ts places,
-            // slants and sways them at random; three on a portrait window near 1080×1800 with their cores lined up), at
-            // full strength: their sway's brightest is 0.9, but with motion reduced they stand still at 1. The
+            // the stops are mixed colours. Up to three rays can cross under one word (src/tank/draw/water/decor.ts
+            // places, slants and sways them at random; three on a portrait window near 1080×1800 with their cores lined
+            // up), at full strength: their sway's brightest is 0.9, but with motion reduced they stand still at 1. The
             // vignette, a few per cent at the words' edge, is left out.
             const middle =
                 /\.tank \{[^}]*linear-gradient\(to bottom, var\(--water-top\), var\(--water-mid\) (\d+)%,/.exec(
@@ -424,8 +425,9 @@ describe('themes', () => {
     it.each(all)(
         "%s: the name under the visitor's own fish, and under the owner's, reads at AA on the water, down to the lowest",
         (_, tokens) => {
-            // The lowest line a fish swims (src/tank/bounds.ts), its name about 30 px under it, on the tallest window
-            // counted. Under no ray: over dark text in a light theme a ray only helps, and it has faded this far down
+            // The lowest line a fish swims (src/tank/screen/bounds.ts), its name about 30 px under it, on the tallest
+            // window counted. Under no ray: over dark text in a light theme a ray only helps, and it has faded this far
+            // down
             const tallest = 2160;
             const lowest = (bounds(3840, tallest).bottom + 30) / tallest;
             expect(creaturesCss).toMatch(/\.fish-own \{[^}]*color: var\(--signal-on-water\);/);
@@ -491,7 +493,7 @@ describe('themes', () => {
     it.each(all)(
         "%s: a seabed shrimp's legs, in every hue and stray a floor draws, stand out from the deep water and the far dunes",
         (_, tokens) => {
-            // Its legs' tone as its dye gives it (src/tank/seabed/figures.ts), at each end of a floor's stray
+            // Its legs' tone as its dye gives it (src/tank/seabed/figures/shrimp.ts), at each end of a floor's stray
             // (src/tank/pixel-art/dyes.ts); behind them the water at the floor and the far dunes, see-through over it
             // (src/styles/seabed.css)
             const [{ hues, tones }] = shrimp(seeded(1)).dyes;

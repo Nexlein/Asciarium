@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { OWNERS, numbered } from '../../../tests/fixtures.ts';
-import { riseOf } from '../draw/crown.ts';
-import { crownOn } from '../draw/king.ts';
-import { bonesOf, lineOf } from '../draw/line.ts';
+import { riseOf } from '../draw/king/crown.ts';
+import { crownOn } from '../draw/king/king.ts';
+import { bonesOf, lineOf } from '../draw/fish/line.ts';
 import { seeded } from '../world/chance.ts';
 import { layOut, stampsOf } from './sticker.ts';
 

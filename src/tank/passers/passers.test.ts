@@ -12,14 +12,14 @@ import { HANDHELD } from '../world/screen-kind.ts';
 import { blow, createWorld } from '../world/sim.ts';
 import type { Box } from '../world/sim.ts';
 import type { Current } from '../world/sim/types.ts';
-import { TONES } from './characters.ts';
-import { createClouds } from './clouds.ts';
+import { TONES } from './draw/characters.ts';
+import { createClouds } from './draw/clouds.ts';
 import { HABITS } from './habits.ts';
-import { INK, MURK } from './ink.ts';
+import { INK, MURK } from './draw/ink.ts';
 import { MIDWAY } from './parts.ts';
 import type { Part } from './parts.ts';
 import { startPassers } from './passers.ts';
-import { drawIn } from './sketch.ts';
+import { drawIn } from './draw/sketch.ts';
 
 /** An element, as far as a creature, its ink and its line ask. */
 class FakeElement {

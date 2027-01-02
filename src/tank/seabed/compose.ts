@@ -5,7 +5,7 @@
 // a change to the colours never moves a thing; the twins' motifs and figures from another
 // (docs/adr/0032-ascii-and-pixel-art-mixed.md). Pure: no page; src/tank/seabed/draw.ts puts it in the page.
 import { keysOf } from '../../../shared/json.ts';
-import { OVERHANG } from '../bounds.ts';
+import { OVERHANG } from '../screen/bounds.ts';
 import type { Screen } from '../world/screen-kind.ts';
 import { clamp } from '../world/sim.ts';
 import { drawNear, drawOne, drawUpTo, drawWeighted, seeded, shuffled, within } from '../world/chance.ts';

@@ -1,7 +1,7 @@
 // The arrival's sky in low poly (src/tank/low-poly/sky.ts).
 import { describe, expect, it } from 'vitest';
 import { seeded } from '../world/chance.ts';
-import { RAINBOW, drawBird, drawCloud, drawSun, moonShape } from '../world/sky-shapes.ts';
+import { RAINBOW, drawBird, drawCloud, drawSun, moonShape } from '../world/sky/sky-shapes.ts';
 import type { Motif } from './motifs.ts';
 import { bird, cloud, drop, meteor, moon, rainbow, sun } from './sky.ts';
 import { areaOf } from './solids.ts';

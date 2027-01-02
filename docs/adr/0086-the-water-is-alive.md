@@ -40,4 +40,8 @@ Not chosen:
 - For looks alone: nothing is said to a screen reader. All of it waits under the pause but the sparks, which go out, and none of it comes in reduced motion.
 - Two more files for each visit with motion on: the water's script, about 3 KB gzip, and the clouds, about 4 KB, which it shares with the creatures.
 - The pinned worlds (`src/tank/world/sim/seeds.test.ts`) changed on purpose: fish start gently and change height, bubbles draw more, and the test lets currents come.
-- A new thing that floats asks `flowAt`; a new thing that stands takes a kind in `LEAN` (`src/tank/draw/current-view.ts`) and its line in `leaning` (`src/tank/seabed/draw.ts`).
+- A new thing that floats asks `flowAt`; a new thing that stands takes a kind in `LEAN` (`src/tank/draw/water/current-view.ts`) and its line in `leaning` (`src/tank/seabed/draw.ts`).
+
+## Errata
+
+- 2027-01-02, Consequences: `src/tank/draw/current-view.ts` → `src/tank/draw/water/current-view.ts`, the folders of src/tank/ sorted by job ([ADR 0088](0088-the-tank-s-folders-need-each-other-one-way.md))

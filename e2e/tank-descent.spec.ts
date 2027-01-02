@@ -1,14 +1,15 @@
-// The page arriving from above the water (src/tank/draw/descent-view.ts, src/styles/descent.css), as the production
-// build serves it: the camera sinks from a sky of the visitor's hour, the first fish come in one by one, anything the
-// visitor does lands it at once, and nothing of it plays with motion reduced or the pause on. Every other spec lands
-// it as the page loads (e2e/fixtures.ts). The draws: src/tank/world/sky.test.ts, src/tank/world/descent.test.ts.
+// The page arriving from above the water (src/tank/draw/arrival/descent-view.ts, src/styles/descent.css), as the
+// production build serves it: the camera sinks from a sky of the visitor's hour, the first fish come in one by one,
+// anything the visitor does lands it at once, and nothing of it plays with motion reduced or the pause on. Every other
+// spec lands it as the page loads (e2e/fixtures.ts). The draws: src/tank/world/sky/sky.test.ts,
+// src/tank/world/descent.test.ts.
 import type { Locator, Page } from '@playwright/test';
 import { en } from '../src/i18n/en.ts';
 import { ARRIVED_KEY } from '../src/tank/arrived-today.ts';
 import { HINT_KEY } from '../src/tank/panes/hint.ts';
 import { BUBBLE_LINE } from '../src/tank/pixel-art/motifs.ts';
 import { DESCENT, ENTRY } from '../src/tank/world/descent.ts';
-import { LOOKS } from '../src/tank/world/sky.ts';
+import { LOOKS } from '../src/tank/world/sky/sky.ts';
 import { ordinary } from '../tests/fixtures.ts';
 import { answer } from './answers.ts';
 import { expect, test } from './fixtures.ts';

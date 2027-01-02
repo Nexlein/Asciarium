@@ -1,5 +1,5 @@
 // Moving what the tank draws: each thing that swims, rises or falls is an element moved by its transform alone.
-import { OVERHANG } from '../bounds.ts';
+import { OVERHANG } from '../screen/bounds.ts';
 
 /** Places an element at a point of the tank, in a plane, turned `degrees` about its middle (clockwise above 0). */
 export function moveTo(element: HTMLElement, x: number, y: number, degrees = 0): void {

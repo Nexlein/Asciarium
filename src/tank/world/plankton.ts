@@ -1,6 +1,6 @@
 // The plankton that glows (docs/adr/0086-the-water-is-alive.md): in a dark theme, what stirs the water, a pointer or a
 // fish that darts off, lights it for a moment along its way, and all round where it is pressed. Here, where its sparks
-// come and how each one looks; the page draws them (src/tank/draw/plankton-view.ts). Pure: no page.
+// come and how each one looks; the page draws them (src/tank/draw/water/plankton-view.ts). Pure: no page.
 import { between, drawCount, within } from './chance.ts';
 import type { Random } from './chance.ts';
 

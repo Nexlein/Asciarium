@@ -1,6 +1,6 @@
 // The weather at the water's surface in pixels (docs/adr/0082-weather-at-the-surface.md): a ring of rain, a floe of
 // ice, their letters tones as the tank's other motifs' (motifs.ts). Apart from them, so only a visit with
-// rain or snow loads them (src/tank/draw/surface-view.ts). Pure: no page.
+// rain or snow loads them (src/tank/draw/water/surface-view.ts). Pure: no page.
 import { drawCount } from '../world/chance.ts';
 import type { Random } from '../world/chance.ts';
 import { clear, drawn } from './rows.ts';

@@ -1,7 +1,7 @@
 // How much the seabed holds, per screen (docs/adr/0028-the-seabed-is-drawn-at-random.md): every count, size and chance
 // of a piece the composer draws within, in one place, so the floor can be made fuller or quieter here alone. A piece's
 // own shape, the draws that only pick a side, a shape or a look, stays with it, its ranges named at the top of its file
-// (pieces.ts, figures.ts, ground.ts, motifs.ts, twins.ts, scenes.ts, compose.ts, low-poly/, relief/:
+// (pieces.ts, ground.ts, motifs.ts, twins.ts, scenes.ts, compose.ts, figures/, low-poly/, relief/:
 // docs/adr/0048-the-seabed-s-budget-and-its-pieces-ranges.md). A phone's floor is narrower and lighter; what both
 // screens hold alike is written once (SAME). Pure: no page.
 import type { Range } from '../world/chance.ts';

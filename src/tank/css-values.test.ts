@@ -1,22 +1,22 @@
 // The values a script and the stylesheets both hold, each written twice: a drift between them would misplace things
 // with no error, so each pair is read here from its TypeScript and from the CSS source, as tests/tank-css.test.ts
 // reads the styles. The surface's height, how far a plane overhangs the tank, the fish's weight and the name under
-// your fish as src/tank/draw/fish-sizes.ts measures them, the bones of the owner's fish as its picture draws them
-// (src/tank/draw/king.ts), where the rays stand without JavaScript, how large the decor's kelp is, and the water and
-// the bubbles as a fish's picture draws them (src/tank/picture/picture.ts, src/tank/picture/bubble-picture.ts).
+// your fish as src/tank/draw/fish/fish-sizes.ts measures them, the bones of the owner's fish as its picture draws them
+// (src/tank/draw/king/king.ts), where the rays stand without JavaScript, how large the decor's kelp is, and the water
+// and the bubbles as a fish's picture draws them (src/tank/picture/picture.ts, src/tank/picture/bubble-picture.ts).
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { OVERHANG, SURFACE } from './bounds.ts';
+import { OVERHANG, SURFACE } from './screen/bounds.ts';
 import { WATER } from './picture/picture.ts';
 import { TONED } from './picture/canvas.ts';
 import { SEAM } from './picture/king-picture.ts';
 import { BUBBLE_INK } from './picture/postcard.ts';
 import { MONO_BASELINE } from './world/glyphs.ts';
-import { DRAWN } from './draw/decor.ts';
-import { CROWN, sizeOf } from './draw/crown.ts';
-import { RIB, crownOf, kingOf } from './draw/king.ts';
-import { FISH_WEIGHT, NAME, TAG } from './draw/fish-sizes.ts';
+import { DRAWN } from './draw/water/decor.ts';
+import { CROWN, sizeOf } from './draw/king/crown.ts';
+import { RIB, crownOf, kingOf } from './draw/king/king.ts';
+import { FISH_WEIGHT, NAME, TAG } from './draw/fish/fish-sizes.ts';
 import { GRID } from './seabed/grid.ts';
 import { HANDHELD } from './world/screen-kind.ts';
 

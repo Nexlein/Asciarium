@@ -1,4 +1,4 @@
-// Taking a fish away (src/tank/card/take-away.ts), as the production build serves it: from the list's foot for every
+// Taking a fish away (src/tank/share/take-away.ts), as the production build serves it: from the list's foot for every
 // visitor, from a fish's card for a mouse or a finger, from beside the line of the fish just made; its picture, a PNG
 // the size of a share picture, twice over, drawn in the page's theme; its sticker; or a copy of it as text.
 import { readFile } from 'node:fs/promises';

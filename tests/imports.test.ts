@@ -97,6 +97,47 @@ describe('the world (src/tank/world/)', () => {
     });
 });
 
+/** The folder of src/tank/ a file is in, '' for one at its top. */
+function folderOf(file: string): string {
+    return /^src\/tank\/([^/]+)\//.exec(file)?.[1] ?? '';
+}
+
+// The tank's folders, one per job (docs/architecture.md), each with its subfolders: what one needs of another never
+// comes back to it, by however many others, so each is read, tested and changed without those that use it
+describe("the tank's folders (src/tank/)", () => {
+    /** What each file of a folder imports from elsewhere in src/tank/, tests and fixtures aside. */
+    const imports = files
+        .filter((file) => folderOf(file) && !/\.test\.ts$|fixture\.ts$/.test(file))
+        .flatMap((file) =>
+            [...readFileSync(resolve(ROOT, file), 'utf8').matchAll(ANY_SPECIFIER)]
+                .map((match) => posix.join(posix.dirname(file), match[1] ?? match[2] ?? match[3] ?? ''))
+                .filter((target) => target.startsWith('src/tank/') && folderOf(target) !== folderOf(file))
+                .map((target) => ({ file, target }))
+        );
+
+    it('finds the folders', () => {
+        expect(imports.map(({ file }) => folderOf(file))).toEqual(expect.arrayContaining(['card', 'draw', 'seabed']));
+    });
+
+    it('never depend on each other in a loop', () => {
+        // Put aside, round after round, the folders that need none of those left, or that none of them needs: only the
+        // loops stay
+        let links = imports.filter(({ target }) => folderOf(target));
+        for (let before = 0; before !== links.length;) {
+            before = links.length;
+            const needing = new Set(links.map(({ file }) => folderOf(file)));
+            const needed = new Set(links.map(({ target }) => folderOf(target)));
+            links = links.filter(({ file, target }) => needed.has(folderOf(file)) && needing.has(folderOf(target)));
+        }
+        expect(links.map(({ file, target }) => `${file} -> ${target}`)).toEqual([]);
+    });
+
+    it('take nothing from the top but the words, which the top puts together from them', () => {
+        const wrong = imports.filter(({ target }) => !folderOf(target) && target !== 'src/tank/words.ts');
+        expect(wrong.map(({ file, target }) => `${file} -> ${target}`)).toEqual([]);
+    });
+});
+
 /** Whether a file's line comments, joined, say "Pure: no page": a marker split by a wrap still counts. */
 function markedPure(file: string): boolean {
     const comments = readFileSync(resolve(ROOT, file), 'utf8').match(/^\/\/.*$/gm) ?? [];

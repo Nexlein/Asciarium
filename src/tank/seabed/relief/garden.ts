@@ -3,7 +3,7 @@
 // are (src/tank/seabed/pieces.ts). Lengths in CSS pixels, up from 0 at the sand. Pure: no page.
 import { upFrom } from '../../low-poly/solids.ts';
 import type { Limb, Place } from '../../low-poly/solids.ts';
-import type { Stroke } from '../../pixel-art/relief.ts';
+import type { Stroke } from '../../low-poly/relief.ts';
 import { drawCount, within } from '../../world/chance.ts';
 import type { Random } from '../../world/chance.ts';
 import type { Tint } from '../tints.ts';

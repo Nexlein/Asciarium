@@ -11,7 +11,7 @@ import { addFish, inSight, isOut, leaveBy, removeFish, swimmerOf } from './sim.t
 import { within } from './chance.ts';
 import type { Exit, Launch, Swimmer, World } from './sim.ts';
 
-/** How many fish swim at once: on a wide screen, on a phone either way up (device() in src/tank/screen.ts). */
+/** How many fish swim at once: on a wide screen, on a phone either way up (device() in src/tank/screen/screen.ts). */
 export const CAST_SIZE = { wide: 24, phone: 10 } as const;
 /** Seconds of the world's time between two swaps, drawn between these. */
 export const SWAP_WAIT = [15, 30] as const;
@@ -30,7 +30,7 @@ export const OUT_MOST = 25;
 /** A fish's line as drawn, in pixels. */
 type Size = Pick<Swimmer, 'width' | 'height' | 'count' | 'head'>;
 
-/** What draws the fish (src/tank/draw/render.ts). */
+/** What draws the fish (src/tank/draw/fish/render.ts). */
 export interface FishDrawer {
     /** Builds a fish, and gives its size: its line's width and height in pixels, how many characters it has, and
      * how many of them are its head. */

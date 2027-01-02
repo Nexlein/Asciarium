@@ -3,7 +3,7 @@
 // keeps within the room left there (--room, less --room-gap, in src/styles/tank/panes.css). Also, for the maker and the
 // tank (own.ts, tank.ts): whether a late answer may move the focus; whether an Escape is for the page to
 // answer; the box of the words with what hangs under them, the hint too (hint.ts); and one send at a time from a button
-// (maker.ts, my-links.ts, report.ts, share-button.ts, card/take-away.ts).
+// (maker.ts, my-links.ts, report.ts, share-button.ts, share/take-away.ts).
 import type { Box } from '../world/sim.ts';
 import { menuIsOpen } from './menu.ts';
 

@@ -1,5 +1,5 @@
 // The page of a fish (docs/adr/0078-a-page-of-its-own-for-each-fish.md): `/fish/42`, `/fr/fish/42`, the home opened on
-// that fish. The page writes and reads this address (src/tank/card/fish-link.ts), and the server answers it
+// that fish. The page writes and reads this address (src/tank/share/fish-link.ts), and the server answers it
 // (server/fish-page.ts). Pure, with relative imports only, so both run it.
 import { readFishNumber } from '../../shared/fish-number.ts';
 import type { Lang } from './lang.ts';

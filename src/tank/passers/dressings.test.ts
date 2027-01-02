@@ -2,15 +2,15 @@
 import { describe, expect, it } from 'vitest';
 import { lightOf } from '../low-poly/light.ts';
 import { toned } from '../low-poly/tones.ts';
-import { runsOf } from '../pixel-art/relief.ts';
+import { runsOf } from '../low-poly/relief.ts';
 import { tintsOf } from '../seabed/tints.ts';
 import { seeded } from '../world/chance.ts';
-import { TONES, glyphsOfCreature } from './characters.ts';
-import { facesOfCreature } from './facets.ts';
+import { TONES, glyphsOfCreature } from './draw/characters.ts';
+import { facesOfCreature } from './draw/facets.ts';
 import { CREATURES } from './fixture.ts';
 import { MIDWAY, isInside } from './parts.ts';
 import type { Moment, Part } from './parts.ts';
-import { pixelsOf } from './pixels.ts';
+import { pixelsOf } from './draw/pixels.ts';
 
 const PAINTS = tintsOf(seeded(1));
 const LIGHT = lightOf(1);

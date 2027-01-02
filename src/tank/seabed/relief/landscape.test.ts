@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { lightOf } from '../../low-poly/light.ts';
-import { lit } from '../../pixel-art/relief.ts';
+import { lit } from '../../low-poly/relief.ts';
 import { PIXEL } from '../../pixel-art/rows.ts';
 import { seeded } from '../../world/chance.ts';
 import { GRID } from '../grid.ts';

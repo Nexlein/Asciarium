@@ -7,7 +7,7 @@ import type { Random } from '../world/chance.ts';
 import type { Solid } from '../low-poly/solids.ts';
 import type { Paint } from '../low-poly/tones.ts';
 import { colour } from '../pixel-art/dyes.ts';
-import type { Relief } from '../pixel-art/relief.ts';
+import type { Relief } from '../low-poly/relief.ts';
 import { PIXEL } from '../pixel-art/rows.ts';
 import type { Palette, Pixels } from '../pixel-art/rows.ts';
 import { GRID } from './grid.ts';

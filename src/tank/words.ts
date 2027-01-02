@@ -16,8 +16,8 @@ import { LOCALES } from '../core/lang.ts';
 import { WORDS } from '../i18n/dictionaries.ts';
 import type { Member } from './world/cast.ts';
 import type { Doing } from './world/sim.ts';
-import { colourOf } from './maker/colours.ts';
-import type { LinksOutcome, MakeOutcome, ReportResult } from './client.ts';
+import { colourOf } from './colours/colours.ts';
+import type { LinksOutcome, MakeOutcome, ReportResult } from './client/client.ts';
 
 /** How many names the described image gives: past this, "including" the first ones. */
 const NAMED = 3;

@@ -1,10 +1,10 @@
 // The arrival's sky in pixels (docs/adr/0084-the-whole-sky-in-three-styles.md), from its shapes
-// (src/tank/world/sky-shapes.ts): a cloud, a bird, a drop of rain, a shooting star, the sun, the moon, a rainbow; their
-// letters tones, as the tank's other motifs' (motifs.ts). Pure: no page.
+// (src/tank/world/sky/sky-shapes.ts): a cloud, a bird, a drop of rain, a shooting star, the sun, the moon, a rainbow;
+// their letters tones, as the tank's other motifs' (motifs.ts). Pure: no page.
 import { drawCount } from '../world/chance.ts';
 import type { Random } from '../world/chance.ts';
-import { RAINBOW } from '../world/sky-shapes.ts';
-import type { Bird, Cloud, Shape } from '../world/sky-shapes.ts';
+import { RAINBOW } from '../world/sky/sky-shapes.ts';
+import type { Bird, Cloud, Shape } from '../world/sky/sky-shapes.ts';
 import { star } from './motifs.ts';
 import { PIXEL, clear, drawn } from './rows.ts';
 import type { Rows } from './rows.ts';

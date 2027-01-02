@@ -1,6 +1,6 @@
 // What the unit tests of the seabed's life share (life.test.ts, crab.test.ts, crawler.test.ts): made-up elements and
 // animations, without a DOM library, whose time the tests move on.
-import type { Grazed, Grazer, Morsel } from './grazing.ts';
+import type { Grazed, Grazer, Morsel } from './life/grazing.ts';
 
 /** What the seabed's life touches of an animation. */
 export class Motion {

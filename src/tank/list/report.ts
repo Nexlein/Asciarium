@@ -3,7 +3,7 @@
 // what became of it. Built with textContent.
 import type { Lang } from '../../core/lang.ts';
 import type { Member } from '../world/cast.ts';
-import type { ReportResult } from '../client.ts';
+import type { ReportResult } from '../client/client.ts';
 import { busyWhile, isFreeEscape } from '../panes/pane.ts';
 import { partsIn } from '../../ui/parts.ts';
 import { askText, reportText } from '../words.ts';

@@ -38,7 +38,7 @@
 }
 
 /* A plane overhangs the tank on every side, so the pointer's parallax never shows its edge (OVERHANG in
-   src/tank/bounds.ts) */
+   src/tank/screen/bounds.ts) */
 .plane {
     position: absolute;
     inset: -24px;
@@ -91,7 +91,7 @@
     rotate: 11deg;
 }
 
-/* Its fade down the tank is drawn into each glyph (MASK in src/tank/draw/light.ts): no mask on a layer redrawn 15
+/* Its fade down the tank is drawn into each glyph (MASK in src/tank/draw/water/light.ts): no mask on a layer redrawn 15
    times a second */
 .tank-light {
     width: 100%;
@@ -117,8 +117,8 @@
     will-change: transform;
 }
 
-/* The weather at the surface (src/tank/draw/surface-view.ts): rings of rain, flakes that melt, floes of ice, each in
-   the colour around it, from the foot of the waves */
+/* The weather at the surface (src/tank/draw/water/surface-view.ts): rings of rain, flakes that melt, floes of ice, each
+   in the colour around it, from the foot of the waves */
 .tank-weather {
     position: absolute;
     inset: var(--surface-height) 0 auto;
@@ -257,8 +257,8 @@
     text-shadow: 0 0 5px var(--kelp-dark);
 }
 
-/* A stalk drawn, in pixels or in low poly (src/tank/draw/decor.ts), its foot where its characters' would be; a front
-   one out of focus as its characters are */
+/* A stalk drawn, in pixels or in low poly (src/tank/draw/water/decor.ts), its foot where its characters' would be; a
+   front one out of focus as its characters are */
 .kelp > svg {
     display: block;
 }

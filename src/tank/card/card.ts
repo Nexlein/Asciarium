@@ -11,13 +11,13 @@ import { WORDS } from '../../i18n/dictionaries.ts';
 import { holdStill, prefersReducedMotion } from '../../ui/motion.ts';
 import type { Member } from '../world/cast.ts';
 import { facts, piece } from './facts.ts';
-import { linkCopier } from './fish-link.ts';
-import { briefly } from './outcome.ts';
+import { linkCopier } from '../share/fish-link.ts';
+import { briefly } from '../share/outcome.ts';
 import { linkList } from './link-rows.ts';
-import { offerToTake } from './take-away.ts';
+import { offerToTake } from '../share/take-away.ts';
 import { bracket } from '../panes/pill.ts';
-import { glowLike } from '../draw/line-element.ts';
-import type { NameBox } from '../draw/render.ts';
+import { glowLike } from '../draw/fish/line-element.ts';
+import type { NameBox } from '../draw/fish/render.ts';
 import { clamp } from '../world/sim.ts';
 import type { Box } from '../world/sim.ts';
 

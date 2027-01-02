@@ -49,7 +49,7 @@ async function serve(route: Route): Promise<void> {
 }
 
 /** Holds the list back until the visitor's own fish is in. The page waits EXTRA_WAIT for that answer
- * (src/tank/client.ts), then casts the fish without it: on a machine that slow, another picture. */
+ * (src/tank/client/client.ts), then casts the fish without it: on a machine that slow, another picture. */
 async function listAfterOwn(page: Page): Promise<void> {
     const own = page.waitForResponse('**/api/me').then((response) => response.finished());
     await page.route('**/api/fish', async (route) => {

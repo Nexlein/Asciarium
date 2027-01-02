@@ -1,10 +1,11 @@
-// The list asked again while someone watches (src/tank/news.ts, docs/adr/0074-new-fish-come-in-as-they-are-made.md),
-// as the production build serves it: a fish made elsewhere comes in by itself, named for a while, one hidden since
-// goes, and nothing is asked while the list is open or the tank held still.
+// The list asked again while someone watches (src/tank/client/news.ts,
+// docs/adr/0074-new-fish-come-in-as-they-are-made.md), as the production build serves it: a fish made elsewhere comes
+// in by itself, named for a while, one hidden since goes, and nothing is asked while the list is open or the tank held
+// still.
 import type { Page } from '@playwright/test';
 import type { Fish } from '../shared/fish.ts';
 import { en } from '../src/i18n/en.ts';
-import { NEWS_WAIT } from '../src/tank/news.ts';
+import { NEWS_WAIT } from '../src/tank/client/news.ts';
 import { MADE } from '../src/tank/world/school.ts';
 import { OWNERS, ordinary } from '../tests/fixtures.ts';
 import { answer, answerFound } from './answers.ts';

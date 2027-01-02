@@ -1,16 +1,17 @@
 // The life of the water itself (docs/adr/0086-the-water-is-alive.md), apart from the fish and the creatures: the
-// currents that pass (draw/current-view.ts), the plankton that glows (draw/plankton-view.ts) and the crumbs left on the
-// sand, which what lives there eats (seabed/grazing.ts), and which cloud the water if they are too many
-// (draw/murk-view.ts). Its script comes once the page has arrived, and lets the first current come: without it, none
-// does. It moves with the tank's frames and what the visitor does: nothing here in a tank held still.
+// currents that pass (draw/water/current-view.ts), the plankton that glows (draw/water/plankton-view.ts) and the crumbs
+// left on the sand, which what lives there eats (seabed/life/grazing.ts), and which cloud the water if they are too
+// many (passers/murk.ts). Its script comes once the page has arrived, and lets the first current come: without
+// it, none does. It moves with the tank's frames and what the visitor does: nothing here in a tank held still.
 import { motionPaused } from '../ui/motion.ts';
-import { createCurrentView } from './draw/current-view.ts';
-import type { Falling, Leaning } from './draw/current-view.ts';
-import { createMurk } from './draw/murk-view.ts';
+import { createCurrentView } from './draw/water/current-view.ts';
+import type { Falling } from './draw/water/current-view.ts';
+import { createMurk } from './passers/murk.ts';
 import { NEAR } from './draw/parallax.ts';
 import type { Parallax } from './draw/parallax.ts';
-import { createPlankton } from './draw/plankton-view.ts';
+import { createPlankton } from './draw/water/plankton-view.ts';
 import type { Stir } from './pointer.ts';
+import type { Leaning } from './seabed/draw.ts';
 import type { Mix } from './world/mix.ts';
 import type { SeabedHandle } from './seabed/seabed.ts';
 import { MAX_GAP, clearSand, leftovers, letCurrents, middleOf } from './world/sim.ts';

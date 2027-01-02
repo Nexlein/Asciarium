@@ -38,4 +38,8 @@ Not chosen:
 - In forced colours the picture has its water and its bubbles, no other decor: the system takes its colours away.
 - A new thing on the seabed made of anything but characters, outlines or paths needs a line in `picture/element-picture.ts`.
 - The picture a link shows ([ADR 0079](0079-a-picture-for-each-fish-s-link.md)) keeps its plain water and its fish facing right: the server has no page to lay a floor out in, and a link shows one picture, always the same.
-- Tests: `src/tank/picture/postcard.test.ts`, `src/tank/picture/fish-picture.test.ts`, `src/tank/picture/sticker.test.ts`, `src/tank/card/fish-text.test.ts`, `src/tank/card/outcome.test.ts`, `src/tank/panes/share-button.test.ts`; `e2e/tank-download.spec.ts` (each format read back, the menu by keyboard, mouse and finger), `e2e/tank-fish-link.spec.ts` (the share), `e2e/a11y.spec.ts`.
+- Tests: `src/tank/picture/postcard.test.ts`, `src/tank/picture/fish-picture.test.ts`, `src/tank/picture/sticker.test.ts`, `src/tank/share/fish-text.test.ts`, `src/tank/share/outcome.test.ts`, `src/tank/share/share-button.test.ts`; `e2e/tank-download.spec.ts` (each format read back, the menu by keyboard, mouse and finger), `e2e/tank-fish-link.spec.ts` (the share), `e2e/a11y.spec.ts`.
+
+## Errata
+
+- 2027-01-02, Consequences: `src/tank/card/fish-text.test.ts`, `src/tank/card/outcome.test.ts`, `src/tank/panes/share-button.test.ts` → `src/tank/share/fish-text.test.ts`, `src/tank/share/outcome.test.ts`, `src/tank/share/share-button.test.ts`, the folders of src/tank/ sorted by job ([ADR 0088](0088-the-tank-s-folders-need-each-other-one-way.md))

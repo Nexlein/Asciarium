@@ -12,7 +12,7 @@ import type { Member } from './world/cast.ts';
 import type { Hint } from './panes/hint.ts';
 import { isFreeEscape } from './panes/pane.ts';
 import type { Parallax } from './draw/parallax.ts';
-import type { NameBox, ShownFish } from './draw/render.ts';
+import type { NameBox, ShownFish } from './draw/fish/render.ts';
 import type { School } from './world/school.ts';
 import { doing, hold, lineBox, release, swimmerOf } from './world/sim.ts';
 import type { Box, World } from './world/sim.ts';

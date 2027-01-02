@@ -6,7 +6,7 @@
 
 ## Context
 
-[ADR 0045](0045-pixel-creatures-from-rules.md) made every pixel figure a generator, and the header of `src/tank/seabed/figures.ts` said no two floors draw the same crab or the same shell; it now says a floor seldom does. The wave-6 audit of 2026-12-18 drew each figure from 2000 seeds and counted the distinct drawings. Four figures drew only their sizes, each range two whole values, so they had very few:
+[ADR 0045](0045-pixel-creatures-from-rules.md) made every pixel figure a generator, and the header of `src/tank/seabed/pixels.ts` said no two floors draw the same crab or the same shell; it now says a floor seldom does. The wave-6 audit of 2026-12-18 drew each figure from 2000 seeds and counted the distinct drawings. Four figures drew only their sizes, each range two whole values, so they had very few:
 
 | Figure | Distinct of 2000 | The most common |
 | ------ | ---------------- | --------------- |
@@ -49,3 +49,7 @@ The bottle was always 8 columns wide. The other figures drew from 216 (the ancho
 - The anchor (216 of 2000), the pebbles (511, the most common 8.2%: one small pebble) and the seahorse (535) are left as they are: the audit did not find them short. Widening a small figure further may need a larger bound in `figures.test.ts`, so a larger room on the floor.
 - Two parts stay one of a kind. The shrimp's `fore` (`SHRIMP_BODY`) sets where a little curled shrimp's belly row ends, which its two legs (`bentLegs`) were found for: a range needs that re-proved at both its ends. The bottle's message is one small drawing, as a glyph is, the bottle round it drawn and its cork as wide as its neck.
 - A new figure, or a new part of one, is a range in `SHAPES` or a pick, and the spread is measured the same way before it ships.
+
+## Errata
+
+- 2027-01-02, Context: `src/tank/seabed/figures.ts` → `src/tank/seabed/pixels.ts`, the folders of src/tank/ sorted by job ([ADR 0088](0088-the-tank-s-folders-need-each-other-one-way.md))

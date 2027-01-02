@@ -78,7 +78,7 @@
     filter: blur(1.5px);
 }
 
-/* What leans from its foot: kelp and grass (src/tank/seabed/life.ts); some kelp further back, darker */
+/* What leans from its foot: kelp and grass (src/tank/seabed/life/life.ts); some kelp further back, darker */
 .seabed > .sb-kelp {
     color: var(--kelp);
     font: 400 13px var(--font-mono);
@@ -90,12 +90,12 @@
     color: var(--kelp-dark);
 }
 
-/* What sways, or leans in a current (src/tank/draw/current-view.ts), does from its foot */
+/* What sways, or leans in a current (src/tank/draw/water/current-view.ts), does from its foot */
 .sb-rooted {
     transform-origin: 50% 100%;
 }
 
-/* What crawls on the sand turns about its own middle, counted from its left (src/tank/seabed/crawler.ts) */
+/* What crawls on the sand turns about its own middle, counted from its left (src/tank/seabed/life/crawler.ts) */
 .seabed-crawler {
     transform-origin: 0 0;
 }
@@ -260,7 +260,7 @@
     opacity: 0.55;
 }
 
-/* The small creatures in pixels (src/tank/seabed/figures.ts): square, kept sharp */
+/* The small creatures in pixels (src/tank/seabed/figures/): square, kept sharp */
 .seabed-pixels {
     shape-rendering: crispEdges;
 }

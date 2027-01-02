@@ -2,9 +2,10 @@
    and forced colours for the whole decor */
 
 /* A fish: one line of characters, each part in its own hue, at the theme's lightness and as much chroma as sRGB
-   holds it (--hue and --chroma, from a part's data-hue: src/tank/draw/hues.ts; docs/design.md).
-   src/tank/draw/render.ts sets its font size per plane and screen; the far ones are hazed into the water. A mouse finds
-   it through its planes, over a small margin (::before); a finger takes the fish nearest to it (src/tank/pointer.ts) */
+   holds it (--hue and --chroma, from a part's data-hue: src/tank/colours/hues.ts; docs/design.md).
+   src/tank/draw/fish/render.ts sets its font size per plane and screen; the far ones are hazed into the water. A mouse
+   finds it through its planes, over a small margin (::before); a finger takes the fish nearest to it
+   (src/tank/pointer.ts) */
 .fish {
     position: absolute;
     left: 0;
@@ -28,7 +29,7 @@
     pointer-events: none;
 }
 
-/* The fish the visitor looks at glows in its body's colour (glowLike in src/tank/draw/line-element.ts) */
+/* The fish the visitor looks at glows in its body's colour (glowLike in src/tank/draw/fish/line-element.ts) */
 .fish-held {
     filter: drop-shadow(0 0 10px oklch(var(--fish-l) var(--chroma) var(--hue) / 70%));
 }
@@ -52,13 +53,13 @@
 }
 
 /* A box as high as its characters, not as their font's own: what the pointer's reach is measured from (nearest in
-   src/tank/draw/render.ts) */
+   src/tank/draw/fish/render.ts) */
 .fish-line {
     display: inline-block;
 }
 
-/* The swim (swimmingSegments in src/tank/draw/line-element.ts): each character of a near or middle fish, and of the
-   maker's preview, rises and falls with its body's wave and leans with its slope, as far as its body sways (--sway,
+/* The swim (swimmingSegments in src/tank/draw/fish/line-element.ts): each character of a near or middle fish, and of
+   the maker's preview, rises and falls with its body's wave and leans with its slope, as far as its body sways (--sway,
    --lean, per fish: src/tank/world/personality.ts) and as it swims now (--swing: less as it glides or rests). --beat is
    where the wave is, written as it reaches its next place: before the first, and under the pause, the line stays
    straight */
@@ -73,11 +74,11 @@
     rotate: none;
 }
 
-/* A half-turn (turnAt in src/tank/draw/turning-line.ts): each character of a turning fish is a part of its own, moved,
-   scaled and stacked as its turn says (src/tank/world/turns.ts); the side going back is hazed into the water (--haze),
-   and a scrambled character glows as it settles. Each is a layer of its own while it turns, so a move does not paint
-   its fish again (docs/adr/0027-a-fish-turns-round-in-its-own-way.md). Under the pause and reduced motion, a turn ends
-   at once (settleWorld in src/tank/world/sim/world.ts) */
+/* A half-turn (turnAt in src/tank/draw/fish/turning-line.ts): each character of a turning fish is a part of its own,
+   moved, scaled and stacked as its turn says (src/tank/world/turns.ts); the side going back is hazed into the water
+   (--haze), and a scrambled character glows as it settles. Each is a layer of its own while it turns, so a move does
+   not paint its fish again (docs/adr/0027-a-fish-turns-round-in-its-own-way.md). Under the pause and reduced motion, a
+   turn ends at once (settleWorld in src/tank/world/sim/world.ts) */
 .fish-turning .fish-glyph {
     position: relative;
     will-change: transform;
@@ -120,8 +121,8 @@
 }
 
 /* The name under a fish: the visitor's own, the owner's for everyone (king.css), and one just made elsewhere for a
-   while. Moved along by a wall to stay in the tank (--name-shift, set by src/tank/draw/render.ts); measured in this
-   font by src/tank/draw/fish-sizes.ts (NAME) */
+   while. Moved along by a wall to stay in the tank (--name-shift, set by src/tank/draw/fish/render.ts); measured in
+   this font by src/tank/draw/fish/fish-sizes.ts (NAME) */
 .fish-name {
     position: absolute;
     left: 50%;
@@ -145,7 +146,7 @@
     will-change: transform;
 }
 
-/* Its halo from 3 to 9 px, as the bubble drew it (--glow, 0 to 1: src/tank/draw/bubbles-and-crumbs.ts) */
+/* Its halo from 3 to 9 px, as the bubble drew it (--glow, 0 to 1: src/tank/draw/water/bubbles-and-crumbs.ts) */
 .bubble {
     --halo: calc(3px + var(--glow, 0.5) * 6px);
     --light: color-mix(in oklab, var(--cold) 60%, transparent);
@@ -179,7 +180,7 @@
     text-shadow: 0 0 5px var(--snow);
 }
 
-/* What a current carries through the water (src/tank/draw/current-view.ts): shreds of weed, grains of sand */
+/* What a current carries through the water (src/tank/draw/water/current-view.ts): shreds of weed, grains of sand */
 .carried {
     position: absolute;
     left: 0;
@@ -193,8 +194,8 @@
     color: var(--sand);
 }
 
-/* A spark of plankton (src/tank/draw/plankton-view.ts): a point, its drawing and its halo, as wide as it drew (--halo),
-   both about it, in its hue */
+/* A spark of plankton (src/tank/draw/water/plankton-view.ts): a point, its drawing and its halo, as wide as it drew
+   (--halo), both about it, in its hue */
 .spark {
     position: absolute;
     left: 0;
@@ -221,8 +222,8 @@
     );
 }
 
-/* A crumb of food (src/tank/draw/bubbles-and-crumbs.ts, docs/adr/0038-feeding-the-fish.md): its middle on its point, in
-   characters as big as the crumb (--size, from its kind's sizes), in the food's warm colour */
+/* A crumb of food (src/tank/draw/water/bubbles-and-crumbs.ts, docs/adr/0038-feeding-the-fish.md): its middle on its
+   point, in characters as big as the crumb (--size, from its kind's sizes), in the food's warm colour */
 .crumb {
     position: absolute;
     left: 0;
@@ -252,7 +253,7 @@
    colour: in pixels, square and kept sharp (docs/adr/0032-ascii-and-pixel-art-mixed.md, src/tank/pixel-art/motifs.ts,
    src/tank/seabed/motifs.ts), or in low poly (docs/adr/0076-low-poly-on-the-seabed.md,
    src/tank/low-poly/motifs.ts). The bones of the owner's fish take the same tones, and a thin one for the light in its
-   eye's socket (src/tank/draw/skeleton.ts), as on its picture (TONED in src/tank/picture/canvas.ts) */
+   eye's socket (src/tank/draw/king/skeleton.ts), as on its picture (TONED in src/tank/picture/canvas.ts) */
 .motif {
     overflow: visible;
     shape-rendering: crispEdges;

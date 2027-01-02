@@ -136,7 +136,7 @@ for (const way of ['in', 'swim', 'dive'] as const)
         await open(page, MADE);
         const { pane, name } = await openMaker(page);
         // The maker asks its form token as it opens; the fish goes once the token is old enough (`take` in
-        // src/tank/client.ts): sent before, the clip would show the pane waiting
+        // src/tank/client/client.ts): sent before, the clip would show the pane waiting
         const opened = Date.now();
         await name.fill(MADE.name);
         await settled(pane);

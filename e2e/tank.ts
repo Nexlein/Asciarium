@@ -14,7 +14,7 @@ import { CAST_SIZE } from '../src/tank/world/school.ts';
 import { PAUSE_KEY } from '../src/ui/motion.ts';
 import { expect } from './fixtures.ts';
 
-/** How many fish this device shows: a phone's either way up (device() in src/tank/screen.ts). */
+/** How many fish this device shows: a phone's either way up (device() in src/tank/screen/screen.ts). */
 export async function castSize(page: Page): Promise<number> {
     const phone = await page.evaluate((query) => matchMedia(query).matches, HANDHELD);
     return CAST_SIZE[phone ? 'phone' : 'wide'];
@@ -209,8 +209,8 @@ export async function swimsWithout(page: Page, script: string, visit: number, se
  * left, over one half). */
 export const WAY = { in: 0.2, swim: 0.5, dive: 0.8 } as const;
 
-/** Each style the owner's fish is drawn in (src/tank/draw/king.ts): the draw at random (seedRandom) that dresses the
- * one a link names in it, and what only that style shows, which a test looks for first: a change in what the tank
+/** Each style the owner's fish is drawn in (src/tank/draw/king/king.ts): the draw at random (seedRandom) that dresses
+ * the one a link names in it, and what only that style shows, which a test looks for first: a change in what the tank
  * draws, or in what order, may ask for another draw. The visual tests take their visits from them: the floor of the
  * first and of the last holds rocks in low poly. */
 export const KING = {

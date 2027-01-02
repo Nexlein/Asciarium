@@ -23,7 +23,7 @@
 
 How it is made:
 
-- **A pixel knows how it leans, not its colour** (`src/tank/pixel-art/relief.ts`): a drawing holds its tints and where its surface faces; the light and the theme give the tones, the same as a face of low poly in the same paint (`src/tank/seabed/tints.ts`). What passes by is lit so too.
+- **A pixel knows how it leans, not its colour** (`src/tank/low-poly/relief.ts`): a drawing holds its tints and where its surface faces; the light and the theme give the tones, the same as a face of low poly in the same paint (`src/tank/seabed/tints.ts`). What passes by is lit so too.
 - **One plant, two drawings** (`src/tank/seabed/plants.ts`): the limbs of a stalk of kelp, a tuft or a coral, a fan's reach and a bed of flowers' stems are drawn once; each style then draws them its way.
 - **What is thin is lit as one**: a light worked out for each pixel of a blade a pixel or two wide is noise.
 - **A rock keeps the outline its characters gave it**, as in low poly: the crab climbs it, a worm stands on it, eyes look out of its cave.
@@ -59,3 +59,7 @@ Not chosen:
 
 - No thing of the floor is left out of a style but the crabs and the like, which have no characters: a visit can lean to pixels as a whole. `styleOf` (`src/tank/world/mix.ts`) no longer needs its rule for what had no pixel twin.
 - A plant changed in `plants.ts` changes in both styles. A new one: [Recipes](../recipes.md#add-a-piece-to-the-seabed).
+
+## Errata
+
+- 2027-01-02, Decision: `src/tank/pixel-art/relief.ts` → `src/tank/low-poly/relief.ts`, the folders of src/tank/ sorted by job ([ADR 0088](0088-the-tank-s-folders-need-each-other-one-way.md))

@@ -12,11 +12,11 @@ import { NAME_INPUT_MAX, NAME_MAX, checkName, nameLength, normalName } from '../
 import type { Lang } from '../../core/lang.ts';
 import { WORDS } from '../../i18n/dictionaries.ts';
 import { drawOne } from '../world/chance.ts';
-import { SWATCHES, drawColour } from './colours.ts';
-import { fieldError } from './field-error.ts';
-import { tint } from '../draw/hues.ts';
+import { SWATCHES, drawColour } from '../colours/colours.ts';
+import { fieldError } from '../panes/field-error.ts';
+import { tint } from '../colours/hues.ts';
 import { partsIn } from '../../ui/parts.ts';
-import { linkFields } from './link-fields.ts';
+import { linkFields } from '../panes/link-fields.ts';
 import { createStage } from './maker-stage.ts';
 import type { Stage } from './maker-stage.ts';
 import { bracket, showIcon } from '../panes/pill.ts';

@@ -12,8 +12,8 @@ const read = (path: string) => readFileSync(resolve(STYLES, path), 'utf8');
 const imports = [...read('tank.css').matchAll(/^@import '\.\/([^']+)';$/gm)].map(([, path = '']) => path);
 const parts = imports.filter((path) => path.startsWith('tank/'));
 const LAST = 'tank/motion-and-phone.css';
-// As the last part writes them: reduced motion, a phone's width, a phone either way up (src/tank/screen.ts), a touch
-// screen, and a short window, a phone's or not
+// As the last part writes them: reduced motion, a phone's width, a phone either way up (src/tank/screen/screen.ts), a
+// touch screen, and a short window, a phone's or not
 const OVERRIDES = [
     '(prefers-reduced-motion: reduce)',
     PHONE,

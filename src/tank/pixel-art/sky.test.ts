@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { isDrawing } from '../../../tests/fixtures.ts';
 import { seeded } from '../world/chance.ts';
-import { RAINBOW, drawBird, drawCloud } from '../world/sky-shapes.ts';
+import { RAINBOW, drawBird, drawCloud } from '../world/sky/sky-shapes.ts';
 import { bird, cloud, drop, meteor, rainbow, round } from './sky.ts';
 import type { Rows } from './rows.ts';
 

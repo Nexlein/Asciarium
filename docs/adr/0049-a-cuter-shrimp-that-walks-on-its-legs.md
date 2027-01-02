@@ -10,7 +10,7 @@ The shrimp drawn from rules ([ADR 0045](0045-pixel-creatures-from-rules.md)) cur
 
 ## Decision
 
-- **The look** (`shrimp` in `src/tank/seabed/figures.ts`, its ranges in `SHAPES.shrimp`):
+- **The look** (`shrimp` in `src/tank/seabed/figures/shrimp.ts`, its ranges in `SHAPES.shrimp`):
 
 | Part    | Drawn as                                                                                                                                                                                                                                                                             |
 | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -21,7 +21,7 @@ The shrimp drawn from rules ([ADR 0045](0045-pixel-creatures-from-rules.md)) cur
 | Tail    | a fan at the end of its spine, banded at its edges                                                                                                                                                                                                                                   |
 | Legs    | a mid tone, lighter than its outline and darker than its belly, so they stand out from both themes' water                                                                                                                                                                            |
 
-- **Three ways, by share** (`SHRIMP` in `figures.ts`, beside the bottle's looks):
+- **Three ways, by share** (`SHRIMP` in `figures/shrimp.ts`):
 
 | Way             | Share | Drawn                                                                                                          | Moves                       |
 | --------------- | ----- | -------------------------------------------------------------------------------------------------------------- | --------------------------- |
@@ -41,3 +41,8 @@ This supersedes, in [ADR 0045](0045-pixel-creatures-from-rules.md), the shrimp's
 - The shrimp is larger than its hand-drawn size: its feelers rise over its head or reach out before it, up to 28 by 21 pixels (`BOUNDS` in `figures.test.ts`).
 - It takes more draws than before, so the seeded floors moved, and the visual shots and the clips that show a shrimp with them.
 - A little curled shrimp's head end is lifted in steps of two degrees, up to 50 (`HEAD_LIFT`), the least step that clears found by halves, as a shrimp lifted more clears too. Today's ranges need 40° at most; should a range ever need more than 50, the shrimp keeps the cap's lift and the test with every range at its ends fails. Measured on the dev laptop, in Node: about 1.8 ms a shrimp on average, 2.5 ms a little curled, once a floor.
+
+## Errata
+
+- 2027-01-02, Decision: `src/tank/seabed/figures.ts` → `src/tank/seabed/figures/shrimp.ts`, the folders of src/tank/ sorted by job ([ADR 0088](0088-the-tank-s-folders-need-each-other-one-way.md))
+- 2027-01-02, Decision: (`SHRIMP` in `figures.ts`, beside the bottle's looks) → (`SHRIMP` in `figures/shrimp.ts`)
