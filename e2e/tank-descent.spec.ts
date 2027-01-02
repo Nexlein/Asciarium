@@ -396,6 +396,22 @@ test.describe('as the page arrives', () => {
             expect([...(seen.get(kind) ?? [])].toSorted(), kind).toEqual(['ascii', 'facets', 'pixel']);
     });
 
+    test('shows each row of waves whole, on a phone on its side too', async ({ page }) => {
+        await page.setViewportSize({ width: 844, height: 390 });
+        await holdCamera(page);
+        for (let visit = 1; visit <= 4; visit++) {
+            await seedSequence(page, visit);
+            await page.goto('/', { waitUntil: 'domcontentloaded' });
+            await expect(page.locator('.sea-row').first()).toBeAttached();
+            const past = await page.locator('.descent-sea').evaluate((sea) => {
+                const foot = sea.getBoundingClientRect().bottom;
+                return Math.max(...[...sea.children].map((row) => row.getBoundingClientRect().bottom - foot));
+            });
+            // A row drawn stands a little low in its line, its waves in its middle
+            expect(past, `visit ${visit}`).toBeLessThan(4);
+        }
+    });
+
     for (const [sight, hour, name] of [
         ['a rainbow', 12, 'rainbow'],
         ['a shooting star', 23, 'meteor']

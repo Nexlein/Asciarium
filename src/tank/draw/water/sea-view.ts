@@ -63,7 +63,9 @@ export function paintSea(element: HTMLElement, { sea, body }: SkyPlan, screen: S
     const { random } = Math;
     const rows = drawCount(random, SEA.rows[screen]);
     const [far, nearest] = [within(random, SEA.size.far), within(random, SEA.size.near[screen])];
-    const [crowd, lowest] = [within(random, SEA.crowd), within(random, SEA.nearest)];
+    const crowd = within(random, SEA.crowd);
+    // Under a low window, a phone's on its side, the nearest row stands higher: whole
+    const lowest = Math.min(within(random, SEA.nearest), 100 * (1 - nearest / element.clientHeight));
     const [faint, gain] = [within(random, SEA.faint.far), within(random, SEA.faint.gain)];
     const widest = within(random, SEA.spread);
     const swell = within(random, SEA.swell);

@@ -542,7 +542,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - exports: Plankton, createPlankton
   - → ui/themes, tank/screen/bounds, tank/low-poly/motifs, tank/low-poly/svg, tank/pixel-art/motifs, tank/pixel-art/svg, tank/screen/screen, tank/world/chance, tank/world/glyphs, tank/world/mix, tank/world/plankton, tank/world/geometry, tank/world/sim
   - ← tank/water-life
-- **sea-view.ts** (108) — The water's lines (docs/adr/0084-the-whole-sky-in-three-styles.md), in characters, in pixels or in low poly: the arrival's sea seen from ...
+- **sea-view.ts** (110) — The water's lines (docs/adr/0084-the-whole-sky-in-three-styles.md), in characters, in pixels or in low poly: the arrival's sea seen from ...
   - exports: waterLine, paintSea
   - → tank/pixel-art/svg, tank/world/chance, tank/world/glyphs, tank/world/mix, tank/world/screen-kind, tank/world/sky/sky-shapes, tank/world/sky/sky, tank/draw/put
   - ← tank/draw/arrival/descent-view, tank/draw/water/decor
