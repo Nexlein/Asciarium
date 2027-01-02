@@ -7,7 +7,7 @@ import { createArrivals } from './arrivals.ts';
 import { ENTRY } from './world/descent.ts';
 import type { CastPlan } from './world/descent.ts';
 import { LAUNCH } from './world/launch.ts';
-import type { Coming } from './world/school.ts';
+import type { Coming } from './world/comings.ts';
 import { createWorld } from './world/sim.ts';
 import type { World } from './world/sim.ts';
 import { seeded } from './world/chance.ts';

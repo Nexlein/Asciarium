@@ -18,7 +18,7 @@ import type { LetGo } from './maker/maker.ts';
 import type { Parallax } from './draw/parallax.ts';
 import { personalityOf } from './world/personality.ts';
 import { fishSize, lineWidth, nameOverhang } from './draw/fish/fish-sizes.ts';
-import type { Coming, Entrance, Ways } from './world/school.ts';
+import type { Coming, Entrance, Ways } from './world/comings.ts';
 import { clamp, cruiseOf, sideTime } from './world/sim.ts';
 import type { Launch, Swimmer, World } from './world/sim.ts';
 

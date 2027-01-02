@@ -4,8 +4,10 @@ import type { Me } from '../../../shared/api.ts';
 import type { Fish } from '../../../shared/fish.ts';
 import { isOwners } from '../../../shared/owner.ts';
 import { OWNERS, latest, numbered, ordinary } from '../../../tests/fixtures.ts';
-import { FADE, MADE, OUT_MOST, startSchool, SWAP_WAIT, VISITS } from './school.ts';
-import type { FishDrawer, Ways } from './school.ts';
+import { FADE, OUT_MOST } from './comings.ts';
+import type { Ways } from './comings.ts';
+import type { FishDrawer } from './fish-drawer.ts';
+import { MADE, startSchool, SWAP_WAIT, VISITS } from './school.ts';
 import { advance, createWorld, isOut, settleWorld, STEP } from './sim.ts';
 import type { Exit, Tank } from './sim.ts';
 

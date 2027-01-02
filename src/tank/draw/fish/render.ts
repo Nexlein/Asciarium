@@ -9,7 +9,7 @@ import { ownersTag } from '../../../../shared/owner.ts';
 import { isNamed } from '../../world/cast.ts';
 import type { Member } from '../../world/cast.ts';
 import { LAUNCH } from '../../world/launch.ts';
-import type { FishDrawer } from '../../world/school.ts';
+import type { FishDrawer } from '../../world/fish-drawer.ts';
 import { mouthOpen } from '../../world/sim.ts';
 import type { Swimmer } from '../../world/sim.ts';
 import type { Turn } from '../../world/turns.ts';
@@ -89,51 +89,138 @@ function nameUnder(fish: Fish, whose: 'own' | 'new' | undefined): HTMLElement {
     return name;
 }
 
+/** A fish's element, in no plane yet: its line, its name under it if it is the visitor's own or the owner's. */
+function built(member: Member): Drawn {
+    const element = document.createElement('span');
+    element.className = 'fish';
+    // Its characters and its own name: a browser's translation of the page leaves them as they are
+    element.translate = false;
+    const line = document.createElement('span');
+    line.className = 'fish-line';
+    element.append(line);
+    const name = isNamed(member) ? nameUnder(member.fish, member.own ? 'own' : undefined) : undefined;
+    if (name) {
+        element.classList.add('fish-named');
+        element.append(name);
+    }
+    return {
+        element,
+        line,
+        name,
+        member,
+        swims: member.depth > 0,
+        facing: undefined,
+        turning: undefined,
+        open: false,
+        opacity: 1,
+        widths: { line: 0, name: 0 },
+        shift: 0
+    };
+}
+
+/** Sets a fish's font size for this screen, and returns its size; measures the name under it, if any. */
+function fit(drawn: Drawn): ReturnType<FishDrawer['add']> {
+    const { member, element, name } = drawn;
+    const size = fishSize(member.depth);
+    const count = lengthOf(member.fish);
+    element.style.fontSize = `${size}px`;
+    // Its name may have changed since it was written (School.hear)
+    if (name?.firstChild) name.firstChild.nodeValue = member.fish.name;
+    drawn.widths = { line: lineWidth(member.fish, member.depth), name: name ? nameWidth(member.fish) : 0 };
+    return { width: drawn.widths.line, height: size, count, head: headOf(member.fish) };
+}
+
+/** Writes a fish's line, the way it faces: as it turns round, or ends a turn. A far fish too has a span per character
+ * as it turns. */
+function write(drawn: Drawn, { turn, facing, personality }: Swimmer): void {
+    const { line, element, member } = drawn;
+    // A scramble draws each place's part anew, of another place and facing either way: none bends then
+    const bends = turn?.style !== 'scramble';
+    if (drawn.swims || turn)
+        line.replaceChildren(...swimmingSegments(line, member.fish, facing, personality.swim.body, bends));
+    else paint(line, member.fish, facing);
+    element.classList.toggle('fish-turning', turn !== undefined);
+    drawn.facing = facing;
+    line.classList.remove('fish-gulping');
+    drawn.open = false;
+    drawn.turning = turn && {
+        turn,
+        characters: turnCharacters(member.fish, facing),
+        glyphs: [...line.querySelectorAll('.fish-glyph')].filter((glyph) => glyph instanceof HTMLElement),
+        looks: [],
+        seconds: -1
+    };
+}
+
+/** Opens a fish's mouth, the head's last character, or shuts it: the other way's character a moment. */
+function gape(drawn: Drawn, open: boolean): void {
+    if (open === drawn.open) return;
+    const glyphs = drawn.line.querySelectorAll('.fish-glyph');
+    const mouth = drawn.facing === 'right' ? glyphs[glyphs.length - 1] : glyphs[0];
+    // Its character alone, before the bone it may carry: a skeleton that is drawn moves its jaw
+    const text = mouth?.firstChild;
+    if (text) text.nodeValue = turned(text.nodeValue ?? '');
+    drawn.line.classList.toggle('fish-gulping', open);
+    drawn.open = open;
+}
+
+/** Draws a fish's turn `seconds` into it, only as it goes on: a held fish's waits. */
+function goOnTurning({ turning }: Drawn, facing: Swimmer['facing'], seconds: number): void {
+    if (!turning || turning.seconds === seconds) return;
+    const looks = turnLooks(turning.characters, facing, turning.turn, seconds);
+    turnAt(turning.glyphs, looks, turning.looks);
+    turning.looks = looks;
+    turning.seconds = seconds;
+}
+
+/** Shows a fish as far as it has faded in. */
+function fadeTo(drawn: Drawn, seen: number): void {
+    if (seen === drawn.opacity) return;
+    drawn.element.style.opacity = seen === 1 ? '' : seen.toFixed(2);
+    // A fish fading in or out cannot be looked at: half there, it would soon be gone
+    drawn.element.classList.toggle('fish-fading', seen < 1);
+    drawn.opacity = seen;
+}
+
+/** Centred under its fish, `x` pixels along a tank `room` pixels wide, the name moves along by a wall so it stays in
+ * the tank, as far as it overhangs its fish; written on a change. */
+function keepNameIn(drawn: Drawn, x: number, room: number): void {
+    const { name, widths } = drawn;
+    if (!name) return;
+    const overhang = Math.max((widths.name - widths.line) / 2, 0);
+    const shift = Math.round(nameShift(x + (widths.line - widths.name) / 2, widths.name, room, overhang));
+    if (shift === drawn.shift) return;
+    name.style.setProperty('--name-shift', `${shift}px`);
+    drawn.shift = shift;
+}
+
+/** Shows the name of a fish made meanwhile under it for this many seconds, fading in and out. */
+function introduce(drawn: Drawn, seconds: number): void {
+    const name = nameUnder(drawn.member.fish, 'new');
+    drawn.element.classList.add('fish-named');
+    drawn.element.append(name);
+    drawn.name = name;
+    drawn.shift = 0;
+    fit(drawn);
+    const fade = LAUNCH.name / seconds;
+    const shows = [{ opacity: 0 }, { opacity: 1, offset: fade }, { opacity: 1, offset: 1 - fade }, { opacity: 0 }];
+    name.animate(shows, seconds * 1000).addEventListener('finish', () => {
+        name.remove();
+        drawn.element.classList.remove('fish-named');
+        drawn.name = undefined;
+    });
+}
+
 /** Draws the cast into the planes, far, middle and near: a span per fish, its name under it if it is the visitor's own
  * or the owner's. */
 export function fishDrawer(planes: readonly [HTMLElement, HTMLElement, HTMLElement]): ShownFish {
     const shown = new Map<string, Drawn>();
     let held: HTMLElement | undefined;
     let room = Infinity;
-    // Sets the fish's font size for this screen, and returns its size; measures the name under it, if any
-    const fit = (drawn: Drawn) => {
-        const { member, element, name } = drawn;
-        const size = fishSize(member.depth);
-        const count = lengthOf(member.fish);
-        element.style.fontSize = `${size}px`;
-        // Its name may have changed since it was written (School.hear)
-        if (name?.firstChild) name.firstChild.nodeValue = member.fish.name;
-        drawn.widths = { line: lineWidth(member.fish, member.depth), name: name ? nameWidth(member.fish) : 0 };
-        return { width: drawn.widths.line, height: size, count, head: headOf(member.fish) };
-    };
     return {
         add(member) {
-            const element = document.createElement('span');
-            element.className = 'fish';
-            // Its characters and its own name: a browser's translation of the page leaves them as they are
-            element.translate = false;
-            const line = document.createElement('span');
-            line.className = 'fish-line';
-            element.append(line);
-            const name = isNamed(member) ? nameUnder(member.fish, member.own ? 'own' : undefined) : undefined;
-            if (name) {
-                element.classList.add('fish-named');
-                element.append(name);
-            }
-            planes[member.depth].append(element);
-            const drawn: Drawn = {
-                element,
-                line,
-                name,
-                member,
-                swims: member.depth > 0,
-                facing: undefined,
-                turning: undefined,
-                open: false,
-                opacity: 1,
-                widths: { line: 0, name: 0 },
-                shift: 0
-            };
+            const drawn = built(member);
+            planes[member.depth].append(drawn.element);
             shown.set(member.fish.id, drawn);
             return fit(drawn);
         },
@@ -188,93 +275,21 @@ export function fishDrawer(planes: readonly [HTMLElement, HTMLElement, HTMLEleme
         },
         introduce(id, seconds) {
             const drawn = shown.get(id);
-            if (!drawn || drawn.name) return;
-            const name = nameUnder(drawn.member.fish, 'new');
-            drawn.element.classList.add('fish-named');
-            drawn.element.append(name);
-            drawn.name = name;
-            drawn.shift = 0;
-            fit(drawn);
-            const fade = LAUNCH.name / seconds;
-            const shows = [
-                { opacity: 0 },
-                { opacity: 1, offset: fade },
-                { opacity: 1, offset: 1 - fade },
-                { opacity: 0 }
-            ];
-            name.animate(shows, seconds * 1000).addEventListener('finish', () => {
-                name.remove();
-                drawn.element.classList.remove('fish-named');
-                drawn.name = undefined;
-            });
+            if (drawn && !drawn.name) introduce(drawn, seconds);
         },
-        draw(fish: readonly Swimmer[], opacity) {
+        draw(fish, opacity) {
             for (const swimmer of fish) {
                 const drawn = shown.get(swimmer.id);
                 if (!drawn) continue;
-                const { turn, facing } = swimmer;
-                // Written again as it turns round, or ends a turn: a far fish too has a span per character as it turns
-                if (drawn.facing !== facing || drawn.turning?.turn !== turn) {
-                    const { body } = swimmer.personality.swim;
-                    // A scramble draws each place's part anew, of another place and facing either way: none bends then
-                    const bends = turn?.style !== 'scramble';
-                    if (drawn.swims || turn)
-                        drawn.line.replaceChildren(
-                            ...swimmingSegments(drawn.line, drawn.member.fish, facing, body, bends)
-                        );
-                    else paint(drawn.line, drawn.member.fish, facing);
-                    drawn.element.classList.toggle('fish-turning', turn !== undefined);
-                    drawn.facing = facing;
-                    drawn.line.classList.remove('fish-gulping');
-                    drawn.open = false;
-                    drawn.turning = turn && {
-                        turn,
-                        characters: turnCharacters(drawn.member.fish, facing),
-                        glyphs: [...drawn.line.querySelectorAll('.fish-glyph')].filter(
-                            (glyph) => glyph instanceof HTMLElement
-                        ),
-                        looks: [],
-                        seconds: -1
-                    };
-                }
+                const { turn, facing, pitch } = swimmer;
+                if (drawn.facing !== facing || drawn.turning?.turn !== turn) write(drawn, swimmer);
                 if (drawn.swims) swimAt(drawn.line, swimmer.beat, swimmer.pace);
-                // Its mouth, the head's last character, opens on a crumb and shuts: the other way's character a moment
-                const open = drawn.swims && !turn && mouthOpen(swimmer.eating.gulp);
-                if (open !== drawn.open) {
-                    const glyphs = drawn.line.querySelectorAll('.fish-glyph');
-                    const mouth = facing === 'right' ? glyphs[glyphs.length - 1] : glyphs[0];
-                    // Its character alone, before the bone it may carry: a skeleton that is drawn moves its jaw
-                    const text = mouth?.firstChild;
-                    if (text) text.nodeValue = turned(text.nodeValue ?? '');
-                    drawn.line.classList.toggle('fish-gulping', open);
-                    drawn.open = open;
-                }
-                // Drawn again only as the turn goes on: a held fish's waits
-                if (drawn.turning && drawn.turning.seconds !== swimmer.turning) {
-                    const looks = turnLooks(drawn.turning.characters, facing, drawn.turning.turn, swimmer.turning);
-                    turnAt(drawn.turning.glyphs, looks, drawn.turning.looks);
-                    drawn.turning.looks = looks;
-                    drawn.turning.seconds = swimmer.turning;
-                }
-                const seen = opacity(swimmer.id);
-                if (seen !== drawn.opacity) {
-                    drawn.element.style.opacity = seen === 1 ? '' : seen.toFixed(2);
-                    // A fish fading in or out cannot be looked at: half there, it would soon be gone
-                    drawn.element.classList.toggle('fish-fading', seen < 1);
-                    drawn.opacity = seen;
-                }
+                gape(drawn, drawn.swims && !turn && mouthOpen(swimmer.eating.gulp));
+                goOnTurning(drawn, facing, swimmer.turning);
+                fadeTo(drawn, opacity(swimmer.id));
                 // Nose up as it climbs: turned the other way round facing left
-                moveTo(drawn.element, swimmer.x, swimmer.y, facing === 'right' ? -swimmer.pitch : swimmer.pitch);
-                if (!drawn.name) continue;
-                // Centred under its fish, the name moves along by a wall so it stays in the tank, as far as it
-                // overhangs its fish; written on a change
-                const { widths } = drawn;
-                const overhang = Math.max((widths.name - widths.line) / 2, 0);
-                const left = swimmer.x + (widths.line - widths.name) / 2;
-                const shift = Math.round(nameShift(left, widths.name, room, overhang));
-                if (shift === drawn.shift) continue;
-                drawn.name.style.setProperty('--name-shift', `${shift}px`);
-                drawn.shift = shift;
+                moveTo(drawn.element, swimmer.x, swimmer.y, facing === 'right' ? -pitch : pitch);
+                keepNameIn(drawn, swimmer.x, room);
             }
         },
         resize(width) {
