@@ -206,6 +206,24 @@
         .intro-feed:lang(fr) .pill-icon {
             display: none;
         }
+
+        /* What to type, whole in both fields down to 320 px, in French too */
+        .maker-name-line {
+            gap: 4px;
+            padding-inline: 4px;
+        }
+
+        .fish-search {
+            padding-inline: 12px;
+        }
+
+        .fish-search-line {
+            gap: 4px;
+        }
+
+        .fish-search-field {
+            padding-inline: 8px;
+        }
     }
 
     /* The field itself keeps 16 px, under which an iPhone zooms the page in */
