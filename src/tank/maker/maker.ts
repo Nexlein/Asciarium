@@ -1,5 +1,5 @@
-// Making the visitor's fish (docs/design.md, "Making a fish"; docs/adr/0022-make-a-fish-in-the-page.md): a pane of
-// glass under the words, in the list's place (pane.ts), opened by the button beside the count while this browser has
+// Making the visitor's fish (docs/design/visitor.md, "Making a fish"; docs/adr/0022-make-a-fish-in-the-page.md): a pane
+// of glass under the words, in the list's place (pane.ts), opened by the button beside the count while this browser has
 // no fish. Its fields (maker-fields.ts) start from a fish drawn at random. The pane sends the fish with a form token
 // the page times (client.ts), and the tank takes it (own.ts). Built with textContent.
 import type { OwnFish } from '../../../shared/api.ts';

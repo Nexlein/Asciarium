@@ -30,8 +30,10 @@ const MADE: Fish = { ...latest(FISH.length + 1)[0]!, name: 'Bulle' };
 
 /** The seed of the page's random in every clip; in the creature's, a visit on which an octopus comes soon after the
  * page, says a line, and leaves its ink when touched; in the weather's, a visit with rain and one with snow and ice,
- * drawn in the three styles. A current comes soon in the first. */
+ * drawn in the three styles; in the feeding's, one where several fish come to eat at once. A current comes soon in the
+ * first. */
 const SEED = 7;
+const FEEDING_SEED = 36;
 const OCTOPUS_SEED = 5743;
 const WEATHER_SEEDS = { rain: 53, snow: 41 } as const;
 /** Seconds a clip shows after its moment, unless it says otherwise: time for a fish to come in or turn round, short
@@ -96,11 +98,13 @@ async function prepare(page: Page, made?: Fish, seed = SEED): Promise<void> {
     if (made) await answerMaking(page, { asSent: made });
 }
 
-/** The tank prepared, once every fish of the first cast swims. */
-async function open(page: Page, made?: Fish): Promise<void> {
-    await prepare(page, made);
+/** The tank prepared, once every fish of the first cast swims, and as long as a clip shows before its moment: it would
+ * start on the page still blank. */
+async function open(page: Page, made?: Fish, seed = SEED): Promise<void> {
+    await prepare(page, made, seed);
     await page.goto('/');
     await untilDrawn(page, await castSize(page));
+    await page.waitForTimeout(LEAD * 1000);
 }
 
 /** A clip of the tank swimming as a swap comes: a fish in that was not in the tank once the cast was in. */
@@ -180,7 +184,7 @@ test.describe('as the page arrives', () => {
 
 test('a pinch eaten', async ({ page }) => {
     const seconds = await stopwatch(page);
-    await open(page);
+    await open(page, undefined, FEEDING_SEED);
     await page.getByRole('button', { name: en.tank.feed }).click();
     const tank = (await page.locator('.tank').boundingBox())!;
     // A press on the water to the right, clear of the words: the pinch falls in at the surface above it, a ring on the
@@ -201,6 +205,8 @@ test('a pinch eaten', async ({ page }) => {
     });
     const at = seconds();
     await page.mouse.click(drop.x, drop.y);
+    // Off the water: a fish coming under the mouse would show its card
+    await page.mouse.move(drop.x, 0);
     const box = (await (
         await page.waitForFunction(() => (window as typeof window & { eatenAt: () => unknown }).eatenAt(), undefined, {
             timeout: 20_000

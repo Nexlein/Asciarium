@@ -7,12 +7,12 @@ import type { Fish } from '../shared/fish.ts';
 import { NAME_MAX } from '../shared/name.ts';
 import { en } from '../src/i18n/en.ts';
 import { fr } from '../src/i18n/fr.ts';
-import { LAUNCH } from '../src/tank/world/ways/launch.ts';
 import { ordinary } from '../tests/fixtures.ts';
 import type { Refusal } from './answers.ts';
 import { answer, answerMaking, named } from './answers.ts';
 import { expect, statusOf, test } from './fixtures.ts';
 import {
+    LET_GO,
     QUIET,
     TEXT_SPACING,
     WAY,
@@ -21,8 +21,7 @@ import {
     nextFrames,
     openMaker,
     seedRandom,
-    settled,
-    simWait
+    settled
 } from './tank.ts';
 
 /** The fish the API makes in these tests: number 5, after named()'s four. */
@@ -48,10 +47,6 @@ async function errorAtFocus(page: Page): Promise<() => Promise<string[]>> {
     });
     return () => page.evaluate<string[]>('errorAtFocus');
 }
-
-/** How long to wait for the pane to close after a fish goes its way drawn at random: the slowest way's time, swum off
- * from the preview and coasting out (src/tank/world/ways/launch.ts). */
-const GONE = simWait(LAUNCH.swim.took[1] + LAUNCH.coast);
 
 /** A fish's characters at rest, out of their wave and tilt, in the tank's pixels, which the page's scrolling leaves
  * alone: their ends, their middle's height and their width. */
@@ -320,7 +315,7 @@ test.describe('making a fish', () => {
         await expect(name).not.toHaveAttribute('aria-invalid');
         expect(sent).toEqual([]);
         await add.click();
-        await expect(pane).toBeHidden(GONE);
+        await expect(pane).toBeHidden(LET_GO);
         expect(sent).toHaveLength(1);
         await expect(page.locator('.intro-own')).toHaveText('Your fish Bulle swims in the tank.');
     });

@@ -1,7 +1,7 @@
-// The fish the visitor looks at (docs/design.md, "The card"; docs/adr/0039-a-link-to-a-fish.md): the one held, which
-// brakes, floats and shows its card; and the fish the page's link names, awaited until it swims in sight, then held
-// for the visitor (linked) until they turn to another fish, tap or click the water or press Escape on its card
-// (turnTo), it leaves the tank (place), or it is the visitor's own, made again (own.ts). No swap takes it out
+// The fish the visitor looks at (docs/design/card-and-list.md, "The card"; docs/adr/0039-a-link-to-a-fish.md): the one
+// held, which brakes, floats and shows its card; and the fish the page's link names, awaited until it swims in sight,
+// then held for the visitor (linked) until they turn to another fish, tap or click the water or press Escape on its
+// card (turnTo), it leaves the tank (place), or it is the visitor's own, made again (own.ts). No swap takes it out
 // meanwhile (School.keep). A fish found by its link comes in the same way (bring). Escape puts away a card the mouse
 // brought.
 import type { Lang } from '../core/lang.ts';

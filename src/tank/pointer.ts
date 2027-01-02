@@ -1,10 +1,10 @@
-// The pointer on the tank (docs/design.md, "The card"): a mouse turns the planes and the card, any pointer leaves
-// rings of light, a press on the water startles the fish close by. A mouse holds a fish while over it or its card, and
-// a moment more to cross from one to the other (WCAG 1.4.13); a finger or a pen holds the fish nearest it with a tap,
-// and lets go with another tap; a swipe takes nothing (WCAG 2.5.2). A mouse pressed on the water lets go too, of a
-// fish held for the visitor (a link's, attention.ts). Held still (the pause, reduced motion), the water takes no ring
-// or press: they would wait, and play out once it goes again. A creature passing by takes a press on itself first
-// (src/tank/passers/passers.ts). Feeding, a press drops a pinch of food instead (feed-button.ts).
+// The pointer on the tank (docs/design/card-and-list.md, "The card"): a mouse turns the planes and the card, any
+// pointer leaves rings of light, a press on the water startles the fish close by. A mouse holds a fish while over it or
+// its card, and a moment more to cross from one to the other (WCAG 1.4.13); a finger or a pen holds the fish nearest it
+// with a tap, and lets go with another tap; a swipe takes nothing (WCAG 2.5.2). A mouse pressed on the water lets go
+// too, of a fish held for the visitor (a link's, attention.ts). Held still (the pause, reduced motion), the water takes
+// no ring or press: they would wait, and play out once it goes again. A creature passing by takes a press on itself
+// first (src/tank/passers/passers.ts). Feeding, a press drops a pinch of food instead (feed-button.ts).
 import { holdStill } from '../ui/motion.ts';
 import { closeMenu } from './panes/menu.ts';
 import type { Member } from './world/school/cast.ts';

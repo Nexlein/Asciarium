@@ -1,8 +1,9 @@
-// Showing the fish just made to someone (docs/design.md, "Making a fish"; docs/adr/0073-share-the-fish-just-made.md,
-// docs/adr/0087-share-and-take-a-fish-away.md): the buttons beside the line that says it swims. On a phone or a tablet
-// the first opens the device's own share menu on the fish's picture (share/download.ts) and its link, or on the link
-// alone where that menu takes no picture; anywhere else, or where that menu fails, it copies the link
-// (share/fish-link.ts). The second takes the fish away (share/take-away.ts). The site is sent nothing.
+// Showing the fish just made to someone (docs/design/visitor.md, "Making a fish";
+// docs/adr/0073-share-the-fish-just-made.md, docs/adr/0087-share-and-take-a-fish-away.md): the buttons beside the line
+// that says it swims. On a phone or a tablet the first opens the device's own share menu on the fish's picture
+// (share/download.ts) and its link, or on the link alone where that menu takes no picture; anywhere else, or where that
+// menu fails, it copies the link (share/fish-link.ts). The second takes the fish away (share/take-away.ts). The site is
+// sent nothing.
 import type { Fish } from '../../../shared/fish.ts';
 import type { Lang } from '../../core/lang.ts';
 import { partsIn } from '../../ui/parts.ts';

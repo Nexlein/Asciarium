@@ -10,7 +10,7 @@ Community ASCII aquarium for https://asciarium.nexlein.dev: every visitor adds o
 
 ## Rules
 
-- Docs: diagrams (Mermaid with `accTitle` and `accDescr`), tables, lists and screenshots first; a few lines of prose at most. A change to a command, path, flow or setting updates its doc in the same commit. `tests/docs.test.ts` checks links, paths, file names, scripts, indexes, diagrams, pictures and ADR shape.
+- Docs: diagrams (Mermaid with `accTitle` and `accDescr`), tables, lists and screenshots first; a few lines of prose at most. A change to a command, path, flow or setting updates its doc in the same commit. `tests/docs.test.ts` checks links, paths, file names, sections named in the code, scripts, indexes, diagrams, pictures and ADR shape.
 - Pictures in the docs: an HTML `img` with a `width` and no `height`, in a `p` with `align="center"` (GitHub drops `style`); never wider than the file, icons (SVG) at their own size; side by side at one height, at most 830 px a row (`ROW_MAX`).
 - Code rules (api/, Node imports, CSP, `textContent`): [docs/architecture.md](docs/architecture.md#rules). Trusted Types make `innerHTML` throw.
 - Content: EN and FR together, in the same commit.

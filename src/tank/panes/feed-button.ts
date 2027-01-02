@@ -1,8 +1,8 @@
-// Feeding the fish, the page's side (docs/design.md, "Feeding the fish"; docs/adr/0038-feeding-the-fish.md): the Feed
-// button and what the status line says of it. A mouse or a finger turns it on, a toggle, and each press on the water
-// drops a pinch where it points; to a key or an assistive tech's click it stays a plain button, and the page chooses
-// where the pinch falls, as no pointer says where. Reduced motion hides it and the pause turns it off: no food falls in
-// still water. Nothing is sent: the crumbs are this visit's only.
+// Feeding the fish, the page's side (docs/design/visitor.md, "Feeding the fish"; docs/adr/0038-feeding-the-fish.md):
+// the Feed button and what the status line says of it. A mouse or a finger turns it on, a toggle, and each press on the
+// water drops a pinch where it points; to a key or an assistive tech's click it stays a plain button, and the page
+// chooses where the pinch falls, as no pointer says where. Reduced motion hides it and the pause turns it off: no food
+// falls in still water. Nothing is sent: the crumbs are this visit's only.
 import type { Lang } from '../../core/lang.ts';
 import { holdStill, prefersReducedMotion } from '../../ui/motion.ts';
 import { partsIn } from '../../ui/parts.ts';
