@@ -29,6 +29,7 @@ import {
     sunShape
 } from '../../world/sky/sky-shapes.ts';
 import type { Shape } from '../../world/sky/sky-shapes.ts';
+import { SKY } from '../../world/sky/sky.ts';
 import type { Fall, Look, SkyPiece, SkyPlan } from '../../world/sky/sky.ts';
 import { percent, put } from '../put.ts';
 import type { Drawing } from '../put.ts';
@@ -44,14 +45,12 @@ const HEIGHTS = { top: 16, span: 72 } as const;
 /** Where a piece of the sky stands, in percent from the sky's top: `up` 1 at the top, 0 on the horizon. */
 const skyTop = (up: number) => (1 - up) * HEIGHTS.span + HEIGHTS.top;
 
-/** How long a cloud or a bird drifts, seconds, and how much a bird climbs or sinks meanwhile, pixels; how long a
- * rain drop or a snowflake falls, seconds, where it starts (percent down, above the sky's top) and how far it falls
- * (a share of the sky's height); how far a flake sways either way, pixels, how many times, and how far it turns,
- * degrees; where a shooting star starts (a share across from the side it leaves, percent down), its wait and its
- * flight, seconds, how far it goes across and down, in rem (`meteorFlight`), a phone's sky narrower: it starts nearer
- * its side and flies less far, so it fades in sight. */
+/** How much a bird climbs or sinks as it drifts, pixels; how long a rain drop or a snowflake falls, seconds, where it
+ * starts (percent down, above the sky's top) and how far it falls (a share of the sky's height); how far a flake sways
+ * either way, pixels, how many times, and how far it turns, degrees; where a shooting star starts (a share across from
+ * the side it leaves, percent down), its wait and its flight, seconds, how far it goes across and down, in rem
+ * (`meteorFlight`), a phone's sky narrower: it starts nearer its side and flies less far, so it fades in sight. */
 const MOTION = {
-    drift: 6,
     climb: [-12, 6],
     fall: { rain: [0.45, 0.8], snow: [2.8, 6] },
     fallFrom: -8,
@@ -309,7 +308,7 @@ export function paintSky(sky: HTMLElement, plan: SkyPlan, screen: Screen): Anima
     const drift = (piece: SkyPiece, kind: 'cloud' | 'bird', art: Drawing, climb = 0) =>
         show(sky, kind, piece, [piece.across, skyTop(piece.up)], art).animate(
             [{ translate: '0 0' }, { translate: `${piece.drift.toFixed(1)}px ${climb.toFixed(1)}px` }],
-            { duration: MOTION.drift * 1000, fill: 'forwards' }
+            { duration: within(random, SKY.driftFor) * 1000, fill: 'forwards' }
         );
     for (const cloud of plan.clouds) {
         const shape = () => drawCloud(random, cloud.bumps, cloud.size);

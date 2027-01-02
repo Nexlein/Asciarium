@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { drawCount, drawNear, drawOne, drawUpTo, mapAll, seeded, shuffled, within } from './chance.ts';
+import { drawCount, drawNear, drawOne, drawSome, drawUpTo, mapAll, seeded, shuffled, within } from './chance.ts';
 
 describe('the random', () => {
     it('draws a whole number from 0 to the highest, and one of a list: none from an empty one', () => {
@@ -49,6 +49,24 @@ describe('the random', () => {
         // Halves round away from 0 on either side of it, and a range upside down gives its least
         expect([0, 0.999_999].map((roll) => drawCount(() => roll, [-1.5, 1.5]))).toEqual([-2, 2]);
         expect([0, 0.999_999].map((roll) => drawCount(() => roll, [3, 1]))).toEqual([3, 3]);
+    });
+
+    it('draws some entries of a list, as many as drawn, in its order, each as likely', () => {
+        const list = ['a', 'b', 'c', 'd', 'e'];
+        const random = seeded(13);
+        const tally = new Map<string, number>();
+        const counts = new Set<number>();
+        for (let i = 0; i < 5000; i++) {
+            const drawn = drawSome(random, list, [1, 3]);
+            expect(drawn).toEqual(list.filter((entry) => drawn.includes(entry)));
+            counts.add(drawn.length);
+            for (const entry of drawn) tally.set(entry, (tally.get(entry) ?? 0) + 1);
+        }
+        expect([...counts].toSorted((a, b) => a - b)).toEqual([1, 2, 3]);
+        // Two of five on average, give or take
+        for (const entry of list) expect(Math.abs(tally.get(entry)! / 5000 - 0.4), entry).toBeLessThan(0.03);
+        // No more than there are
+        expect(drawSome(random, ['a', 'b'], [3, 5])).toEqual(['a', 'b']);
     });
 
     it('draws a whole number near a draw within a range that is not whole, an end as often as it is reached', () => {

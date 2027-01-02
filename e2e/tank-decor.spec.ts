@@ -89,7 +89,7 @@ test('the stalks come in each style, their pixels whole ones of the page, their 
                 };
             })
         );
-        expect(stalks.length).toBeGreaterThan(2);
+        expect(stalks.length).toBeGreaterThanOrEqual(2);
         for (const { style, scale, off } of stalks) {
             styles.add(style);
             expect(scale[0]).toBeCloseTo(scale[1]!, 1);
@@ -137,24 +137,49 @@ test('the rays slant, and the surface drifts, one way or the other from visit to
     for (let visit = 1; visit <= 12 && seen.rays.size + seen.surface.size < 4; visit++) {
         await seedSequence(page, visit);
         await page.goto('/');
-        const { rays, surface, width } = await page.evaluate(() => ({
+        const { rays, surface } = await page.evaluate(() => ({
             rays: [...document.querySelectorAll<HTMLElement>('.ray')].map((ray) => ({
                 slant: Number.parseFloat(ray.style.rotate),
-                middle: ray.offsetLeft + ray.offsetWidth / 2
+                from: ray.style.right ? 'right' : 'left'
             })),
-            surface: document.querySelector('.tank-wave')!.getAnimations()[0]!.effect!.getTiming().direction!,
-            width: document.querySelector<HTMLElement>('.tank')!.offsetWidth
+            surface: document.querySelector('.tank-wave')!.getAnimations()[0]!.effect!.getTiming().direction!
         }));
         const ways = new Set(rays.map(({ slant }) => Math.sign(slant)));
-        // All one way, the first by the side their feet lean to
+        // All one way, placed from the side their feet lean to
         expect(ways.size).toBe(1);
         const [way] = [...ways] as [number];
-        const [first] = rays;
-        expect(way > 0 ? first!.middle : width - first!.middle).toBeLessThan(width / 2);
+        for (const { from } of rays) expect(from).toBe(way > 0 ? 'left' : 'right');
         seen.rays.add(way);
         seen.surface.add(surface);
     }
     expect(seen).toEqual({ rays: new Set([1, -1]), surface: new Set(['normal', 'reverse']) });
+});
+
+test('each visit keeps some of the rays and stalks: fewer rays on a phone, and no stalk out of focus there', async ({
+    page
+}) => {
+    const shown = (part: string) => page.locator(`${part}:visible`).count();
+    const counts = { wide: new Set<number>(), phone: new Set<number>(), stalks: new Set<string>() };
+    for (const seed of [1, 2, 3, 4, 5, 6, 7, 8]) {
+        await seedSequence(page, seed);
+        await page.setViewportSize({ width: 1280, height: 800 });
+        await page.goto('/');
+        counts.wide.add(await shown('.ray'));
+        counts.stalks.add(`${await shown('.kelp-far')} ${await shown('.kelp-front')}`);
+        await page.setViewportSize({ width: 390, height: 844 });
+        counts.phone.add(await shown('.ray'));
+        expect([await shown('.kelp-far'), await shown('.kelp-front')]).toEqual([0, 0]);
+    }
+    for (const [drawn, least, most] of [
+        [counts.wide, 3, 5],
+        [counts.phone, 1, 2]
+    ] as const) {
+        expect(drawn.size).toBeGreaterThan(1);
+        expect(Math.min(...drawn)).toBeGreaterThanOrEqual(least);
+        expect(Math.max(...drawn)).toBeLessThanOrEqual(most);
+    }
+    expect(counts.stalks.size).toBeGreaterThan(1);
+    for (const stalks of counts.stalks) expect(stalks).toMatch(/^[12] [12]$/);
 });
 
 test('the decor’s stalks keep their line height under the visitor’s text spacing', async ({ page }) => {

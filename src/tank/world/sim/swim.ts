@@ -26,10 +26,9 @@ const BRAKE_TIME = 0.4;
  * counted up to this many times its cruise. */
 const HELD_BEAT = 0.3;
 const MOST_BEAT = 2;
-/** A fish a tap startles (frights.ts) darts off for DASH_TIME seconds, at up to 1 + DASH_BOOST times its speed, more or
- * less as hard as it darts (`habits.dash`). */
-export const DASH_TIME = 1.5;
-const DASH_BOOST = 2.5;
+/** A fish darting off, startled (frights.ts) or in a sprint, gains this many times its speed for each second of it
+ * still to go, more or less as hard as it darts (`habits.dash`): a longer dash starts faster, and dies down. */
+const DASH_BOOST = 1.7;
 /** A fish leaving past a wall swims at this many times its cruise, at its gait's best: it is on its way. */
 export const EXIT_RUSH = 2.5;
 /** A fish starts in the emptiest lane this far, in the tank's heights, from the height it likes; it goes to others as
@@ -49,13 +48,13 @@ const STRIDES = {
     strokes: { go: [0.5, 1.4], glide: [0.8, 2.2] },
     rests: { go: [5, 12], rest: [1.5, 4] }
 } as const;
-/** The moves: how long a sprint darts, how long a pause lasts, how long a hop takes and how high it goes (in the
- * fish's heights), how many bubbles at once and how far apart, in pixels. The next move comes in `wait` times its
- * fish's wait. */
+/** The moves: how long a sprint darts, how long a pause lasts, how high a hop goes (in the fish's heights) and how many
+ * seconds one of its own height takes, a higher one longer, as what is thrown up does; how many bubbles at once and how
+ * far apart, in pixels. The next move comes in `wait` times its fish's wait. */
 const MOVING = {
     sprint: [0.6, 1],
     pause: [1, 2.5],
-    hop: { time: 1, height: [0.6, 1.2] },
+    hop: { height: [0.6, 1.2], time: 1.05 },
     bubbles: { count: [2, 3], apart: [8, 14] },
     wait: [0.5, 1.5]
 } as const;
@@ -186,9 +185,10 @@ function moveOn(world: World, fish: Swimmer, may: boolean): void {
         fish.move.now = { kind, left: took, took, height: 0 };
     }
     if (kind === 'hop') {
-        const height = within(random, MOVING.hop.height) * fish.height;
-        if (fish.line - fish.bob - height >= world.tank.top)
-            fish.move.now = { kind, left: MOVING.hop.time, took: MOVING.hop.time, height };
+        const share = within(random, MOVING.hop.height);
+        const height = share * fish.height;
+        const took = MOVING.hop.time * Math.sqrt(share);
+        if (fish.line - fish.bob - height >= world.tank.top) fish.move.now = { kind, left: took, took, height };
     }
     if (kind === 'bubbles') {
         const mouth = bubbleMouth(fish, fish.facing === 'right');
@@ -286,7 +286,7 @@ export function swim(world: World, fish: Swimmer): void {
     }
     let pace = own * fish.drive * moodOf(fish, world.t);
     if (fish.dash > 0) {
-        pace *= 1 + (DASH_BOOST * habits.dash * fish.dash) / DASH_TIME;
+        pace *= 1 + DASH_BOOST * habits.dash * fish.dash;
         fish.dash = Math.max(fish.dash - STEP, 0);
     }
     if (meal && !fish.turn) pace *= fish.personality.appetite.rush;

@@ -4,7 +4,7 @@ import { FOLLOW, TANK, fishIn, run, runUntil } from './fixture.ts';
 import { tap } from './frights.ts';
 import { leaveBy } from './leaving.ts';
 import { scatter } from './meals.ts';
-import { STEP, middleOf } from './place.ts';
+import { STEP, farFrom, middleOf } from './place.ts';
 import { pointAt } from './sights.ts';
 import { hold } from './swim.ts';
 import type { World } from './types.ts';
@@ -49,6 +49,30 @@ describe('a tap', () => {
         expect(away.x - awayX).toBeGreaterThan(away.speed * 1.5);
         expect(far.x - farX).toBeCloseTo(far.speed, 6);
         expect(world.ripples).toHaveLength(1);
+    });
+
+    it('reaches further or less far from tap to tap, and each fish darts off for a time of its own', () => {
+        const reached: number[] = [];
+        const dashes: number[] = [];
+        for (let seed = 0; seed < 200; seed++) {
+            const world = createWorld(seed, TANK);
+            const near = fishIn(world, { id: 'near', x: 600 });
+            const edge = fishIn(world, { id: 'edge', x: 600 + 110 + (60 * seed) / 200 });
+            run(world, STEP);
+            const { x, y } = middleOf(near);
+            tap(world, x, y);
+            dashes.push(near.dash);
+            if (edge.dash > 0) reached.push(farFrom(edge, { x, y }));
+        }
+        // All those within 110 pixels, none past 170: in between, fewer and fewer
+        expect(Math.min(...reached)).toBeLessThan(115);
+        expect(Math.max(...reached)).toBeGreaterThan(150);
+        expect(Math.max(...reached)).toBeLessThanOrEqual(170);
+        expect(reached.length).toBeGreaterThan(60);
+        expect(reached.length).toBeLessThan(140);
+        expect(Math.min(...dashes)).toBeGreaterThanOrEqual(1.2);
+        expect(Math.max(...dashes)).toBeLessThanOrEqual(1.8);
+        expect(Math.max(...dashes) - Math.min(...dashes)).toBeGreaterThan(0.5);
     });
 
     it('is not trusted for a while: the fish look at a mouse kept still once more only seconds later', () => {

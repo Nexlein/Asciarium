@@ -2,7 +2,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createLight, drawWaves, glyphFor, lightField, maskAt } from './light.ts';
 import type { Ring, Waves } from './light.ts';
 import { seeded } from '../../world/chance.ts';
-import { RIPPLE_LIFE } from '../../world/sim.ts';
 import { mediaOf } from '../../screen/fixture.ts';
 import { SURFACE } from '../../screen/bounds.ts';
 
@@ -13,6 +12,10 @@ const RATIO = 18 / 8.4;
 
 /** The light as approved: each wave at the middle of its range. */
 const MIDDLE = drawWaves(() => 0.5);
+
+/** A usual ring: 22 columns a second, and the same on the page, in pixels. */
+const RING = { speed: 22, light: 0.9, life: 3.5 };
+const RIPPLE = { ...RING, speed: 22 * 8.4 };
 
 /** Every cell's light at time `t`, without rings, row by row. */
 function field(t: number, waves = MIDDLE): number[][] {
@@ -104,9 +107,17 @@ describe('the light field', () => {
 
 describe('a ring', () => {
     const centre = { column: 80, row: 25 };
-    /** What a ring of age `age` adds to the cell `columns` to the right of its centre. */
-    const added = (columns: number, age: number) =>
-        lightField(7, RATIO, COLUMNS, ROWS, [{ ...centre, age }], MIDDLE)(centre.column + columns, centre.row) -
+    /** What a ring of age `age`, in its ways or the usual ones, adds to the cell `columns` to the right of its
+     * centre. */
+    const added = (columns: number, age: number, ways: Partial<Ring> = {}) =>
+        lightField(
+            7,
+            RATIO,
+            COLUMNS,
+            ROWS,
+            [{ ...centre, age, ...RING, ...ways }],
+            MIDDLE
+        )(centre.column + columns, centre.row) -
         lightField(7, RATIO, COLUMNS, ROWS, [], MIDDLE)(centre.column + columns, centre.row);
 
     it('lights its edge as it spreads, not its middle', () => {
@@ -114,11 +125,18 @@ describe('a ring', () => {
         expect(added(11, 0.5)).toBeGreaterThan(0.5);
         expect(added(0, 0.5)).toBeLessThan(0.01);
         expect(added(22, 1)).toBeGreaterThan(0.5);
+        // A slower one, not as far
+        expect(added(8, 0.5, { speed: 16 })).toBeGreaterThan(0.5);
     });
 
     it('fades, and is gone after its life', () => {
         expect(added(44, 2)).toBeLessThan(added(22, 1));
-        expect(added(Math.round(22 * RIPPLE_LIFE), RIPPLE_LIFE)).toBe(0);
+        expect(added(44, 2, { life: 2.8 })).toBeLessThan(added(44, 2));
+        expect(added(Math.round(22 * RING.life), RING.life)).toBe(0);
+    });
+
+    it('starts as bright as it is drawn', () => {
+        expect(added(11, 0.5, { light: 0.45 })).toBeCloseTo(added(11, 0.5) / 2, 9);
     });
 });
 
@@ -192,8 +210,8 @@ function fingerprint(numbers: Iterable<number>): string {
 
 /** Two rings, one young near the top left, one old further in, in cells and seconds. */
 const RINGS: Ring[] = [
-    { column: 40, row: 20, age: 0.6 },
-    { column: 10, row: 5, age: 1.9 }
+    { column: 40, row: 20, age: 0.6, ...RING },
+    { column: 10, row: 5, age: 1.9, ...RING }
 ];
 
 /** Fields of visits' waves: a wide screen's, a phone's with rings, a narrow font's with rings, late in the visit. */
@@ -212,7 +230,7 @@ const DRAWS = [
         height: 915,
         words: { left: 20, top: 300, width: 372, height: 240 },
         t: 30.5,
-        ripples: [{ x: 200, y: 600, t0: 29.9 }]
+        ripples: [{ x: 200, y: 600, t0: 29.9, ...RIPPLE }]
     },
     {
         seed: 6,
@@ -221,8 +239,8 @@ const DRAWS = [
         words: { left: 200, top: 100, width: 444, height: 150 },
         t: 600,
         ripples: [
-            { x: 100, y: 200, t0: 599 },
-            { x: 700, y: 300, t0: 598.4 }
+            { x: 100, y: 200, t0: 599, ...RIPPLE },
+            { x: 700, y: 300, t0: 598.4, ...RIPPLE }
         ]
     }
 ];
@@ -265,7 +283,7 @@ describe('the light as drawn', () => {
                 18 / 8.4,
                 columns,
                 rows,
-                draw.ripples.map(({ x, y, t0 }) => ({ column: x / 8.4, row: y / 18, age: draw.t - t0 })),
+                draw.ripples.map(({ x, y, t0 }) => ({ column: x / 8.4, row: y / 18, age: draw.t - t0, ...RING })),
                 drawWaves(seeded(draw.seed))
             );
             /** A cell's opacity under the mask, as drawn: its light's, faded at the glyph's middle. */

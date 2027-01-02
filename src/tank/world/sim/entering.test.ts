@@ -202,7 +202,7 @@ describe('a fish let in from the surface', () => {
         // A quarter of its line's height under the surface
         expect(fish.y).toBeCloseTo(TANK.surface + 18 * 0.25, 9);
         expect(fish.pitch).toBe(-30);
-        expect(world.ripples).toEqual([{ x: fish.x + 40, y: TANK.surface, t0: 0 }]);
+        expect(world.ripples).toEqual([expect.objectContaining({ x: fish.x + 40, y: TANK.surface, t0: 0 })]);
         expect(world.bubbles).toHaveLength(4);
         for (const bubble of world.bubbles) expect(bubble.x).toBe(fish.x + 40);
         // Facing left, as far from the right wall
@@ -274,7 +274,7 @@ describe('a fish let in from the sky', () => {
         expect(Math.abs(world.t - 0.8)).toBeLessThanOrEqual(STEP * 1.01);
         const drops = heights.slice(1, -1).map((y, i) => y - heights[i]!);
         for (let i = 1; i < drops.length; i++) expect(drops[i]).toBeGreaterThan(drops[i - 1]!);
-        expect(world.ripples).toEqual([{ x: fish.x + 40, y: TANK.surface, t0: world.t }]);
+        expect(world.ripples).toEqual([expect.objectContaining({ x: fish.x + 40, y: TANK.surface, t0: world.t })]);
         expect(world.bubbles).toHaveLength(4);
         expect(fish.dive?.fall).toBeUndefined();
         // Just under the surface, where a dive starts, its bob aside

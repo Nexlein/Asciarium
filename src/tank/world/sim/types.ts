@@ -218,6 +218,10 @@ interface Ripple {
     y: number;
     /** The world's time when it started. */
     t0: number;
+    /** How fast it spreads, in pixels a second; how bright its edge starts, from 0 to 1; how many seconds it lasts. */
+    speed: number;
+    light: number;
+    life: number;
 }
 
 export interface Bubble {
@@ -302,6 +306,8 @@ export interface World {
     ventRandom: Random;
     /** The minds' own sequence, so that a fish with nothing in mind swims as it would without one. */
     mindRandom: Random;
+    /** The rings' own sequence: the mouse makes one every few steps, which would change all that is drawn after. */
+    ringRandom: Random;
     /** The current passing, if any, and seconds to the next one: none comes till they are let to (letCurrents). They
      * have a sequence of their own, so the rest draws as it would without them. */
     currents: { now: Current | undefined; next: number; random: Random };

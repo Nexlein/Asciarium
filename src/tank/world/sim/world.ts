@@ -20,6 +20,8 @@ export const MAX_GAP = 0.25;
 const VENT_SALT = 0x5e_a7_e5_75;
 /** Sets the minds' sequence apart from the world's. */
 const MIND_SALT = 0x3c_19_b4_d2;
+/** Sets the rings' sequence apart from the world's. */
+const RING_SALT = 0x62_d5_0e_97;
 /** Sets the currents' sequence apart from the world's. */
 const CURRENT_SALT = 0x1f_83_6a_0b;
 
@@ -38,6 +40,7 @@ export function createWorld(seed: number, tank: Tank): World {
         random: seeded(seed),
         ventRandom,
         mindRandom: seeded(seed ^ MIND_SALT),
+        ringRandom: seeded(seed ^ RING_SALT),
         currents: { now: undefined, next: Infinity, random: seeded(seed ^ CURRENT_SALT) },
         mouse: undefined,
         trust: 0,

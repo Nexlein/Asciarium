@@ -5,13 +5,14 @@ import { within } from '../chance.ts';
 import type { Random } from '../chance.ts';
 import { STEP, farFrom, middleOf, pastWall } from './place.ts';
 import { ripple } from './ripples.ts';
-import { DASH_TIME, rouse } from './swim.ts';
+import { rouse } from './swim.ts';
 import { dropTurn } from './turning.ts';
 import type { Swimmer, World } from './types.ts';
 
-/** A tap startles the fish this close to it, in pixels, from the middle of its line: they dart off for DASH_TIME
- * seconds. */
-const STARTLE_RADIUS = 140;
+/** A tap startles the fish so close to it, in pixels, from the middle of its line, drawn for each tap. */
+const STARTLE_RADIUS = [110, 170] as const;
+/** How many seconds a fish startled darts off for, drawn each time: longer, it starts faster too (`DASH_BOOST`). */
+const DASH_TIME = [1.2, 1.8] as const;
 /** How a fright goes on: how far a fish startled is seen, in pixels; how fast the fright runs, in pixels a second; how
  * much of it is left from one fish to the next, and the least that startles; how many seconds a fish startled is
  * shaken, no other's fright taking it. */
@@ -34,7 +35,7 @@ function startle(world: World, fish: Swimmer, x: number, force: number, random: 
     const { mind } = fish;
     dropTurn(fish);
     fish.facing = middleOf(fish).x < x ? 'left' : 'right';
-    fish.dash = DASH_TIME * force;
+    fish.dash = within(world.mindRandom, DASH_TIME) * force;
     fish.eating.meal = undefined;
     if (mind.aim?.kind !== 'follow') mind.aim = undefined;
     mind.fright = undefined;
@@ -59,7 +60,8 @@ function alarm(world: World, fish: Swimmer, x: number, force: number): void {
 export function tap(world: World, x: number, y: number): void {
     ripple(world, x, y);
     world.trust = world.t + TRUST;
-    const near = world.fish.filter((fish) => mayStartle(world, fish) && farFrom(fish, { x, y }) <= STARTLE_RADIUS);
+    const radius = within(world.mindRandom, STARTLE_RADIUS);
+    const near = world.fish.filter((fish) => mayStartle(world, fish) && farFrom(fish, { x, y }) <= radius);
     for (const fish of near) startle(world, fish, x, 1, world.random);
     // All startled first: none of them takes fright from another
     for (const fish of near) alarm(world, fish, x, 1);

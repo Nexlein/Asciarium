@@ -77,6 +77,7 @@ function arriveFromAbove(tank: HTMLElement, mix: Mix, landed: () => void) {
         mix
     });
     tank.dataset['weather'] = sky.weather;
+    tank.style.setProperty('--gloom', sky.gloom.toFixed(2));
     const length = arrivedToday() ? 'short' : 'full';
     const descent = startDescent(tank, planDescent(Math.random, screen(), mix, length), sky, mix, screen(), landed);
     if (length === 'full')

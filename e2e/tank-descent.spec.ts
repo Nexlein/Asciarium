@@ -19,10 +19,11 @@ import { addRules, bootPaused, castSize, pauseFirst, seedRandom, seedSequence, s
 const holdCamera = (page: Page) => page.addInitScript(addRules, '* { animation-play-state: paused !important }');
 
 /** Opens the page on its way down for as long as the test likes: the camera held, and the clock that ends the descent
- * and brings the fish in stopped. On a slow machine the camera could else be down before the test does anything. */
+ * and brings the fish in stopped, on a visit where some fish are in already. On a slow machine the camera could else be
+ * down before the test does anything. */
 async function openOnTheWayDown(page: Page): Promise<void> {
     await holdCamera(page);
-    await bootPaused(page, 1);
+    await bootPaused(page, 3);
     await page.goto('/', { waitUntil: 'domcontentloaded' });
     await expect(page.locator('.descent-sky > *').first()).toBeAttached();
 }
@@ -236,7 +237,10 @@ test.describe('as the page arrives', () => {
     });
 
     test('joins some stars of a clear night into constellations, all of each in the sky', async ({ page }) => {
-        await page.clock.setFixedTime(new Date(2026, 6, 13, 23, 30));
+        // Stopped: the script that joins them is never too late for the camera, however slow the machine
+        const night = new Date(2026, 6, 13, 23, 30);
+        await page.clock.install({ time: night.getTime() - 1000 });
+        await page.clock.pauseAt(night);
         await seedRandom(page, 0.2);
         await holdCamera(page);
         await page.goto('/', { waitUntil: 'domcontentloaded' });
@@ -403,7 +407,7 @@ test.describe('as the page arrives', () => {
             // Two styles are enough: a third may take dozens of visits, however often a rare sight comes. With draws
             // this low, two come in a dozen visits or so, each a whole load: a slow machine has the time
             for (let visit = 1; visit <= 20 && styles.size < 2; visit++) {
-                await seedSequence(page, visit, 0.6);
+                await seedSequence(page, visit, 0.55);
                 await page.goto('/', { waitUntil: 'domcontentloaded' });
                 await expect(page.locator('.descent-sky .sky-body')).toBeAttached();
                 const drawn = await page.evaluate((kind) => {
@@ -698,9 +702,9 @@ test.describe('held still', () => {
     });
 
     for (const [draw, month, weather, opacity] of [
-        [0.9, 6, 'rain', '0.45'],
-        [0.8, 6, 'overcast', '0.55'],
-        [0.9, 11, 'snow', '0.65'],
+        [0.9, 6, 'rain', '0.37'],
+        [0.8, 6, 'overcast', '0.49'],
+        [0.9, 11, 'snow', '0.57'],
         [0.5, 11, 'clouds', '1']
     ] as const)
         test(`under a sky of ${weather}, the light under the water is at ${opacity} for the visit`, async ({

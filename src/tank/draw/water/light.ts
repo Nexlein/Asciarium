@@ -4,24 +4,24 @@
 import { SURFACE } from '../../screen/bounds.ts';
 import { MONO } from '../../world/glyphs.ts';
 import { device } from '../../screen/screen.ts';
-import { RIPPLE_LIFE } from '../../world/sim.ts';
 import { within } from '../../world/chance.ts';
 import type { Random, Range } from '../../world/chance.ts';
 import type { Box, World } from '../../world/sim.ts';
 
-/** A ring on the water, in character cells, and how long ago it started, in seconds. */
+/** A ring on the water: where it started, in character cells, and how long ago, in seconds; how fast it spreads, in
+ * columns a second; how bright its edge is at its start, and how many seconds it takes to fade. */
 export interface Ring {
     column: number;
     row: number;
     age: number;
+    speed: number;
+    light: number;
+    life: number;
 }
 
 /** The glyphs, dimmest first: a cell lit less than a quarter shows nothing. */
 const RAMP = ['.', '·', ':'] as const;
 const DIMMEST = 0.25;
-/** How fast a ring spreads, in columns per second, and how bright its edge is at its start. */
-const RING_SPEED = 22;
-const RING_LIGHT = 0.9;
 /** A cell's height, in CSS pixels; its width is the font's. */
 const CELL_HEIGHT = 18;
 /** The first row under the surface: the rows above it stay dark. */
@@ -158,8 +158,8 @@ export function lightField(
         // Bright only where the three waves almost cancel out: thin lines
         let light = (1 - Math.abs((Math.sin(a) + Math.sin(b) + Math.sin(c)) / 3)) ** waves.sharp * fades[row]!;
         for (const ring of rings) {
-            const off = Math.hypot(column - ring.column, (row - ring.row) * ratio) - ring.age * RING_SPEED;
-            light += Math.exp(-(off * off) / waves.ring) * Math.max(0, 1 - ring.age / RIPPLE_LIFE) * RING_LIGHT;
+            const off = Math.hypot(column - ring.column, (row - ring.row) * ratio) - ring.age * ring.speed;
+            light += Math.exp(-(off * off) / waves.ring) * Math.max(0, 1 - ring.age / ring.life) * ring.light;
         }
         return light;
     };
@@ -232,10 +232,13 @@ export function createLight(canvas: HTMLCanvasElement, density?: number): Light 
             const columns = Math.ceil(width / cellWidth);
             const rows = Math.ceil(height / CELL_HEIGHT);
             const ratio = CELL_HEIGHT / cellWidth;
-            const rings = world.ripples.map(({ x, y, t0 }) => ({
-                column: x / cellWidth,
-                row: y / CELL_HEIGHT,
-                age: world.t - t0
+            const rings = world.ripples.map((ring) => ({
+                column: ring.x / cellWidth,
+                row: ring.y / CELL_HEIGHT,
+                age: world.t - ring.t0,
+                speed: ring.speed / cellWidth,
+                light: ring.light,
+                life: ring.life
             }));
             const lightAt = lightField(world.t, ratio, columns, rows, rings, waves);
             for (const level of levels) {

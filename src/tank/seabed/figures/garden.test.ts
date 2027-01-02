@@ -97,17 +97,16 @@ describe('what lives fixed on the seabed, in pixels', () => {
         for (const length of [2, 3, 5]) expect(tentacle(0, length)).toHaveLength((length + 1) * FITS.up);
     });
 
-    it('draws a tentacle and its twin across the anemone as each other’s mirror', () => {
-        // The angles real anemones fan their tentacles to, each paired with its twin across
+    it('draws a tentacle leaning one way as the mirror of one leaning the other way as far', () => {
+        // The angles real anemones fan their tentacles to
         for (const seed of SEEDS) {
             const shape = anemoneShape(seeded(seed));
-            const angles = anglesOf(shape);
-            angles.forEach((angle, i) => {
-                // Upright, a bead two pixels wide has no middle to stand on
-                if (angle === 0) return;
+            for (const angle of anglesOf(shape)) {
+                // Nearly upright, a bead two pixels wide has no middle to stand on
+                if (Math.abs(angle) < 5) continue;
                 const mirrored = tentacle(angle, shape.length).map((row) => Array.from(row).toReversed().join(''));
-                expect(tentacle(angles.at(-1 - i)!, shape.length), `${seed} ${i}`).toEqual(mirrored);
-            });
+                expect(tentacle(-angle, shape.length), `${seed} ${angle}`).toEqual(mirrored);
+            }
         }
     });
 

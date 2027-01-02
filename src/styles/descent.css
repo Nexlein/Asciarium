@@ -65,9 +65,10 @@
     --sky-ink: light-dark(#c8d3ee, #33445e);
 }
 
-/* A grey sky: the colours of the hour, drowned in cloud */
+/* A grey sky: the colours of the hour, drowned in cloud, more as it hangs heavier (--gloom, from 0 to 1, set by
+   src/tank/tank.ts) */
 .tank:is([data-weather='overcast'], [data-weather='rain'], [data-weather='snow']) {
-    --sky-grey: 70%;
+    --sky-grey: calc(58% + 24% * var(--gloom));
 }
 
 /* Above the tank, out of sight but while the camera is up there */
@@ -278,17 +279,18 @@
     scale: calc(var(--size) / 13);
 }
 
-/* Under the water, the weather above dims the light coming down: a grey sky by half, rain more, snow less */
+/* Under the water, the weather above dims the light coming down, the heavier the more: a grey sky by about half, rain
+   more, snow less */
 .tank[data-weather='overcast'] .tank-rays {
-    opacity: 0.55;
+    opacity: calc(0.65 - 0.2 * var(--gloom));
 }
 
 .tank[data-weather='rain'] .tank-rays {
-    opacity: 0.45;
+    opacity: calc(0.55 - 0.2 * var(--gloom));
 }
 
 .tank[data-weather='snow'] .tank-rays {
-    opacity: 0.65;
+    opacity: calc(0.75 - 0.2 * var(--gloom));
 }
 
 @keyframes descent-sink {

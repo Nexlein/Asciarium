@@ -72,14 +72,14 @@ stateDiagram-v2
     note right of turn: Held (hover, tap, focus), a fish brakes to a stop in either state and floats, bobbing; released, it speeds up again
 ```
 
-| Moves               | How                                                                                                                                                              |
-| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| A fish              | in its own way, read from its id: [below](#a-fishs-own-way); [the owner's](who-swims.md#the-owners-fish) in others each time it comes                            |
-| A half-turn         | in the style of its personality: [below](#a-half-turn)                                                                                                           |
-| Food                | a hungry fish goes for a crumb and eats it; its appetite is its own, read from its id as its other ways ([Feeding the fish](visitor.md#feeding-the-fish))        |
-| What it has in mind | it follows others, goes to look at something, rests, takes fright: [below](#what-a-fish-has-in-mind)                                                             |
-| A tap on the water  | a ring of light, and the fish close by dart away from it (`DASH_TIME`), their fright going on to others ([below](#what-a-fish-has-in-mind))                      |
-| The pointer         | rings of light where it passes; the fish let it be, so a hover can reach them. Kept still over open water, the curious come and look at it, and stop short of it |
+| Moves               | How                                                                                                                                                                                              |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| A fish              | in its own way, read from its id: [below](#a-fishs-own-way); [the owner's](who-swims.md#the-owners-fish) in others each time it comes                                                            |
+| A half-turn         | in the style of its personality: [below](#a-half-turn)                                                                                                                                           |
+| Food                | a hungry fish goes for a crumb and eats it; its appetite is its own, read from its id as its other ways ([Feeding the fish](visitor.md#feeding-the-fish))                                        |
+| What it has in mind | it follows others, goes to look at something, rests, takes fright: [below](#what-a-fish-has-in-mind)                                                                                             |
+| A tap on the water  | a ring of light, and the fish close by dart away from it, as close and for as long as drawn (`STARTLE_RADIUS`, `DASH_TIME`), their fright going on to others ([below](#what-a-fish-has-in-mind)) |
+| The pointer         | rings of light where it passes; the fish let it be, so a hover can reach them. Kept still over open water, the curious come and look at it, and stop short of it                                 |
 
 ### A fish's own way
 

@@ -13,9 +13,10 @@ import { styleOf } from '../../world/mix.ts';
 import type { Mix } from '../../world/mix.ts';
 import type { Falling } from './current-view.ts';
 
-/** How many specks fall, on a wide screen and on a phone, drawn once a visit, so a resize keeps them; a third of them
- * in front, big and out of focus. */
+/** How many specks fall, on a wide screen and on a phone, drawn once a visit, so a resize keeps them; and the share of
+ * them in front, big and out of focus, drawn once too. */
 const COUNT = { wide: [22, 30], phone: [9, 15] } as const;
+const CLOSE = [0.2, 0.45] as const;
 
 /** How a speck falls, drawn for each: at `near` or `far` pixels a second, from `above` pixels over the tank to `below`
  * pixels under it, drifting across by `drift` pixels, `size` times as large as usual and as clear as `clear`. */
@@ -54,6 +55,7 @@ export interface MarineSnow {
 export function createMarineSnow(tank: HTMLElement, mix: Mix): MarineSnow {
     let specks: (Falling & { animation: Animation })[] = [];
     const counts = { wide: drawCount(Math.random, COUNT.wide), phone: drawCount(Math.random, COUNT.phone) };
+    const close = within(Math.random, CLOSE);
 
     const stop = () => {
         for (const { element, animation } of specks) {
@@ -70,10 +72,11 @@ export function createMarineSnow(tank: HTMLElement, mix: Mix): MarineSnow {
         const count = counts[screen()];
         const { above, below } = MOTION;
         for (let i = 0; i < count; i++) {
-            const near = i % 3 === 0;
+            const near = Math.random() < close;
             const element = document.createElement('span');
             element.className = 'snow';
-            // Near, a round speck; further, any speck, in characters or now and then in pixels, by the visit's share
+            // Near, a round speck, in characters alone: so blurred, its style would not show; further, any speck, in
+            // characters or now and then in pixels, by the visit's share
             if (!near && styleOf(mix, Math.random, ['ascii', 'pixel']) === 'pixel')
                 element.append(motifArt(motifs.speck(Math.random)));
             else element.textContent = glyph(Math.random, near ? GLYPHS.bead : GLYPHS.speck);

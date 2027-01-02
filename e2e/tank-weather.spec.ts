@@ -160,7 +160,7 @@ test.describe('without its script', () => {
         await openInRain(page);
         await expect(page.locator('.tank .bubble').first()).toBeAttached(simWait(3));
         await expect(page.locator('.tank-weather > *')).toHaveCount(0);
-        await expect(page.locator('.tank-rays')).toHaveCSS('opacity', '0.45');
+        await expect(page.locator('.tank-rays')).toHaveCSS('opacity', '0.37');
     });
 });
 

@@ -44,9 +44,7 @@
 /* A phone: fewer rays, rocks and stalks, none of those out of focus, which only smear a view this narrow, and the near
    specks smaller (PHONE in src/tank/world/screen-kind.ts) */
 @media (width <= 640px) {
-    .ray:nth-child(2),
-    .ray:nth-child(3),
-    .ray:nth-child(5),
+    .ray-wide,
     .rock-right,
     .anemone-2,
     .anemone-3,

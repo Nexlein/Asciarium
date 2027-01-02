@@ -80,6 +80,12 @@ export function mapAll<L extends readonly [unknown, ...unknown[]], U>(
     return list.map(make) as [U, ...U[]];
 }
 
+/** As many entries of a list as drawn within `count`, each as likely, in the list's order. */
+export function drawSome<T>(random: () => number, list: readonly T[], count: Range): T[] {
+    const kept = new Set(shuffled([...list.keys()], random).slice(0, drawCount(random, count)));
+    return list.filter((_, at) => kept.has(at));
+}
+
 /** The list in an order drawn with `random`, every order as likely (Fisher-Yates); the list itself unchanged. */
 export function shuffled<T>(list: readonly T[], random: () => number): T[] {
     const out = [...list];

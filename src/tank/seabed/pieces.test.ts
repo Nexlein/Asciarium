@@ -3,7 +3,19 @@ import { seeded } from '../world/chance.ts';
 import { GLYPHS } from '../world/glyphs.ts';
 import { hasClass, textOf, widthOf } from './grid.ts';
 import type { Sprite } from './grid.ts';
-import { anemoneShape, bush, fan, flowers, grass, rock, starfish, trinket, tubeShape, tubes } from './pieces.ts';
+import {
+    anemoneShape,
+    anglesOf,
+    bush,
+    fan,
+    flowers,
+    grass,
+    rock,
+    starfish,
+    trinket,
+    tubeShape,
+    tubes
+} from './pieces.ts';
 
 /** Each piece that takes a size, by name. */
 const SIZED = {
@@ -148,5 +160,21 @@ describe('anemoneShape', () => {
             expect(length).toBeLessThanOrEqual(3);
         }
         expect(new Set(shapes.map(({ bead, core }) => bead + core)).size).toBeGreaterThan(10);
+    });
+
+    it('fans its tentacles out left to right, none past its spread, each a little off its even place', () => {
+        for (let seed = 1; seed <= 60; seed++) {
+            const shape = anemoneShape(seeded(seed));
+            const { tentacles, spread } = shape;
+            const gap = (2 * spread) / (tentacles - 1);
+            const angles = anglesOf(shape);
+            expect(angles).toHaveLength(tentacles);
+            const strays = angles.map((angle, i) => (angle + spread) / gap - i);
+            for (const stray of strays) expect(Math.abs(stray)).toBeLessThanOrEqual(0.25 + 1e-9);
+            expect(Math.max(...angles.map(Math.abs))).toBeLessThanOrEqual(spread);
+            for (const [i, angle] of angles.slice(1).entries())
+                expect(angle - angles[i]!).toBeGreaterThanOrEqual(gap / 2 - 1e-9);
+            expect(new Set(strays.slice(1, -1).map((stray) => stray.toFixed(3))).size).toBeGreaterThan(1);
+        }
     });
 });
