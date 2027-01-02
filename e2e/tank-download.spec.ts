@@ -14,6 +14,7 @@ import {
     KEPT_OUT,
     KING,
     LATER,
+    LET_GO,
     addRules,
     copied,
     downloaded,
@@ -462,7 +463,10 @@ test.describe('a fish taken away', () => {
         };
         const feed = page.getByRole('button', { name: en.tank.feed });
         const made = page.getByRole('button', { name: 'Download (Bulle)' });
+        // The last button to come, once the fish is in: pressed before, the others may move from under the press
+        await expect(page.locator('.intro-links')).toBeVisible(LET_GO);
         await feed.click();
+        await expect(page.locator('.tank')).toHaveClass(/tank-feeding/);
         await made.press('Enter');
         await escape();
         await expect(page.locator('.tank')).toHaveClass(/tank-feeding/);
