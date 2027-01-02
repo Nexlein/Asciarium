@@ -34,7 +34,7 @@ const MADE: Fish = { ...latest(FISH.length + 1)[0]!, name: 'Bulle' };
  * first. */
 const SEED = 7;
 const FEEDING_SEED = 36;
-const OCTOPUS_SEED = 5743;
+const OCTOPUS_SEED = 184707;
 const WEATHER_SEEDS = { rain: 53, snow: 41 } as const;
 /** Seconds a clip shows after its moment, unless it says otherwise: time for a fish to come in or turn round, short
  * enough for the GIF's weight. */
@@ -263,6 +263,8 @@ test('an octopus passing by, touched', async ({ page }) => {
         return { x: left, y: top };
     });
     await page.mouse.click(x, y);
+    // One of several things it may do when touched: without it, this visit changed, and another seed is to be found
+    await page.locator('.passer-ink').waitFor({ state: 'attached', timeout: 1000 });
     await keep(page, seconds, {
         name: 'passing',
         from: said - LEAD,

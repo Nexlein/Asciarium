@@ -65,7 +65,7 @@ Fish #0 is the owner's ([ADR 0068](../adr/0068-the-owner-s-fish.md)), one of a k
 Now and then a large creature that is nobody's fish swims through ([ADR 0077](../adr/0077-passers-by.md)): an octopus, a shrimp, a jellyfish or a turtle. Almost nothing about it is fixed: each part of it is drawn from its ranges (`src/tank/passers/`). An octopus always has its eight arms.
 
 <p align="center">
-    <img src="../media/passing.gif" width="440" alt="Close on the water in Midnight: a pink octopus in low poly rises from the seabed and says “Eight arms, zero bugs.” in a small pane of glass over it, then, touched, answers “That tickles.” and darts off, leaving a cloud of violet ink that spreads and thins">
+    <img src="../media/passing.gif" width="440" alt="Close on the water in Midnight: a green octopus in low poly says “Eight branches, no conflicts.” in a small pane of glass under it, then, touched, answers “Easy now!” and darts off, leaving a cloud of green ink that spreads and thins">
 </p>
 
 | What          | Drawn                                                                                                                                                                                                      | Where                      |
