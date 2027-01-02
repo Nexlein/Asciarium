@@ -3,7 +3,7 @@
 import { keysOf } from '../../../../shared/json.ts';
 import { drawCount, drawWeighted, within } from '../../world/chance.ts';
 import type { Random, Range } from '../../world/chance.ts';
-import type { Figure } from '../pixels.ts';
+import type { Figure } from './figure.ts';
 import { spot, where, ring, framed } from './sheet.ts';
 import type { Sheet } from './sheet.ts';
 

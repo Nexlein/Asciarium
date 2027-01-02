@@ -28,12 +28,16 @@ const ACROSS = [
     [0, -1]
 ] as const;
 
-/** The sheet with an outline round what it holds: every clear pixel beside one, across, lit `o`. */
-export function ring(sheet: Sheet): Sheet {
+/** The eight pixels round one, its corners too. */
+export const AROUND = [...ACROSS, [1, 1], [1, -1], [-1, 1], [-1, -1]] as const;
+
+/** The sheet with an outline round what it holds: every clear pixel beside one, across, or as `beside` has it, lit
+ * `o`. */
+export function ring(sheet: Sheet, beside: typeof ACROSS | typeof AROUND = ACROSS): Sheet {
     const out = new Map(sheet);
     for (const key of sheet.keys()) {
         const [x, y] = where(key);
-        for (const [dx, dy] of ACROSS) if (!out.has(spot(x + dx, y + dy))) out.set(spot(x + dx, y + dy), 'o');
+        for (const [dx, dy] of beside) if (!out.has(spot(x + dx, y + dy))) out.set(spot(x + dx, y + dy), 'o');
     }
     return out;
 }

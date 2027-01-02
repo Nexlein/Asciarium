@@ -9,6 +9,7 @@ import { blow, breathe, bubbleMouth } from './bubbles.ts';
 import { courseOf } from './courses.ts';
 import type { Course } from './courses.ts';
 import { CARRIES, flowAt } from './currents.ts';
+import type { Crumb } from './crumbs.ts';
 import { crumbBehind, digest, mealOf, satedPace } from './meals.ts';
 import { STEP, bobbed, climbTo, lineOf, middleOf, pastWall, room, swimmerOf, sway, topOf } from './place.ts';
 import { clamp } from '../geometry.ts';
@@ -205,6 +206,44 @@ function pitch(fish: Swimmer, rising: number, leaning: number, level: boolean): 
     fish.pitch += (aim - fish.pitch) * Math.min(STEP * ease, 1);
 }
 
+/** Where a fish goes now: along, in pixels a second; out past a side, to a crumb, or after what it has in mind. */
+interface Going {
+    along: number;
+    side: Extract<Swimmer['exit'], { way: 'side' }> | undefined;
+    meal: Crumb | undefined;
+    course: Course | undefined;
+}
+
+/** Starts a fish's turn round, if it needs one or has a whim of one, as it goes `along` so many pixels a second: on its
+ * way out by a side, after a crumb, after what it has in mind, or roaming. */
+function turnIfNeeded(world: World, fish: Swimmer, { along, side, meal, course }: Going): void {
+    const { tank } = world;
+    const heading = fish.facing === 'right' ? 1 : -1;
+    const travel = room(tank, fish.width);
+    const space = heading > 0 ? tank.left + travel - fish.x : fish.x - tank.left;
+    // On its way out past a wall, facing away from it: it turns round, wherever it is
+    if (side) {
+        if (fish.facing !== side.toward) startTurn(world, fish, true, space);
+        return;
+    }
+    // At a wall, as far before it as it coasts on (a dash too) and its turn may reach ahead; in a tank too narrow for
+    // that, a quarter of the way, so a fish turned at one wall is not at the other at once. None while it dives or
+    // comes in past a wall; one going up or down as it leaves turns at a wall too, never pressed against it
+    const forward = Math.max(heading * along, 0);
+    const coast = (forward * COAST) / 2;
+    const ahead = Math.min(coast + fish.reach, travel / 4);
+    // Room left once it coasted, one step's way allowed: the zone above is entered within a step
+    const free = space - coast + forward * STEP;
+    // Going for a crumb, it turns round only to face it, and swims on to the wall if it is there
+    if (meal) {
+        if (crumbBehind(fish, meal)) startTurn(world, fish, true, free);
+    } else if (course?.face) {
+        // So too with something in mind, which says which way it faces
+        if (fish.facing !== course.face) startTurn(world, fish, true, free);
+    } else if (space <= ahead) startTurn(world, fish, true, free);
+    else if (world.random() < STEP / fish.personality.swim.habits.wander) startTurn(world, fish, false, free);
+}
+
 /** One step of a fish's swim. */
 export function swim(world: World, fish: Swimmer): void {
     const { tank } = world;
@@ -278,31 +317,8 @@ export function swim(world: World, fish: Swimmer): void {
     if (dive && dive.time === dive.took) fish.dive = undefined;
     breathe(world, fish, heading > 0);
     if (fish.turn && fish.turning >= fish.turn.seconds) endTurn(world, fish);
-    else if (side) {
-        // On its way out past a wall, facing away from it: it turns round, wherever it is
-        if (!fish.turn && fish.facing !== side.toward) {
-            const space = heading > 0 ? tank.left + travel - fish.x : fish.x - tank.left;
-            startTurn(world, fish, true, space);
-        }
-    } else if (!fish.turn && !held && !dive && !coming) {
-        // At a wall, as far before it as it coasts on (a dash too) and its turn may reach ahead; in a tank too narrow
-        // for that, a quarter of the way, so a fish turned at one wall is not at the other at once. None while it dives
-        // or comes in past a wall; one going up or down as it leaves turns at a wall too, never pressed against it
-        const space = heading > 0 ? tank.left + travel - fish.x : fish.x - tank.left;
-        const forward = Math.max(heading * along, 0);
-        const coast = (forward * COAST) / 2;
-        const ahead = Math.min(coast + fish.reach, travel / 4);
-        // Room left once it coasted, one step's way allowed: the zone above is entered within a step
-        const free = space - coast + forward * STEP;
-        // Going for a crumb, it turns round only to face it, and swims on to the wall if it is there
-        if (meal) {
-            if (crumbBehind(fish, meal)) startTurn(world, fish, true, free);
-        } else if (course?.face) {
-            // So too with something in mind, which says which way it faces
-            if (fish.facing !== course.face) startTurn(world, fish, true, free);
-        } else if (space <= ahead) startTurn(world, fish, true, free);
-        else if (world.random() < STEP / habits.wander) startTurn(world, fish, false, free);
-    }
+    else if (!fish.turn && (side || !(held || dive || coming)))
+        turnIfNeeded(world, fish, { along, side, meal, course });
 }
 
 /** The visitor looks at this fish: it brakes to a stop, once in if it still comes in past a wall, and the one held

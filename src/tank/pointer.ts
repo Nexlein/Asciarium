@@ -60,14 +60,19 @@ export interface PointerHandlers {
     feed(x: number): void;
 }
 
-export function followPointer(tank: HTMLElement, world: World, to: PointerHandlers): void {
+/** What each part below follows the pointer with: the tank, its world, what the page does, and where a point of the
+ * window is in the tank, in pixels. */
+interface Followed {
+    tank: HTMLElement;
+    world: World;
+    to: PointerHandlers;
+    local: (point: Pick<PointerEvent, 'clientX' | 'clientY'>) => { x: number; y: number };
+}
+
+/** What a pointer's way over the tank does: a mouse turns the planes and is looked at, and any stirs the water and
+ * leaves rings of light in it. */
+function startStirring({ tank, world, to, local }: Followed): void {
     let ring = { x: -Infinity, y: -Infinity, at: -Infinity };
-    let leaving: number | undefined;
-    const local = ({ clientX, clientY }: Pick<PointerEvent, 'clientX' | 'clientY'>) => {
-        const box = tank.getBoundingClientRect();
-        return { x: clientX - box.left, y: clientY - box.top };
-    };
-    const stir = ({ x, y }: { x: number; y: number }, how: Stir = 'moves') => to.stir(x, y, how);
     // A finger's way through the water: a swipe is the browser's, to scroll with, and sends no more pointermove. Each
     // finger put down, and the one left once another lifts, starts a way of its own
     let dragging: number | undefined;
@@ -79,7 +84,8 @@ export function followPointer(tank: HTMLElement, world: World, to: PointerHandle
         'touchmove',
         ({ target, touches: [finger] }) => {
             if (!finger || !isOpenWater(target) || holdStill()) return;
-            stir(local(finger), finger.identifier === dragging ? 'moves' : 'starts');
+            const { x, y } = local(finger);
+            to.stir(x, y, finger.identifier === dragging ? 'moves' : 'starts');
             dragging = finger.identifier;
         },
         { passive: true }
@@ -95,14 +101,17 @@ export function followPointer(tank: HTMLElement, world: World, to: PointerHandle
             pointAt(world, isSeen ? { x, y } : undefined);
         }
         if (holdStill()) return;
-        if (isOpen && event.pointerType !== 'touch') stir({ x, y });
+        if (isOpen && event.pointerType !== 'touch') to.stir(x, y, 'moves');
         if (Math.hypot(x - ring.x, y - ring.y) < RING_GAP || event.timeStamp - ring.at < RING_WAIT) return;
         ripple(world, x, y);
         ring = { x, y, at: event.timeStamp };
     });
     tank.addEventListener('pointerleave', () => pointAt(world, undefined));
-    // A mouse acts as it goes down; a finger or a pen once it lifts where it went down, so a swipe takes nothing: one
-    // the page scrolls with ends in pointercancel, with no lift. Only the first finger down: two make a gesture
+}
+
+/** A mouse acts as it goes down; a finger or a pen once it lifts where it went down, so a swipe takes nothing: one
+ * the page scrolls with ends in pointercancel, with no lift. Only the first finger down: two make a gesture */
+function startPresses({ tank, world, to, local }: Followed): void {
     let tookFish = false;
     const act = (event: PointerEvent) => {
         const target = event.target;
@@ -128,7 +137,7 @@ export function followPointer(tank: HTMLElement, world: World, to: PointerHandle
         } else if (!member && !target.closest('.intro')) to.press(undefined);
         if (member || holdStill()) return;
         tap(world, x, y);
-        stir({ x, y }, 'presses');
+        to.stir(x, y, 'presses');
     };
     let down: { id: number; x: number; y: number } | undefined;
     tank.addEventListener('pointerdown', (event) => {
@@ -166,10 +175,14 @@ export function followPointer(tank: HTMLElement, world: World, to: PointerHandle
     tank.addEventListener('pointercancel', () => {
         down = undefined;
     });
-    // A mouse over a fish: over and out bubble up from it, so one listener sees every fish. Off every fish and card,
-    // the fish swims on a moment later, counted from leaving them, unless the mouse comes to one before. Over the water
-    // too: a card hidden under the mouse (Escape) sends no out. A creature that passes between the two is no leaving,
-    // as long as the mouse stays about where it last was off it
+}
+
+/** A mouse over a fish: over and out bubble up from it, so one listener sees every fish. Off every fish and card,
+ * the fish swims on a moment later, counted from leaving them, unless the mouse comes to one before. Over the water
+ * too: a card hidden under the mouse (Escape) sends no out. A creature that passes between the two is no leaving,
+ * as long as the mouse stays about where it last was off it */
+function startHover({ tank, to }: Followed): void {
+    let leaving: number | undefined;
     let off: { x: number; y: number } | undefined;
     const leave = () => {
         leaving ??= window.setTimeout(() => {
@@ -197,4 +210,15 @@ export function followPointer(tank: HTMLElement, world: World, to: PointerHandle
         if (!off || !isPasser(event.target)) off = { x, y };
         else if (Math.hypot(x - off.x, y - off.y) > SHAKE) leave();
     });
+}
+
+export function followPointer(tank: HTMLElement, world: World, to: PointerHandlers): void {
+    const local = ({ clientX, clientY }: Pick<PointerEvent, 'clientX' | 'clientY'>) => {
+        const box = tank.getBoundingClientRect();
+        return { x: clientX - box.left, y: clientY - box.top };
+    };
+    const followed = { tank, world, to, local };
+    startStirring(followed);
+    startPresses(followed);
+    startHover(followed);
 }

@@ -43,6 +43,109 @@ const SMALL = { star, posy, trinket: trinketPart } as const;
 /** Sets the twins' sequence apart from the hues', seeded the same. */
 const TWIN_SALT = 0x51ed_270b;
 
+/** A part measured, and the room its styles spent, given back if it is never laid. */
+type Measured = Part & { spent: number };
+
+/** What the scenes and the open sand are laid with: how to lay anything, the tank's columns on the floor, and how to
+ * measure a part and give back the room one never laid had spent. */
+interface Floor {
+    lay: Lay;
+    tank: { from: number; to: number };
+    measured: (make: () => Part) => Measured;
+    refund: (spent: number) => void;
+}
+
+/** Lays the scenes: about one per so many columns, of kinds in a drawn order so a floor has a little of each, now and
+ * then one twice; one that would not fit beside those before it gives way to the next. */
+function layScenes({ lay, measured, refund }: Floor): void {
+    const { random, budget, seabed } = lay;
+    const { cols } = seabed;
+    const { columnsEach, stray } = budget.scenes;
+    const [least, greatest] = budget.scenes.count;
+    // On the widest screens too, now and then fewer than the most
+    const about = Math.min(cols / columnsEach, greatest - stray);
+    const count = clamp(drawNear(random, [about - stray, about + stray]), least, greatest);
+    const edge = SIDE - budget.overhang;
+    const inside = cols - 2 * edge;
+    const kept: Measured[] = [];
+    let used = 0;
+    let hasReef = false;
+    const kinds = shuffled([reef, garden, wreck, meadow, drawOne(random, [garden, wreck, meadow] as const)], random);
+    for (const make of kinds) {
+        if (kept.length === count) break;
+        const scene = measured(() => make(lay));
+        // A reef as wide as a narrow phone's floor would have its anemone out of sight on both sides
+        if (used + scene.width + GAP * kept.length > inside || (make === reef && scene.width > cols - 2 * SIDE - 2)) {
+            refund(scene.spent);
+            continue;
+        }
+        kept.push(scene);
+        used += scene.width;
+        hasReef ||= make === reef;
+    }
+    const scenes = shuffled(kept, random);
+    // Without a reef, an anemone of its own beside any of the scenes, all of them in sight so it is: the widest scenes
+    // give way to it if it does not fit
+    // Measured as the scenes are, though it draws its style only once laid, and is never given back
+    const bed = hasReef ? undefined : measured(() => anemoneBed(lay));
+    if (bed) {
+        while (scenes.length > 0 && used + bed.width + GAP * scenes.length > cols - 2 * SIDE) {
+            const widest = scenes.reduce((most, scene) => (scene.width > most.width ? scene : most));
+            scenes.splice(scenes.indexOf(widest), 1);
+            used -= widest.width;
+            refund(widest.spent);
+        }
+        scenes.splice(drawUpTo(random, scenes.length), 0, bed);
+    }
+    spread(scenes, cols, bed ? SIDE : edge, random).forEach((col, i) => {
+        const scene = scenes[i]!;
+        scene.put(col);
+        // The anemone's bed is open sand, not a scene
+        if (scene !== bed) seabed.scenes.push({ col, width: scene.width });
+    });
+}
+
+/** Lays small things on the open sand, and what lives there: in sight, at least in part, so nothing is drawn, nor any
+ * of the budget spent, where none can see it; clear of the scenes, of the anemones' tentacles and of what was laid on
+ * it before. Each stands on sand levelled under it. */
+function layOpenSand({ lay, tank, measured, refund }: Floor): void {
+    const { ground, random, budget, seabed } = lay;
+    const { cols } = seabed;
+    const taken = [...seabed.scenes];
+    const open = (col: number, width: number) =>
+        col >= 1 &&
+        col + width < cols &&
+        col + width - 1 >= tank.from &&
+        col <= tank.to &&
+        taken.every((span) => col + width + 1 < span.col || col > span.col + span.width + 1) &&
+        seabed.anemones.every((spot) => col + width - 1 < spot.col - ANEMONE.reach || col > spot.col + ANEMONE.reach);
+    // Laid where it fits, a column drawn among those open, if any; else its styles' room given back
+    const layOpen = (thing: Measured) => {
+        const col = drawOne(
+            random,
+            Array.from({ length: cols }, (_, at) => at).filter((at) => open(at, thing.width))
+        );
+        if (col === undefined) return refund(thing.spent);
+        ground.settle(col, thing.width);
+        taken.push({ col, width: thing.width });
+        thing.put(col);
+    };
+    // More anemones, now and then, than the one every floor has
+    for (let i = 0, n = drawNear(random, per100(cols, budget.moreAnemones)); i < n; i++)
+        layOpen(measured(() => anemoneBed(lay)));
+    // Now and then a snail away from the reefs, a shrimp, walking or curled up still, and a hermit crab, each
+    // somewhere it fits
+    if (random() < budget.chance.snail) layOpen(measured(() => creature(lay, made(lay, 'snail'), seabed.snails, ROAM)));
+    if (random() < budget.chance.shrimp) layOpen(measured(() => shrimpPart(lay)));
+    if (random() < budget.chance.hermit) layOpen(measured(() => creature(lay, made(lay, 'hermit'), seabed.hermits)));
+    // Small things: a starfish, a few flowers, pebbles or a shell, each by its share, in one draw
+    const small = keysOf(SMALL).map((kind) => ({ weight: budget.trinkets.shares[kind], kind }));
+    for (let i = 0, n = drawNear(random, per100(cols, budget.trinkets.per100)); i < n; i++) {
+        const { kind } = drawWeighted(random, small);
+        layOpen(measured(() => SMALL[kind](lay)));
+    }
+}
+
 /** The floor of a tank `cols` characters wide, on this screen, drawn with `random`, its columns `cell` pixels wide;
  * `mix` says how readily each thing comes in each of its styles. */
 export function composeSeabed(cols: number, screen: Screen, random: () => number, cell: number, mix: Mix): Seabed {
@@ -55,12 +158,6 @@ export function composeSeabed(cols: number, screen: Screen, random: () => number
     const twin = seeded(seed ^ TWIN_SALT);
     const styles = styler(mix, twin, budget.drawn);
     const { style } = styles;
-    // A part measured, and the room its styles spent, given back if it is never laid
-    const measured = (make: () => Part) => {
-        const before = styles.spent();
-        const part = make();
-        return { ...part, spent: styles.spent() - before };
-    };
     const ground = createGround(cols, ROWS, random, budget.grains.sand);
     const seabed: Seabed = {
         cols,
@@ -92,90 +189,19 @@ export function composeSeabed(cols: number, screen: Screen, random: () => number
     const tank = { from: OVERHANG / cell, to: cols - OVERHANG / cell - 1 };
     const seen = (col: number) => col - 1 >= tank.from && col + 2 <= tank.to;
     const lay: Lay = { ground, random, paint, twin, style, budget, seabed, seen };
-
-    // The scenes: about one per so many columns, of kinds in a drawn order so a floor has a little of each, now and
-    // then one twice; one that would not fit beside those before it gives way to the next
-    const { columnsEach, stray } = budget.scenes;
-    const [least, greatest] = budget.scenes.count;
-    // On the widest screens too, now and then fewer than the most
-    const about = Math.min(cols / columnsEach, greatest - stray);
-    const count = clamp(drawNear(random, [about - stray, about + stray]), least, greatest);
-    const edge = SIDE - budget.overhang;
-    const inside = cols - 2 * edge;
-    const kept: (Part & { spent: number })[] = [];
-    let used = 0;
-    let hasReef = false;
-    const kinds = shuffled([reef, garden, wreck, meadow, drawOne(random, [garden, wreck, meadow] as const)], random);
-    for (const make of kinds) {
-        if (kept.length === count) break;
-        const scene = measured(() => make(lay));
-        // A reef as wide as a narrow phone's floor would have its anemone out of sight on both sides
-        if (used + scene.width + GAP * kept.length > inside || (make === reef && scene.width > cols - 2 * SIDE - 2)) {
-            styles.refund(scene.spent);
-            continue;
-        }
-        kept.push(scene);
-        used += scene.width;
-        hasReef ||= make === reef;
-    }
-    const scenes = shuffled(kept, random);
-    // Without a reef, an anemone of its own beside any of the scenes, all of them in sight so it is: the widest scenes
-    // give way to it if it does not fit
-    // Measured as the scenes are, though it draws its style only once laid, and is never given back
-    const bed = hasReef ? undefined : measured(() => anemoneBed(lay));
-    if (bed) {
-        while (scenes.length > 0 && used + bed.width + GAP * scenes.length > cols - 2 * SIDE) {
-            const widest = scenes.reduce((most, scene) => (scene.width > most.width ? scene : most));
-            scenes.splice(scenes.indexOf(widest), 1);
-            used -= widest.width;
-            styles.refund(widest.spent);
-        }
-        scenes.splice(drawUpTo(random, scenes.length), 0, bed);
-    }
-    spread(scenes, cols, bed ? SIDE : edge, random).forEach((col, i) => {
-        const scene = scenes[i]!;
-        scene.put(col);
-        // The anemone's bed is open sand, not a scene
-        if (scene !== bed) seabed.scenes.push({ col, width: scene.width });
-    });
-
-    // The open sand: in sight, at least in part, so nothing is drawn, nor any of the budget spent, where none can see
-    // it; clear of the scenes, of the anemones' tentacles and of what was laid on it before. Each thing laid there
-    // stands on sand levelled under it.
-    const taken = [...seabed.scenes];
-    const open = (col: number, width: number) =>
-        col >= 1 &&
-        col + width < cols &&
-        col + width - 1 >= tank.from &&
-        col <= tank.to &&
-        taken.every((span) => col + width + 1 < span.col || col > span.col + span.width + 1) &&
-        seabed.anemones.every((spot) => col + width - 1 < spot.col - ANEMONE.reach || col > spot.col + ANEMONE.reach);
-    // Laid where it fits, a column drawn among those open, if any; else its styles' room given back
-    const layOpen = (thing: Part & { spent: number }) => {
-        const col = drawOne(
-            random,
-            Array.from({ length: cols }, (_, at) => at).filter((at) => open(at, thing.width))
-        );
-        if (col === undefined) return styles.refund(thing.spent);
-        ground.settle(col, thing.width);
-        taken.push({ col, width: thing.width });
-        thing.put(col);
+    const floor: Floor = {
+        lay,
+        tank,
+        measured: (make) => {
+            const before = styles.spent();
+            const part = make();
+            return { ...part, spent: styles.spent() - before };
+        },
+        refund: styles.refund
     };
-    // More anemones, now and then, than the one every floor has
-    for (let i = 0, n = drawNear(random, per100(cols, budget.moreAnemones)); i < n; i++)
-        layOpen(measured(() => anemoneBed(lay)));
-    // Now and then a snail away from the reefs, a shrimp, walking or curled up still, and a hermit crab, each
-    // somewhere it fits
-    if (random() < budget.chance.snail) layOpen(measured(() => creature(lay, made(lay, 'snail'), seabed.snails, ROAM)));
-    if (random() < budget.chance.shrimp) layOpen(measured(() => shrimpPart(lay)));
-    if (random() < budget.chance.hermit) layOpen(measured(() => creature(lay, made(lay, 'hermit'), seabed.hermits)));
-    // Small things: a starfish, a few flowers, pebbles or a shell, each by its share, in one draw
-    const small = keysOf(SMALL).map((kind) => ({ weight: budget.trinkets.shares[kind], kind }));
-    for (let i = 0, n = drawNear(random, per100(cols, budget.trinkets.per100)); i < n; i++) {
-        const { kind } = drawWeighted(random, small);
-        layOpen(measured(() => SMALL[kind](lay)));
-    }
 
+    layScenes(floor);
+    layOpenSand(floor);
     seabed.sediment = sediment(cols, lay);
     chooseMoving(seabed, budget, seen, random);
     // A crab crosses most floors, and each that has no snail to eat the crumbs left on its sand

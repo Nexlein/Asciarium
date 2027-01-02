@@ -6,7 +6,7 @@
 
 ## Context
 
-[ADR 0045](0045-pixel-creatures-from-rules.md) made every pixel figure a generator, and the header of `src/tank/seabed/pixels.ts`, then over the figures themselves, said no two floors draw the same crab or the same shell; it now says a floor seldom does. The wave-6 audit of 2026-12-18 drew each figure from 2000 seeds and counted the distinct drawings. Four figures drew only their sizes, each range two whole values, so they had very few:
+[ADR 0045](0045-pixel-creatures-from-rules.md) made every pixel figure a generator, and the header of `src/tank/seabed/figures/figure.ts`, then over the figures themselves, said no two floors draw the same crab or the same shell; it now says a floor seldom does. The wave-6 audit of 2026-12-18 drew each figure from 2000 seeds and counted the distinct drawings. Four figures drew only their sizes, each range two whole values, so they had very few:
 
 | Figure | Distinct of 2000 | The most common |
 | ------ | ---------------- | --------------- |
@@ -52,4 +52,4 @@ The bottle was always 8 columns wide. The other figures drew from 216 (the ancho
 
 ## Errata
 
-- 2027-01-02, Context: the header of `src/tank/seabed/figures.ts` → the header of `src/tank/seabed/pixels.ts`, the figures in files of their own ([ADR 0088](0088-the-tank-s-folders-need-each-other-one-way.md))
+- 2027-01-02, Context: the header of `src/tank/seabed/figures.ts` → the header of `src/tank/seabed/figures/figure.ts`, the figures in files of their own ([ADR 0088](0088-the-tank-s-folders-need-each-other-one-way.md))
