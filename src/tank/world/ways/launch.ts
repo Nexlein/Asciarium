@@ -2,7 +2,7 @@
 // water, drawn at each let-go, and how it goes, drawn too, so no two launches are alike. The pane fades with the fish
 // still in it, and the fish comes in past a wall; or the fish swims off from the preview, slowly, shrinking to its
 // size, and the pane fades behind it; or the pane fades, and the fish dives in from the surface. Pure: arrivals.ts
-// draws the way and sets it off, maker.ts swims the preview, sim.ts the fish.
+// draws the way and sets it off, let-go.ts swims the preview, sim.ts the fish.
 import { drawCount, drawOne, within } from '../chance.ts';
 import type { Random } from '../chance.ts';
 import { smooth } from '../easing.ts';

@@ -6,13 +6,13 @@ The pieces the pages share. The other pages: [Design](README.md).
 
 Every button reads as ASCII: its words between brackets, `[ Make your fish ]`. The brackets are drawn on `aria-hidden` spans in `index.html` and `src/ui/bar.html` (their class `bracket` in `src/styles/base.css`), so a screen reader hears the words alone; generated text on the button itself would be read aloud in some browsers. No state fills a button with colour: a state turns the brackets into `> <`, the same width in a monospace font, so nothing moves.
 
-| State           | How                                                                                                                                                                     |
-| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| At rest         | the words and brackets in `--muted`; the one that acts (Make your fish, Add to the tank, Save links, Share, Yes) in ink between `--signal` brackets                     |
-| Hovered         | the words in ink between `> <`, `> Make your fish <`; the one that acts keeps its `--signal`. Only on a pointer that hovers: a touch screen keeps the hover after a tap |
-| Open, or chosen | the list's button while the list is open, Feed while it is on, the theme on: in ink between `> <`                                                                       |
-| Off             | half faded (`aria-disabled`, so it keeps the focus), no `> <` on hover                                                                                                  |
-| Forced colours  | the system paints each button's border, so every one shows its box; the theme on takes the highlight                                                                    |
+| State           | How                                                                                                                                                                                |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| At rest         | the words and brackets in `--muted`; the one that acts (Make your fish, Add to the tank, Save links, Share, and Report once it asks to confirm) in ink between `--signal` brackets |
+| Hovered         | the words in ink between `> <`, `> Make your fish <`; the one that acts keeps its `--signal`. Only on a pointer that hovers: a touch screen keeps the hover after a tap            |
+| Open, or chosen | the list's button while the list is open, Feed while it is on, the theme on: in ink between `> <`                                                                                  |
+| Off             | half faded (`aria-disabled`, so it keeps the focus), no `> <` on hover                                                                                                             |
+| Forced colours  | the system paints each button's border, so every one shows its box; the theme on takes the highlight                                                                               |
 
 Every button is a target's height, 44 px (`--target`), and so is a choice's face in the maker. A few smaller ones serve a mouse (a fish's links, the swatches, the card's corner buttons, the maker's eye): on a touch screen they reach 44 px too ([The tank's look](tank.md#the-tanks-look)). The maker's parts stay the fish's width, about 53 px for two characters and 26 px for the eye, above WCAG 2.5.8's 24 px: wider, the fish would come apart.
 
