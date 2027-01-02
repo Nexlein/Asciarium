@@ -5,10 +5,10 @@
 // (server/picture/draw.ts).
 import { foldName } from '../../../shared/name.ts';
 import { OG_SIZE } from '../../core/share-image.ts';
-import { riseOf } from '../draw/crown.ts';
-import { crownOn } from '../draw/king.ts';
-import { bonesOf, drawFacing, lineOf, widthOf } from '../draw/line.ts';
-import type { Facing, Look } from '../draw/line.ts';
+import { riseOf } from '../draw/king/crown.ts';
+import { crownOn } from '../draw/king/king.ts';
+import { bonesOf, drawFacing, lineOf, widthOf } from '../draw/fish/line.ts';
+import type { Facing, Look } from '../draw/fish/line.ts';
 import { PIXEL } from '../pixel-art/rows.ts';
 import { drawCount, drawOne, within } from '../world/chance.ts';
 import type { Random } from '../world/chance.ts';

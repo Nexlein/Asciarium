@@ -11,7 +11,7 @@ import { isOwners, ownersTag } from '../../shared/owner.ts';
 import type { Lang } from '../../src/core/lang.ts';
 import { BUBBLE_INK, bubbles, FISH_GLOW, TAG as CARD_TAG } from '../../src/tank/picture/postcard.ts';
 import { MONO_BASELINE } from '../../src/tank/world/glyphs.ts';
-import { hueColour } from '../../src/tank/draw/chroma.ts';
+import { hueColour } from '../../src/tank/colours/chroma.ts';
 import { numberText, sinceText } from '../../src/tank/words.ts';
 import { seeded } from '../../src/tank/world/chance.ts';
 import { ASCII_ONLY } from '../../src/tank/world/mix.ts';

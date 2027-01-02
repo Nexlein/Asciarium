@@ -7,7 +7,7 @@
 // (src/tank/passers/passers.ts). Feeding, a press drops a pinch of food instead (feed-button.ts).
 import { holdStill } from '../ui/motion.ts';
 import { closeMenu } from './panes/menu.ts';
-import type { Member } from './world/cast.ts';
+import type { Member } from './world/school/cast.ts';
 import { pointAt, ripple, tap } from './world/sim.ts';
 import type { World } from './world/sim.ts';
 

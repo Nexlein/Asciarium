@@ -2,12 +2,12 @@
 // of kelp, a tuft of grass, each drawn from rules and ranges (docs/adr/0030-the-decor-is-generated-from-rules.md) and
 // as large as its characters are (src/tank/seabed/pieces.ts). Pure: no page.
 import type { Limb, Place } from '../../low-poly/solids.ts';
-import type { Grain, Relief } from '../../pixel-art/relief.ts';
+import type { Grain, Relief } from '../../low-poly/relief.ts';
 import { PIXEL } from '../../pixel-art/rows.ts';
 import { drawCount, within } from '../../world/chance.ts';
 import type { Random, Range } from '../../world/chance.ts';
 import { FITS } from '../grid.ts';
-import type { Tint } from '../tints.ts';
+import type { Tint } from '../../low-poly/tints.ts';
 import type { Rock } from '../pieces.ts';
 import * as plants from '../plants.ts';
 import { fineStrokes, foldedStrokes, grown } from './growth.ts';

@@ -3,7 +3,7 @@
 import type { Page } from '@playwright/test';
 import { OWNER_TAG } from '../shared/owner.ts';
 import { en } from '../src/i18n/en.ts';
-import { VISITS } from '../src/tank/world/school.ts';
+import { VISITS } from '../src/tank/world/school/school.ts';
 import { OWNERS, ordinary } from '../tests/fixtures.ts';
 import { answer, answerFound, answerSearch } from './answers.ts';
 import { expect, test } from './fixtures.ts';
@@ -48,7 +48,7 @@ test.describe("the owner's fish", () => {
         await expect(owners).toHaveCount(0);
         const gold = page.locator('.tank .bubble-gold');
         await expect(gold).toHaveCount(0);
-        // Past VISITS.first (src/tank/world/school.ts) and the page's arrival
+        // Past VISITS.first (src/tank/world/school/school.ts) and the page's arrival
         await playUntil(page, () => owners.count(), 1, 40, 2);
         await expect(owners.locator('.fish-owner')).toHaveText(`${OWNERS.name}${OWNER_TAG}`);
         // Its trail rises once it shows in the water (FANFARE, src/tank/world/sim/bubbles.ts)

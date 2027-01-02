@@ -3,7 +3,7 @@
 // (src/tank/low-poly/light.ts); facets.ts makes flat shapes of it. Pure: no page.
 import { within } from '../world/chance.ts';
 import type { Random } from '../world/chance.ts';
-import type { Place } from '../world/stars.ts';
+import type { Place } from '../world/sky/stars.ts';
 
 /** A point: across, down, and toward the viewer. */
 export type Point = readonly [x: number, y: number, z: number];

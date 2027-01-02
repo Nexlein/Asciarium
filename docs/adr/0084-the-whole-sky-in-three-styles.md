@@ -10,7 +10,7 @@ The stars, the constellations and the weather at the surface came in characters,
 
 ## Decision
 
-Each piece draws its own style by the visit's mix, its size and how clear it is (`LOOKS` in `src/tank/world/sky.ts`); of the moon, its lit part alone, so its dark side still hides the stars.
+Each piece draws its own style by the visit's mix, its size and how clear it is (`LOOKS` in `src/tank/world/sky/sky.ts`); of the moon, its lit part alone, so its dark side still hides the stars.
 
 | Piece                         | In characters             | In pixels                       | In low poly                     | Drawn too                                       |
 | ----------------------------- | ------------------------- | ------------------------------- | ------------------------------- | ----------------------------------------------- |
@@ -26,8 +26,8 @@ Each piece draws its own style by the visit's mix, its size and how clear it is 
 
 How it is made:
 
-- **One shape, three drawings.** `src/tank/world/sky-shapes.ts` says where a piece is and writes it in characters; `src/tank/pixel-art/sky.ts` and `src/tank/low-poly/sky.ts` draw the same shape. A moon is lit alike in each.
-- **Who paints.** `src/tank/draw/sky-view.ts` the sky, `src/tank/draw/sea-view.ts` the sea and any line of water, `src/tank/draw/descent-view.ts` the camera.
+- **One shape, three drawings.** `src/tank/world/sky/sky-shapes.ts` says where a piece is and writes it in characters; `src/tank/pixel-art/sky.ts` and `src/tank/low-poly/sky.ts` draw the same shape. A moon is lit alike in each.
+- **Who paints.** `src/tank/draw/arrival/sky-view.ts` the sky, `src/tank/draw/water/sea-view.ts` the sea and any line of water, `src/tank/draw/arrival/descent-view.ts` the camera.
 - **A wider sky holds more.** Up to 1.7 times as many clouds, stars and constellations past a usual screen's width (`WIDE`).
 
 Kept in one style:
@@ -44,5 +44,9 @@ Kept in one style:
 - The page's own script grows by about 4 kB: this is seen on every arrival, so a script of its own would come too late.
 - A look is drawn in the plan (`planSky`), a shape as it is painted: the tests of the plan need no page.
 - A fourth style would be one more file of drawings, and one more line for each piece in `sky-view.ts`.
-- Tests: `src/tank/world/sky-shapes.test.ts`, `src/tank/pixel-art/sky.test.ts`, `src/tank/low-poly/sky.test.ts`, `src/tank/draw/sky-view.test.ts`, `src/tank/world/sky.test.ts`, `e2e/tank-descent.spec.ts`, `e2e/tank-decor.spec.ts`.
+- Tests: `src/tank/world/sky/sky-shapes.test.ts`, `src/tank/pixel-art/sky.test.ts`, `src/tank/low-poly/sky.test.ts`, `src/tank/draw/arrival/sky-view.test.ts`, `src/tank/world/sky/sky.test.ts`, `e2e/tank-descent.spec.ts`, `e2e/tank-decor.spec.ts`.
 - Revisit to add a piece to the sky: [the recipes](../recipes.md#add-a-piece-to-the-sky).
+
+## Errata
+
+- 2027-01-02, Decision and Consequences: `src/tank/world/sky.ts`, `src/tank/world/sky-shapes.ts`, `src/tank/draw/sky-view.ts`, `src/tank/draw/sea-view.ts`, `src/tank/draw/descent-view.ts`, `src/tank/world/sky-shapes.test.ts`, `src/tank/draw/sky-view.test.ts`, `src/tank/world/sky.test.ts` → `src/tank/world/sky/sky.ts`, `src/tank/world/sky/sky-shapes.ts`, `src/tank/draw/arrival/sky-view.ts`, `src/tank/draw/water/sea-view.ts`, `src/tank/draw/arrival/descent-view.ts`, `src/tank/world/sky/sky-shapes.test.ts`, `src/tank/draw/arrival/sky-view.test.ts`, `src/tank/world/sky/sky.test.ts`, the folders of src/tank/ sorted by job ([ADR 0088](0088-the-tank-s-folders-need-each-other-one-way.md))

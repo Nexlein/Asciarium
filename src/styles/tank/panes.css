@@ -334,7 +334,7 @@
     margin-top: 6px;
 }
 
-/* The line and the buttons that show the fish just made to someone (src/tank/panes/share-button.ts), beside it where
+/* The line and the buttons that show the fish just made to someone (src/tank/share/share-button.ts), beside it where
    they fit, else under it */
 .intro-mine {
     display: flex;

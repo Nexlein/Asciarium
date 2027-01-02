@@ -1,4 +1,4 @@
-// A link to a fish (src/tank/card/fish-link.ts, docs/adr/0039-a-link-to-a-fish.md), as the production build serves it:
+// A link to a fish (src/tank/share/fish-link.ts, docs/adr/0039-a-link-to-a-fish.md), as the production build serves it:
 // the fish it names comes in first, held for the visitor, its card open and its name said under the count, from the
 // list when its own answer fails; one no longer in the tank is said so; a fish's link is copied from its card or from
 // the list's foot, and the fish just made is shown to someone from the line that says it swims.

@@ -1,10 +1,11 @@
 // The bones of the owner's fish on its picture (docs/adr/0068-the-owner-s-fish.md): what src/styles/tank/king.css draws
 // in the page around the characters of its line, drawn on the canvas from the same measures
-// (src/tank/draw/king.ts, src/tank/draw/crown.ts, src/tank/draw/skeleton.ts, src/tank/draw/faceted-skeleton.ts).
-import { CROWN, sizeOf } from '../draw/crown.ts';
-import type { Crown } from '../draw/crown.ts';
-import { RIB, crownOf } from '../draw/king.ts';
-import type { Bone } from '../draw/king.ts';
+// (src/tank/draw/king/king.ts, src/tank/draw/king/crown.ts, src/tank/draw/king/skeleton.ts,
+// src/tank/draw/king/faceted-skeleton.ts).
+import { CROWN, sizeOf } from '../draw/king/crown.ts';
+import type { Crown } from '../draw/king/crown.ts';
+import { RIB, crownOf } from '../draw/king/king.ts';
+import type { Bone } from '../draw/king/king.ts';
 import { MONO_BASELINE } from '../world/glyphs.ts';
 import { paintShapes } from './canvas.ts';
 import type { Shape } from './canvas.ts';

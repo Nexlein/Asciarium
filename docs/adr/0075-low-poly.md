@@ -33,8 +33,8 @@ flowchart LR
 | The themes     | each face holds a colour for the night and one for the day, and the styles take one (`.facet` in `src/styles/tank/low-poly.css`): a new theme shows at once, with nothing drawn again                                                                                                 |
 | The seams      | a line of its own colour, a hair wide, closes each path on its neighbours: without it, water shows between two faces                                                                                                                                                                  |
 | Forced colours | shades of the text's colour, a hole in the window's: a skull is still a skull, its eye in its socket                                                                                                                                                                                  |
-| His fish       | a third style of [ADR 0069](0069-the-owner-s-fish-in-several-styles.md)'s, as likely as the others: over the same nine characters as in pixels, so its wave, its half-turns, its card and its picture need nothing more (`src/tank/draw/faceted-skeleton.ts`)                         |
-| His crown      | a fourth style, as likely as the others, on any of his bodies (`src/tank/draw/faceted-crown.ts`)                                                                                                                                                                                      |
+| His fish       | a third style of [ADR 0069](0069-the-owner-s-fish-in-several-styles.md)'s, as likely as the others: over the same nine characters as in pixels, so its wave, its half-turns, its card and its picture need nothing more (`src/tank/draw/king/faceted-skeleton.ts`)                    |
+| His crown      | a fourth style, as likely as the others, on any of his bodies (`src/tank/draw/king/faceted-crown.ts`)                                                                                                                                                                                 |
 | His jaw        | turns round the corner of its mouth on a crumb, where a jaw in pixels drops one                                                                                                                                                                                                       |
 
 Not chosen:
@@ -55,3 +55,4 @@ Not chosen:
 ## Errata
 
 - 2027-01-01, Consequences: `src/tank/card/king-picture.ts` → `src/tank/picture/king-picture.ts`, what paints a picture sorted into a folder of its own ([ADR 0087](0087-share-and-take-a-fish-away.md))
+- 2027-01-02, Decision: `src/tank/draw/faceted-skeleton.ts`, `src/tank/draw/faceted-crown.ts` → `src/tank/draw/king/faceted-skeleton.ts`, `src/tank/draw/king/faceted-crown.ts`, the folders of src/tank/ sorted by job ([ADR 0088](0088-the-tank-s-folders-need-each-other-one-way.md))

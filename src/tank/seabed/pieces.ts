@@ -356,13 +356,13 @@ export function turns(random: Random): string {
 }
 
 /** A stalk of kelp, `height` characters that wind as they rise with the two of `winds`: the seabed's, and the decor's
- * far and near ones (src/tank/draw/decor.ts). */
+ * far and near ones (src/tank/draw/water/decor.ts). */
 export function stalk(height: number, winds: string): string {
     return Array.from({ length: height }, (_, i) => winds[i % 2]).join('\n');
 }
 
 /** An anemone's shape: its tentacles, how many, how far they fan out either side and how long they are, and the
- * characters of their beads and of its core. Within the reach its bed leaves either side (`ANEMONE` in scenes.ts). */
+ * characters of their beads and of its core. Within the reach its bed leaves either side (`ANEMONE` in parts.ts). */
 export interface AnemoneShape {
     tentacles: number;
     /** The outer tentacles' angle from upright, in degrees. */

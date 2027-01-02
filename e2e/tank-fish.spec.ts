@@ -4,9 +4,9 @@ import type { ApiError, FishList, Me } from '../shared/api.ts';
 import { NAME_MAX } from '../shared/name.ts';
 import { en } from '../src/i18n/en.ts';
 import { fr } from '../src/i18n/fr.ts';
-import { vividChroma } from '../src/tank/draw/chroma.ts';
-import { FONT_WAIT } from '../src/tank/font.ts';
-import { CAST_SIZE } from '../src/tank/world/school.ts';
+import { vividChroma } from '../src/tank/colours/chroma.ts';
+import { FONT_WAIT } from '../src/tank/screen/font.ts';
+import { CAST_SIZE } from '../src/tank/world/school/school.ts';
 import { PHONE } from '../src/tank/world/screen-kind.ts';
 import { ordinary } from '../tests/fixtures.ts';
 import { answer } from './answers.ts';
@@ -453,9 +453,10 @@ test.describe('the fish', () => {
             await expect.poll(() => asked).toBe(2);
             await page.clock.runFor(10_000);
             await expect.poll(() => asked).toBe(3);
-            // Past the quick tries, the first slow one (SLOW_WAIT in src/tank/keep-loading.ts), the clock jumped to
-            // it: two minutes of frames played one by one can take longer than a test may on a slow machine. In steps:
-            // the page may not have read the third failure yet; the try after this one is 4 minutes later, out of reach
+            // Past the quick tries, the first slow one (SLOW_WAIT in src/tank/client/keep-loading.ts), the clock jumped
+            // to it: two minutes of frames played one by one can take longer than a test may on a slow machine. In
+            // steps: the page may not have read the third failure yet; the try after this one is 4 minutes later, out
+            // of reach
             await expect
                 .poll(async () => {
                     await page.clock.fastForward(30_000);

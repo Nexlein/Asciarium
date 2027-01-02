@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Relief } from '../../pixel-art/relief.ts';
+import type { Relief } from '../../low-poly/relief.ts';
 import { seeded } from '../../world/chance.ts';
 import { sizeOf } from '../looks.ts';
 import { seaFan as seaFanShape } from '../plants.ts';

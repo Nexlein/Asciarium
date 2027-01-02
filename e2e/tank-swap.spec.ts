@@ -1,5 +1,6 @@
-// Fish coming and going during a visit (src/tank/world/school.ts, src/tank/world/exits.ts), as the production build
-// serves it: now and then one leaves its way, past a wall or fading, and another comes in, about as many swimming.
+// Fish coming and going during a visit (src/tank/world/school/school.ts, src/tank/world/ways/exits.ts), as the
+// production build serves it: now and then one leaves its way, past a wall or fading, and another comes in, about as
+// many swimming.
 import type { Page } from '@playwright/test';
 import { ordinary } from '../tests/fixtures.ts';
 import { answer } from './answers.ts';
@@ -113,7 +114,7 @@ test.describe('fish coming and going', () => {
             requestAnimationFrame(look);
         });
         // A minute of the tank's time: on this seed, two swaps, one fish out past a wall and one faded, both ways a
-        // fish may leave (src/tank/world/exits.ts)
+        // fish may leave (src/tank/world/ways/exits.ts)
         await page.clock.runFor(60_000);
         const width = page.viewportSize()?.width ?? 0;
         const { gone, came, fewest, most } = await page.evaluate<Watch>('watch');

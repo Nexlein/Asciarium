@@ -1,6 +1,6 @@
 // The weather at the water's surface in low poly (docs/adr/0082-weather-at-the-surface.md): a ring of rain,
 // a floe of ice, drawn as the tank's other motifs are (motifs.ts), a unit a CSS pixel. Apart from them, so
-// only a visit with rain or snow loads them (src/tank/draw/surface-view.ts). Pure: no page.
+// only a visit with rain or snow loads them (src/tank/draw/water/surface-view.ts). Pure: no page.
 import { drawCount, within } from '../world/chance.ts';
 import type { Random } from '../world/chance.ts';
 import { flats } from './motifs.ts';

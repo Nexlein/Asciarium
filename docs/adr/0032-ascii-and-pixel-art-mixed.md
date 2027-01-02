@@ -38,7 +38,7 @@ The seabed draws its landscape in characters and its small creatures in pixels (
 
 ## Consequences
 
-- The line between the two styles is now the table above, not the landscape against the creatures. A new thing that may be drawn either way takes its styles in `scenes.ts` (`lay.style`; a coral, `mixes` or `figure` in its entry) and its pixel twin from the same shape ([Recipes](../recipes.md#add-a-piece-to-the-seabed)).
+- The line between the two styles is now the table above, not the landscape against the creatures. A new thing that may be drawn either way takes its styles in `parts.ts` (`lay.style`; a coral, `mixes` or `figure` in its entry) and its pixel twin from the same shape ([Recipes](../recipes.md#add-a-piece-to-the-seabed)).
 - The starfish in characters is one character; its arms are drawn only in pixels.
 - A floor's layout now depends on the mix, since a twin in pixels may take more or fewer columns than its characters: the same seed still draws the same floor.
 - Tests: `mix.test.ts`, both `motifs.test.ts`, `twins.test.ts`, and the seabed's rows in [Checks](../checks.md).
@@ -47,3 +47,4 @@ The seabed draws its landscape in characters and its small creatures in pixels (
 
 - 2026-12-15, Decision: `src/tank/mix.ts` → `src/tank/world/mix.ts`, src/tank/ sorted into folders by job ([#118](https://github.com/Nexlein/Asciarium/pull/118))
 - 2026-12-15, Decision: `src/styles/tank.css` → `src/styles/tank/creatures.css`, tank.css split into src/styles/tank/ ([#119](https://github.com/Nexlein/Asciarium/pull/119))
+- 2027-01-02, Consequences: takes its styles in `scenes.ts` → takes its styles in `parts.ts`

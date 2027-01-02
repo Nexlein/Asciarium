@@ -10,7 +10,7 @@
 
 ## Decision
 
-- **Every pixel figure is a generator** (`src/tank/seabed/figures.ts`): a function of the floor's random, its rules fixed (a crab is a body, two claws, eyes on stalks, legs either side), its sizes drawn within the named ranges of `SHAPES` (a crab's body, claws, legs and stalks; an urchin's spines and their length; a shell's ribs or coil). No list of shapes, no fixed drawing.
+- **Every pixel figure is a generator** (`src/tank/seabed/figures/`): a function of the floor's random, its rules fixed (a crab is a body, two claws, eyes on stalks, legs either side), its sizes drawn within the named ranges of `SHAPES` (a crab's body, claws, legs and stalks; an urchin's spines and their length; a shell's ribs or coil). No list of shapes, no fixed drawing.
 - **A figure keeps what [ADR 0029](0029-small-creatures-are-pixel-art.md) gave it**: its letters and tones, its hue ranges, the way it faces, how deep it may sink (now a share of its height), and about its hand-drawn size, so it fits the room the floor gives it.
 - **Poses from one drawing**: a creature that moves draws all its poses from the same sizes, in one box (the crab's walk and stop, the clam shut and open, the hermit crab out and in, the shrimp's steps), so it stays itself as it moves.
 - **Each degree of a hue as likely**: a dye draws its range weighted by its width, then a hue in it (`colour` in `src/tank/pixel-art/dyes.ts`).
@@ -23,3 +23,7 @@ This supersedes the fixed drawings of [ADR 0029](0029-small-creatures-are-pixel-
 - A new pixel figure is a generator with its ranges in `SHAPES`, never a drawing ([Recipes](../recipes.md#add-a-piece-to-the-seabed)).
 - The floor draws each figure's shape with its random, so one seed still draws one floor, but every floor's draws after the first figure moved: the visual tests' shots changed with this decision.
 - A figure drawn from rules can read less well than a hand-drawn one at some sizes: `npm run gallery` and a look at the floors judge that, and the ranges are where to tighten it.
+
+## Errata
+
+- 2027-01-02, Decision: `src/tank/seabed/figures.ts` → `src/tank/seabed/figures/`, the folders of src/tank/ sorted by job ([ADR 0088](0088-the-tank-s-folders-need-each-other-one-way.md))

@@ -9,12 +9,12 @@ import type { ColouredPart, FishParts, ShapedPart } from '../../../shared/fish.t
 import { recordOf } from '../../../shared/json.ts';
 import { easeOut, holdStill, onStillChange, prefersReducedMotion } from '../../ui/motion.ts';
 import { drawOne, within } from '../world/chance.ts';
-import { LAUNCH } from '../world/launch.ts';
+import { LAUNCH } from '../world/ways/launch.ts';
 import { PLAIN_SWIM } from '../world/personality.ts';
 import { DIE_FACES, die } from '../pixel-art/icons.ts';
 import type { DieFace } from '../pixel-art/icons.ts';
 import { showIcon } from '../panes/pill.ts';
-import { swimAt, swimmingSegments } from '../draw/line-element.ts';
+import { swimAt, swimmingSegments } from '../draw/fish/line-element.ts';
 
 /** The way the preview's fish faces: the way it swims off once let go (maker.ts). */
 export const PREVIEW_FACING = 'right';

@@ -6,7 +6,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 ## (root)
 - **404.html** (33) — The 404, rendered once per language by vite-plugins/pages.ts (/404.html, /fr/404.html): Vercel serves /404.html for every address that ma...
   - → styles/base.css, pages/not-found
-- **index.html** (657) — The tank's page, rendered once per language by vite-plugins/pages.ts: English at /, French at /fr/.
+- **index.html** (658) — The tank's page, rendered once per language by vite-plugins/pages.ts: English at /, French at /fr/.
   - → styles/tank.css, styles/seabed.css, styles/descent.css, pages/home
 - **legal.html** (241) — The legal notice and privacy page, rendered once per language by vite-plugins/pages.ts (/legal.html, /fr/legal.html), listed and indexed;...
   - → styles/legal.css, pages/legal
@@ -31,7 +31,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - ← scripts/brand-images, scripts/fish-picture
 - **tank.ts** (287) — What the tank's browser tests share (the tank-*.spec.ts files, and the clips of clips.spec.ts): how many fish the device shows, reading t...
   - exports: castSize, reachedMiddle, simWait, playUntil, QUIET, nextFrames, reach, transform, cardCoversList, animations, light, countFrames, useFixedDay, pauseFirst, seedRandom, seedSequence, bootPaused, LATER, KEPT_OUT, swimsWithout, WAY, KING, TEXT_SPACING, addRules, composedEscape, settled, openMaker, sendBulle, stubClipboard, copied, downloaded
-  - → i18n/en, tank/world/screen-kind, tank/world/school, ui/motion, e2e/fixtures
+  - → i18n/en, tank/world/screen-kind, tank/world/school/school, ui/motion, e2e/fixtures
   - ← scripts/fish-picture
 - tests: a11y.spec.ts, api.spec.ts, clips.spec.ts, gallery.spec.ts, legal.spec.ts, not-found.spec.ts, pages.spec.ts, smoke.spec.ts, tank-card.spec.ts, tank-cursor.spec.ts, tank-decor.spec.ts, tank-descent.spec.ts, tank-download.spec.ts, tank-feed.spec.ts, tank-fish-link.spec.ts, tank-fish.spec.ts, tank-hint.spec.ts, tank-links.spec.ts, tank-list.spec.ts, tank-maker.spec.ts, tank-news.spec.ts, tank-owner.spec.ts, tank-passers.spec.ts, tank-phone.spec.ts, tank-report.spec.ts, tank-seabed.spec.ts, tank-search.spec.ts, tank-still.spec.ts, tank-swap.spec.ts, tank-water.spec.ts, tank-weather.spec.ts, visual.spec.ts
 
@@ -62,7 +62,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - → scripts/playwright-image
 - **visual.ts** (14) — Visual tests (e2e/visual.spec.ts) in Playwright's Docker image (scripts/playwright-image.ts), the one the browser test jobs run in: the s...
   - → scripts/playwright-image
-- tests: cursors.test.ts, moderate.test.ts
+- tests: cursors.test.ts, moderate.test.ts, playwright-image.test.ts
 
 ## server
 - **cookie.ts** (44) — The "my fish" cookie: `v1.<fish id>.<HMAC>` ([ADR 0003](../docs/adr/0003-one-fish-per-browser-signed-cookie.md)).
@@ -125,7 +125,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 ## server/picture
 - **draw.ts** (199) — The picture of a fish, for the networks and messages that show a link to it ([ADR 0079](../../docs/adr/0079-a-picture-for-each-fish-s-lin...
   - exports: MIDNIGHT, drawPicture
-  - → shared/fish, shared/owner, core/lang, tank/picture/postcard, tank/world/glyphs, tank/draw/chroma, tank/words, tank/world/chance, tank/world/mix, server/picture/png, server/picture/sheets
+  - → shared/fish, shared/owner, core/lang, tank/picture/postcard, tank/world/glyphs, tank/colours/chroma, tank/words, tank/world/chance, tank/world/mix, server/picture/png, server/picture/sheets
   - ← scripts/fish-picture, server/fish-page
 - **png.ts** (51) — PNG files with Node's own zlib, for the picture of a fish (draw.ts) and what it is made from (sheets.ts): 8 bits a channel, one channel o...
   - exports: Pixels, writePng, readPng
@@ -200,53 +200,53 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - **api.ts** (183) — The API's shapes, for the page and the server alike: what each route takes and answers, and every error code with its HTTP status.
   - exports: LIST_SIZE, FishList, readFishList, FOUND_PATH, SEARCH_PATH, FoundFish, readFoundFish, readMe, NewFish, SentLinks, LinksChange, Created, Me, OwnFish, fishOf, Report, LINKS_STORE_CALLS, FormToken, TOKEN_MIN_AGE_MS, TOKEN_MAX_AGE_MS, STORE_WAIT_MS, MAKE_STORE_CALLS, REPORT_STORE_CALLS, Health, ERRORS, NameRefusal, LinkRefusal, ApiError
   - → shared/fish, shared/json, shared/links, shared/name, shared/time
-  - ← e2e/answers, server/fish-page, server/form-token, server/http, server/router, server/routes/fish, server/routes/form-token, server/routes/health, server/routes/me, server/routes/search, server/store/redis, shared/search, tank/arrivals, tank/client, tank/maker/link-fields, tank/maker/maker-fields, tank/maker/maker, tank/own, tank/tank, tank/words, tank/world/cast, tank/world/school
+  - ← e2e/answers, server/fish-page, server/form-token, server/http, server/router, server/routes/fish, server/routes/form-token, server/routes/health, server/routes/me, server/routes/search, server/store/redis, shared/search, tank/arrivals, tank/client/client, tank/first-load, tank/maker/maker-fields, tank/maker/maker, tank/own, tank/panes/link-fields, tank/words, tank/world/school/cast, tank/world/school/school
 - **fish-number.ts** (8) — A number as an address writes it: digits only, no sign, no leading zero, ten at most.
   - exports: readFishNumber
-  - ← server/routes/fish, core/fish-page, tank/card/fish-link
+  - ← server/routes/fish, core/fish-page, tank/share/fish-link
 - **fish.ts** (164) — A fish: the closed lists of parts (docs/adr/0004-moderation.md: the server accepts nothing else), its colours (docs/adr/0014-a-free-hue-p...
   - exports: TAILS, BODIES, EYES, SIZES, SHAPES, ShapedPart, SHAPED, COLOURED, ColouredPart, HUE_MAX, FishParts, Fish, FishSegment, MOUTH, turned, fishSegments, drawFish, partsOf, readParts, readFish, linksOf, isFishId
   - → shared/json, shared/links
-  - ← e2e/answers, e2e/picture, scripts/moderate, server/cookie, server/fish-page, server/picture/draw, server/picture/sheets, server/routes/fish, server/routes/fixtures, server/routes/report, server/store/backup, server/store/contract, server/store/memory, server/store/redis, server/store/store, shared/api, i18n/en, tank/arrivals, tank/attention, tank/card/download, tank/card/fish-text, tank/card/take-away, tank/client, tank/draw/chroma, tank/draw/faceted-skeleton, tank/draw/fish-sizes, tank/draw/glyph-element, tank/draw/hues, tank/draw/king, tank/draw/line-element, tank/draw/line, tank/draw/render, tank/draw/skeleton, tank/draw/turning-line, tank/list/list, tank/list/search, tank/maker/colours, tank/maker/maker-fields, tank/maker/maker-stage, tank/maker/maker, tank/news, tank/own, tank/panes/my-links, tank/panes/share-button, tank/passers/whole, tank/picture/fish-file, tank/picture/fish-picture, tank/picture/picture, tank/tank, tank/words, tank/world/cast, tank/world/school, tank/world/turns, tests/fixtures
+  - ← e2e/answers, e2e/picture, scripts/moderate, server/cookie, server/fish-page, server/picture/draw, server/picture/sheets, server/routes/fish, server/routes/fixtures, server/routes/report, server/store/backup, server/store/contract, server/store/memory, server/store/redis, server/store/store, shared/api, i18n/en, tank/arrivals, tank/attention, tank/client/client, tank/client/news, tank/colours/chroma, tank/colours/colours, tank/colours/hues, tank/draw/fish/fish-sizes, tank/draw/fish/glyph-element, tank/draw/fish/line-element, tank/draw/fish/line, tank/draw/fish/render, tank/draw/fish/turning-line, tank/draw/king/faceted-skeleton, tank/draw/king/king, tank/draw/king/skeleton, tank/first-load, tank/list/list, tank/list/search, tank/maker/maker-fields, tank/maker/maker-stage, tank/maker/maker, tank/own, tank/panes/my-links, tank/passers/draw/whole, tank/picture/fish-file, tank/picture/fish-picture, tank/picture/picture, tank/share/download, tank/share/fish-text, tank/share/share-button, tank/share/take-away, tank/status-lines, tank/words, tank/world/school/cast, tank/world/school/school, tank/world/school/waiting, tank/world/turns, tests/fixtures
 - **html.ts** (3) — Text made safe between two tags or in a quoted attribute.
   - exports: escapeHtml
   - ← server/fish-page, vite-plugins/pages
 - **json.ts** (36) — JSON from outside the code (a request body, an API answer, a backup file, Upstash's answer), read as untrusted: nothing here throws, and ...
   - exports: parseJson, fieldsOf, isOneOf, keysOf, recordOf
-  - ← scripts/moderate, server/http, server/store/backup, server/store/redis, shared/api, shared/fish, shared/links, i18n/dictionaries, tank/client, tank/maker/link-fields, tank/maker/maker-stage, tank/pixel-art/cursors, tank/seabed/compose, tank/seabed/figures, ui/themes
+  - ← scripts/moderate, server/http, server/store/backup, server/store/redis, shared/api, shared/fish, shared/links, i18n/dictionaries, tank/client/client, tank/maker/maker-stage, tank/panes/link-fields, tank/pixel-art/cursors, tank/seabed/compose, tank/seabed/figures/shrimp, ui/themes
 - **links.ts** (158) — A fish's links (docs/adr/0033-links-on-a-fish.md): the one list of the kinds a visitor may leave, for the page and the server alike.
   - exports: LINK_INPUT_MAX, LINK_ERRORS, LinkError, LinkResult, LinkRule, LINKS, LinkKind, LINK_KINDS, Links, readLink, checkLinks, readLinks
   - → shared/json
-  - ← scripts/moderate, server/links, server/routes/fixtures, server/store/memory, server/store/redis, server/store/store, shared/api, shared/fish, shared/search, i18n/en, tank/card/link-rows, tank/client, tank/list/search, tank/maker/link-fields, tank/maker/maker-fields, tank/words
+  - ← scripts/moderate, server/links, server/routes/fixtures, server/store/memory, server/store/redis, server/store/store, shared/api, shared/fish, shared/search, i18n/en, tank/card/link-rows, tank/client/client, tank/list/search, tank/maker/maker-fields, tank/panes/link-fields, tank/words
 - **name.ts** (77) — A fish's name: the rules of docs/adr/0004-moderation.md that need no word list.
   - exports: NAME_INPUT_MAX, NAME_MAX, NAME_ERRORS, NameError, nameLength, foldName, normalName, checkName
-  - ← scripts/moderate, server/routes/fish, server/store/backup, server/words, shared/api, tank/client, tank/maker/maker-fields, tank/picture/postcard, tank/words
+  - ← scripts/moderate, server/routes/fish, server/store/backup, server/words, shared/api, tank/client/client, tank/maker/maker-fields, tank/picture/postcard, tank/words
 - **owner.ts** (15) — The owner's fish (docs/adr/0068-the-owner-s-fish.md): the first one made, #0.
   - exports: OWNER_NUMBER, OWNER_TAG, isOwners, ownersTag
-  - ← server/picture/draw, server/routes/fish, server/routes/me, server/rules, tank/card/card, tank/card/facts, tank/draw/fish-sizes, tank/draw/line-element, tank/draw/line, tank/draw/render, tank/own, tank/picture/picture, tank/words, tank/world/cast, tank/world/school
+  - ← server/picture/draw, server/routes/fish, server/routes/me, server/rules, tank/card/card, tank/card/facts, tank/draw/fish/fish-sizes, tank/draw/fish/line-element, tank/draw/fish/line, tank/draw/fish/render, tank/own, tank/picture/picture, tank/words, tank/world/school/cast, tank/world/school/school
 - **search.ts** (50) — A search for a fish by its link (docs/adr/0043-search-by-link.md), for the page and the server alike: what a visitor types read to one se...
   - exports: Search, readSearch, searchPath, readSearchPath, finds
   - → shared/api, shared/links
-  - ← e2e/answers, server/routes/fixtures, server/routes/search, server/store/memory, server/store/redis, server/store/store, tank/client, tank/list/search
+  - ← e2e/answers, server/routes/fixtures, server/routes/search, server/store/memory, server/store/redis, server/store/store, tank/client/client, tank/list/search
 - **site.ts** (7) — The site's address: the canonical links (vite-plugins/pages.ts) and the one origin the API takes in production (server/settings.ts).
   - exports: SITE, OWNER_SITE, OWNER_GITHUB
   - ← scripts/fish-picture, server/fish-page, server/links, server/routes/fixtures, server/settings, tank/picture/picture, vite-plugins/pages
 - **time.ts** (18) — Time units, named once: seconds for what Redis keeps and Retry-After, milliseconds for the clock (`Date.now()`).
   - exports: HOUR_S, DAY_S, MINUTE_MS, HOUR_MS, DAY_MS, windowEnd
-  - ← server/instance-limit, server/limits, server/routes/report, server/rules, server/store/backup, server/store/contract, server/store/redis, server/store/store, shared/api, tank/client, tank/words
+  - ← server/instance-limit, server/limits, server/routes/report, server/rules, server/store/backup, server/store/contract, server/store/redis, server/store/store, shared/api, tank/client/client, tank/words
 - tests: api.test.ts, fish-number.test.ts, fish.test.ts, html.test.ts, json.test.ts, links.test.ts, name.test.ts, search.test.ts, time.test.ts
 
 ## src/core
 - **deferred.ts** (10) — A promise and the way to settle it from outside: `Promise.withResolvers`, which the browser floor lacks (tests/browser-floor.test.ts).
   - exports: deferred
-  - ← tank/draw/descent-view, tank/maker/maker
+  - ← tank/draw/arrival/descent-view, tank/maker/maker
 - **fish-page.ts** (22) — The page of a fish (docs/adr/0078-a-page-of-its-own-for-each-fish.md): `/fish/42`, `/fr/fish/42`, the home opened on that fish.
   - exports: fishPage, fishPicture, fishOnPage
   - → shared/fish-number, core/lang
-  - ← server/fish-page, tank/card/fish-link, ui/bar
+  - ← server/fish-page, tank/share/fish-link, ui/bar
 - **lang.ts** (25) — Languages and localized paths, as the portfolio has them: English at /, French at /fr/.
   - exports: Lang, LANGS, DEFAULT_LANG, LOCALES, langOf, localizedPath
-  - ← scripts/brand-images, server/fish-page, server/picture/draw, core/fish-page, core/share-image, i18n/dictionaries, i18n/phrases, tank/attention, tank/card/card, tank/card/download, tank/card/facts, tank/card/fish-link, tank/card/fish-text, tank/card/link-rows, tank/card/take-away, tank/list/list, tank/list/report, tank/list/search, tank/maker/link-fields, tank/maker/maker-fields, tank/maker/maker, tank/own, tank/panes/feed-button, tank/panes/my-links, tank/panes/share-button, tank/passers/passers, tank/picture/fish-file, tank/picture/picture, tank/tank, tank/words, ui/bar, vite-plugins/api, vite-plugins/pages
+  - ← scripts/brand-images, server/fish-page, server/picture/draw, core/fish-page, core/share-image, i18n/dictionaries, i18n/phrases, tank/attention, tank/card/card, tank/card/facts, tank/card/link-rows, tank/first-load, tank/late-scripts, tank/list/list, tank/list/report, tank/list/search, tank/maker/maker-fields, tank/maker/maker, tank/own, tank/panes/feed-button, tank/panes/link-fields, tank/panes/my-links, tank/passers/passers, tank/picture/fish-file, tank/picture/picture, tank/share/download, tank/share/fish-link, tank/share/fish-text, tank/share/share-button, tank/share/take-away, tank/status-lines, tank/tank, tank/words, ui/bar, vite-plugins/api, vite-plugins/pages
 - **share-image.ts** (11) — The site's own share pictures, one per language (public/, drawn by scripts/brand-images.ts), and the size every share picture takes, a fi...
   - exports: OG_SIZE, ogImage
   - → core/lang
@@ -257,7 +257,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - **dictionaries.ts** (27) — Every language's words, and the lookup of a dotted key ('page.intro').
   - exports: DICTIONARIES, WORDS, lookup
   - → shared/json, core/lang, i18n/en, i18n/fr
-  - ← server/fish-page, tank/card/card, tank/card/fish-link, tank/card/link-rows, tank/card/take-away, tank/list/search, tank/maker/link-fields, tank/maker/maker-fields, tank/words, vite-plugins/pages
+  - ← server/fish-page, tank/card/card, tank/card/link-rows, tank/list/search, tank/maker/maker-fields, tank/panes/link-fields, tank/share/fish-link, tank/share/take-away, tank/words, vite-plugins/pages
 - **en.ts** (375) — The page's words in English.
   - exports: enTank, en, Dictionary, TankWords
   - → shared/fish, shared/links
@@ -289,7 +289,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - ← 404.html, styles/legal.css, styles/tank.css
 - **cursors.css** (40) — Written by scripts/cursors.ts (npm run media:cursors) from src/tank/pixel-art/cursors.ts: drawn again, never edited.
   - ← styles/tank.css
-- **descent.css** (401) — The page arrives from above the water (docs/adr/0036-the-page-arrives-from-above-the-water.md): the camera starts --dive above the surfac...
+- **descent.css** (402) — The page arrives from above the water (docs/adr/0036-the-page-arrives-from-above-the-water.md): the camera starts --dive above the surfac...
   - ← index.html
 - **legal.css** (228) — The legal page (legal.html): the 404's shell and frame (base.css) over a column of reading width, and its one bold piece, the list of wha...
   - → styles/base.css
@@ -305,9 +305,9 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 ## src/styles/tank
 - **card.css** (130) — A fish's card (src/tank/card/card.ts), and the marks it and the list's rows show
   - ← styles/tank.css
-- **creatures.css** (349) — What moves through the water, made by src/tank/: the fish, bubbles, crumbs and pixel motifs, the tank's cursors, and forced colours for t...
+- **creatures.css** (350) — What moves through the water, made by src/tank/: the fish, bubbles, crumbs and pixel motifs, the tank's cursors, and forced colours for t...
   - ← styles/tank.css
-- **king.css** (316) — The owner's fish (docs/adr/0068-the-owner-s-fish.md): the bones its characters carry, its crown, its name in gold with the owner's tag, a...
+- **king.css** (317) — The owner's fish (docs/adr/0068-the-owner-s-fish.md): the bones its characters carry, its crown, its name in gold with the owner's tag, a...
   - ← styles/tank.css
 - **links.css** (197) — A fish's links: shown on its card and under the list's rows, typed in the maker and in the links' pane
   - ← styles/tank.css
@@ -317,7 +317,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - ← styles/tank.css
 - **menu.css** (34) — A small menu beside its button (src/tank/panes/menu.ts): a pane of glass over everything, its middle on the button's (--x), kept in the w...
   - ← styles/tank.css
-- **motion-and-phone.css** (335) — Imported last (tank.css): every reduced-motion, phone, short-window or touch override goes here, after the rules it overrides in the othe...
+- **motion-and-phone.css** (336) — Imported last (tank.css): every reduced-motion, phone, short-window or touch override goes here, after the rules it overrides in the othe...
   - ← styles/tank.css
 - **panes.css** (465) — The panes under the words: what every pane shares, the list with its search and report, the lines under the count, and the hint a first v...
   - ← styles/tank.css
@@ -333,7 +333,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 ## src/tank
 - **arrivals.ts** (188) — How fish come into the water and leave it (docs/adr/0035-three-ways-into-the-water.md, docs/adr/0036-the-page-arrives-from-above-the-wate...
   - exports: Arrivals, createArrivals
-  - → shared/api, shared/fish, tank/bounds, tank/world/cast, tank/world/descent, tank/draw/descent-view, tank/world/exits, tank/world/launch, tank/maker/maker, tank/draw/parallax, tank/world/personality, tank/draw/fish-sizes, tank/world/school, tank/world/sim
+  - → shared/api, shared/fish, tank/screen/bounds, tank/world/school/cast, tank/world/ways/descent, tank/draw/arrival/descent-view, tank/world/ways/exits, tank/world/ways/launch, tank/maker/maker, tank/draw/parallax, tank/world/personality, tank/draw/fish/fish-sizes, tank/world/school/comings, tank/world/sim
   - ← tank/own, tank/tank
 - **arrived-today.ts** (18) — Whether this browser saw the page arrive today: back the same day, it arrives short (docs/adr/0081-a-shorter-arrival-the-same-day.md).
   - exports: ARRIVED_KEY, arrivedToday, rememberArrival
@@ -341,229 +341,225 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - ← tank/tank
 - **attention-fixture.ts** (52) — What the unit tests of the held fish share (attention.test.ts, own.test.ts): the visitor's own fish swimming in a world without a page, a...
   - exports: heldTank
-  - → tests/fixtures, tank/attention, tank/draw/render, tank/world/cast, tank/world/school, tank/world/sim
+  - → tests/fixtures, tank/attention, tank/draw/fish/render, tank/world/school/cast, tank/world/school/school, tank/world/sim
 - **attention.ts** (276) — The fish the visitor looks at (docs/design.md, "The card"; docs/adr/0039-a-link-to-a-fish.md): the one held, which brakes, floats and sho...
   - exports: Attention, createAttention
-  - → core/lang, shared/fish, tank/card/card, tank/world/cast, tank/panes/hint, tank/panes/pane, tank/draw/parallax, tank/draw/render, tank/world/school, tank/world/sim, tank/words
-  - ← tank/attention-fixture, tank/own, tank/tank
-- **bounds.ts** (49) — The tank's room (docs/adr/0018-tank-engine.md): where the fish swim and where bubbles pop, and the page's measures that the world, the dr...
-  - exports: OVERHANG, SURFACE, OUT_BEYOND, bounds
-  - → tank/world/sim
-  - ← tank/arrivals, tank/draw/current-view, tank/draw/decor, tank/draw/light, tank/draw/move, tank/draw/plankton-view, tank/measure, tank/passers/passers, tank/seabed/compose, tank/seabed/draw, tank/seabed/seabed, tank/tank
-- **client.ts** (356) — The tank's questions to the API (docs/api.md): the latest fish from `GET /api/fish`, the visitor's own from `GET /api/me` and the fish a ...
-  - exports: EXTRA_WAIT, Catch, ReportResult, loadMe, loadNews, loadFish, Found, searchLink, sendReport, Draft, MakeOutcome, TOKEN_KEEP_MS, FishSender, createFishSender, LinksOutcome, saveLinks
-  - → shared/api, shared/fish, shared/json, shared/links, shared/search, shared/name, shared/time
-  - ← tank/list/list, tank/list/report, tank/list/search, tank/maker/maker, tank/own, tank/panes/my-links, tank/tank, tank/words
-- **font.ts** (33) — The page's font, waited for, though not for ever (docs/adr/0072-the-page-waits-for-nothing-for-ever.md): on a weak network one file may h...
-  - exports: FONT_WAIT, wait, fontIn, styledBy
-  - ← tank/panes/share-button, tank/picture/fish-picture, tank/tank
-- **keep-loading.ts** (83) — What the tank needs (tank.ts: the list of fish before they join, the visitor's own fish when its answer did not come), asked until it com...
-  - exports: keepLoading
+  - → core/lang, shared/fish, tank/card/card, tank/world/school/cast, tank/panes/hint, tank/panes/pane, tank/draw/parallax, tank/draw/fish/render, tank/world/school/school, tank/world/sim, tank/words
+  - ← tank/attention-fixture, tank/first-load, tank/own, tank/tank
+- **first-load.ts** (69) — The fish come into the tank as the page loads (docs/adr/0051-the-tank-when-the-store-is-slow-or-fails.md): the list, the visitor's own an...
+  - exports: loadTheFish
+  - → shared/api, shared/fish, core/lang, tank/attention, tank/client/client, tank/client/keep-loading, tank/own, tank/status-lines, tank/words, tank/world/school/school
+  - ← tank/tank
+- **late-scripts.ts** (102) — What the tank shows that comes in scripts of its own, none of which its start waits for: the weather at the surface, with the rain or the...
+  - exports: createLateScripts
+  - → core/lang, tank/draw/parallax, tank/draw/water/decor, tank/draw/water/surface-view, tank/passers/passers, tank/pointer, tank/seabed/seabed, tank/tank-parts, tank/water-life, tank/world/mix, tank/world/sim, tank/world/sky/sky
   - ← tank/tank
 - **loop.ts** (87) — When the tank moves and when it is laid out again (docs/adr/0018-tank-engine.md): its frames run only while it is on screen, the page vis...
   - exports: RELAYOUT_WAIT, runWhileShown, relayoutOn
   - → ui/motion
   - ← tank/tank
-- **measure.ts** (49) — The page's measures of the tank's room (docs/adr/0018-tank-engine.md): the water the bar's controls float on, where the seabed lets bubbl...
-  - exports: barOver, ventsIn, boxOf
-  - → tank/bounds, tank/world/sim
-  - ← tank/tank
-- **news.ts** (65) — The list of fish asked again while someone watches (docs/adr/0074-new-fish-come-in-as-they-are-made.md): a fish made elsewhere comes in w...
-  - exports: NEWS_WAIT, ALONE_AFTER, News, createNews
-  - → shared/fish, tank/world/chance
-  - ← tank/tank
 - **own.ts** (201) — The visitor's own fish (docs/design.md, "Making a fish"; docs/adr/0022-make-a-fish-in-the-page.md): where it stands as the API says, and ...
   - exports: Own, createOwn
-  - → shared/api, shared/fish, shared/owner, core/lang, ui/motion, tank/arrivals, tank/attention, tank/world/cast, tank/client, tank/list/list, tank/maker/maker, tank/panes/my-links, tank/panes/pane, tank/draw/render, tank/world/school, tank/world/sim, tank/words
-  - ← tank/tank
+  - → shared/api, shared/fish, shared/owner, core/lang, ui/motion, tank/arrivals, tank/attention, tank/world/school/cast, tank/client/client, tank/list/list, tank/maker/maker, tank/panes/my-links, tank/panes/pane, tank/draw/fish/render, tank/world/school/school, tank/world/sim, tank/words
+  - ← tank/first-load, tank/tank
 - **pointer.ts** (200) — The pointer on the tank (docs/design.md, "The card"): a mouse turns the planes and the card, any pointer leaves rings of light, a press o...
   - exports: TAP_SLOP, LEAVE_WAIT, Stir, PointerHandlers, followPointer
-  - → ui/motion, tank/panes/menu, tank/world/cast, tank/world/sim
-  - ← tank/tank, tank/water-life
-- **screen-fixture.ts** (14) — What the unit tests of the screen and the device share (screen.test.ts, draw/light.test.ts): a made-up matchMedia that reads the media fe...
-  - exports: mediaOf
-- **screen.ts** (17) — Phone or wide screen: on a phone the tank shows fewer, smaller things, and src/styles/tank/motion-and-phone.css hides part of the decor a...
-  - exports: screen, device
-  - → tank/world/screen-kind
-  - ← tank/draw/current-view, tank/draw/decor, tank/draw/fish-sizes, tank/draw/light, tank/draw/murk-view, tank/draw/plankton-view, tank/passers/passers, tank/seabed/seabed, tank/tank
-- **tank.ts** (573) — The tank on the page (docs/adr/0018-tank-engine.md): finds its parts, starts each piece and wires them together.
+  - → ui/motion, tank/panes/menu, tank/world/school/cast, tank/world/sim
+  - ← tank/late-scripts, tank/tank, tank/water-life
+- **status-lines.ts** (50) — What the words say of the tank (docs/design.md, "Fish on the page"): how many fish swim, with their names for a screen reader, where the ...
+  - exports: createStatusLines
+  - → shared/fish, core/lang, tank/share/share-button, tank/tank-parts, tank/words, tank/world/school/school
+  - ← tank/first-load, tank/tank
+- **tank-parts.ts** (54) — The tank's parts in the page (index.html), found once for what wires them (tank.ts).
+  - exports: TankParts, tankParts
+  - → ui/parts, tank/list/list, tank/maker/maker-fields, tank/panes/feed-button, tank/panes/hint, tank/panes/my-links, tank/share/share-button
+  - ← tank/late-scripts, tank/status-lines, tank/tank
+- **tank.ts** (440) — The tank on the page (docs/adr/0018-tank-engine.md): starts each piece and wires them together.
   - exports: startTank
-  - → shared/api, shared/fish, core/lang, ui/motion, ui/parts, ui/themes, tank/arrivals, tank/arrived-today, tank/attention, tank/bounds, tank/measure, tank/card/card, tank/news, tank/world/cast, tank/client, tank/draw/decor, tank/draw/surface-view, tank/world/descent, tank/draw/descent-view, tank/draw/hues, tank/font, tank/keep-loading, tank/panes/feed-button, tank/panes/share-button, tank/card/fish-link, tank/panes/hint, tank/draw/light, tank/list/list, tank/loop, tank/maker/maker, tank/maker/maker-fields, tank/panes/my-links, tank/panes/pane, tank/own, tank/water-life, tank/passers/passers, tank/draw/parallax, tank/pointer, tank/draw/bubbles-and-crumbs, tank/draw/render, tank/world/school, tank/seabed/seabed, tank/world/mix, tank/world/sim, tank/screen, tank/world/season, tank/world/sky, tank/words
+  - → core/lang, ui/motion, ui/themes, tank/arrivals, tank/arrived-today, tank/attention, tank/card/card, tank/client/client, tank/client/news, tank/colours/hues, tank/draw/arrival/descent-view, tank/draw/fish/render, tank/draw/parallax, tank/draw/water/bubbles-and-crumbs, tank/draw/water/decor, tank/draw/water/light, tank/first-load, tank/late-scripts, tank/list/list, tank/loop, tank/maker/maker, tank/own, tank/panes/feed-button, tank/panes/hint, tank/panes/my-links, tank/panes/pane, tank/pointer, tank/screen/bounds, tank/screen/font, tank/screen/measure, tank/screen/screen, tank/seabed/seabed, tank/share/fish-link, tank/status-lines, tank/tank-parts, tank/world/school/cast, tank/world/ways/descent, tank/world/mix, tank/world/school/school, tank/world/sim, tank/world/sky/season, tank/world/sky/sky
   - ← pages/home
-- **water-life.ts** (84) — The life of the water itself (docs/adr/0086-the-water-is-alive.md), apart from the fish and the creatures: the currents that pass (draw/c...
+- **water-life.ts** (85) — The life of the water itself (docs/adr/0086-the-water-is-alive.md), apart from the fish and the creatures: the currents that pass (draw/w...
   - exports: WaterLife, startWaterLife
-  - → ui/motion, tank/draw/current-view, tank/draw/murk-view, tank/draw/parallax, tank/draw/plankton-view, tank/pointer, tank/world/mix, tank/seabed/seabed, tank/world/sim
-  - ← tank/tank
+  - → ui/motion, tank/draw/water/current-view, tank/passers/murk, tank/draw/parallax, tank/draw/water/plankton-view, tank/pointer, tank/seabed/draw, tank/world/mix, tank/seabed/seabed, tank/world/sim
+  - ← tank/late-scripts
 - **words.ts** (340) — The tank's words in the page's language (docs/design.md, "Fish on the page", "The card" and "The list"): how many fish swim, the sentence...
   - exports: countText, fedText, fullText, loadErrorText, describedText, dateText, daysText, numberText, marksText, statesText, askText, reportText, ownText, longDateText, longDaysText, sinceText, doingText, spokenText, colourText, drawnText, nameCountText, nameErrorText, notAddedText, makeFailedText, linkedHereText, searchFoundText, linkedGoneText, downloadName, madeText, shareText, shareButtonText, shareButtonName, linkErrorText, linksText, linksTabText, linksOfText
-  - → shared/api, shared/fish, shared/links, shared/name, shared/owner, shared/time, core/lang, i18n/dictionaries, tank/world/cast, tank/world/sim, tank/maker/colours, tank/client
-  - ← server/fish-page, server/picture/draw, tank/attention, tank/card/facts, tank/card/fish-text, tank/card/take-away, tank/list/list, tank/list/report, tank/list/search, tank/maker/link-fields, tank/maker/maker-fields, tank/maker/maker, tank/own, tank/panes/feed-button, tank/panes/my-links, tank/panes/share-button, tank/picture/picture, tank/tank
-- tests: arrivals.test.ts, arrived-today.test.ts, attention.test.ts, bounds.test.ts, client.test.ts, css-values.test.ts, font.test.ts, keep-loading.test.ts, loop.test.ts, news.test.ts, own.test.ts, pointer.test.ts, screen.test.ts, words.test.ts
+  - → shared/api, shared/fish, shared/links, shared/name, shared/owner, shared/time, core/lang, i18n/dictionaries, tank/world/school/cast, tank/world/sim, tank/colours/colours, tank/client/client
+  - ← server/fish-page, server/picture/draw, tank/attention, tank/card/facts, tank/first-load, tank/list/list, tank/list/report, tank/list/search, tank/maker/maker-fields, tank/maker/maker, tank/own, tank/panes/feed-button, tank/panes/link-fields, tank/panes/my-links, tank/picture/picture, tank/share/fish-text, tank/share/share-button, tank/share/take-away, tank/status-lines
+- tests: arrivals.test.ts, arrived-today.test.ts, attention.test.ts, css-values.test.ts, loop.test.ts, own.test.ts, pointer.test.ts, words.test.ts
 
 ## src/tank/card
 - **card.ts** (253) — A fish's card (docs/design.md, "The card"): a pane of frosted glass beside the fish the visitor looks at, with the fish drawn big, its na...
   - exports: Water, withName, cardSpot, Card, createCard
-  - → shared/owner, core/lang, i18n/dictionaries, ui/motion, tank/world/cast, tank/card/facts, tank/card/fish-link, tank/card/outcome, tank/card/link-rows, tank/card/take-away, tank/panes/pill, tank/draw/line-element, tank/draw/render, tank/world/sim
+  - → shared/owner, core/lang, i18n/dictionaries, ui/motion, tank/world/school/cast, tank/card/facts, tank/share/fish-link, tank/share/outcome, tank/card/link-rows, tank/share/take-away, tank/panes/pill, tank/draw/fish/line-element, tank/draw/fish/render, tank/world/sim
   - ← tank/attention, tank/tank
-- **download.ts** (37) — Taking a fish away in a file (docs/design.md, "Downloading a fish"; docs/adr/0037-download-a-fish-as-a-picture.md): saved through a link ...
-  - exports: fetchPainter, fishFile, downloadFish
-  - → shared/fish, core/lang, tank/picture/postcard, tank/picture/fish-file
-  - ← tank/card/take-away, tank/panes/share-button
 - **facts.ts** (77) — A fish's facts, as its card (card.ts) and its row in the list of fish or a search's results (list.ts, search.ts) show them: its line of c...
   - exports: piece, keptPiece, Form, Facts, facts, rowPieces
-  - → shared/owner, core/lang, tank/world/cast, tank/draw/line-element, tank/words
+  - → shared/owner, core/lang, tank/world/school/cast, tank/draw/fish/line-element, tank/words
   - ← tank/card/card, tank/card/link-rows, tank/list/list, tank/list/search
-- **fish-link.ts** (36) — A link to a fish (docs/adr/0039-a-link-to-a-fish.md): the address of its page in the visitor's language, `/fish/42` (src/core/fish-page.t...
-  - exports: fishLink, linkedNumber, linkCopier
-  - → shared/fish-number, core/fish-page, core/lang, tank/pixel-art/icons, i18n/dictionaries, tank/card/outcome
-  - ← tank/card/card, tank/card/take-away, tank/list/list, tank/panes/share-button, tank/tank
-- **fish-text.ts** (32) — A fish as text, to paste in a message (docs/adr/0087-share-and-take-a-fish-away.md): its line of characters, facing either way, with a fe...
-  - exports: fishText
-  - → shared/fish, core/lang, tank/draw/line, tank/world/chance, tank/world/glyphs, tank/words
-  - ← tank/card/take-away
 - **link-rows.ts** (54) — A fish's links on the page (docs/adr/0033-links-on-a-fish.md): the rows its card and the list show, each row a link to the address; the f...
   - exports: linkList
   - → shared/links, core/lang, i18n/dictionaries, tank/card/facts
   - ← tank/card/card, tank/list/list
-- **outcome.ts** (40) — What became of a press on a button that copies or saves a fish: a tick a moment in place of its icon, or a cross, and said too.
-  - exports: briefly, outcome, copyText
-  - → tank/panes/pill, tank/pixel-art/icons, tank/pixel-art/rows
-  - ← tank/card/card, tank/card/fish-link, tank/card/take-away, tank/list/list, tank/panes/share-button
-- **take-away.ts** (66) — Taking a fish away (docs/design.md, "Downloading a fish"; docs/adr/0087-share-and-take-a-fish-away.md): what a Download button opens, whe...
-  - exports: offerToTake
-  - → shared/fish, core/lang, i18n/dictionaries, tank/panes/menu, tank/panes/pane, tank/pixel-art/icons, tank/words, tank/card/download, tank/card/fish-link, tank/card/fish-text, tank/card/outcome, tank/picture/postcard
-  - ← tank/card/card, tank/list/list, tank/panes/share-button
-- tests: card.test.ts, fish-link.test.ts, fish-text.test.ts, outcome.test.ts
+- tests: card.test.ts
 
-## src/tank/draw
-- **bubbles-and-crumbs.ts** (102) — The world's bubbles and crumbs drawn into the page: one <span> each, in characters, in pixel art (docs/adr/0032-ascii-and-pixel-art-mixed...
-  - exports: pixelBubble, facetBubble, bubbleIn, bubbleDrawer, crumbDrawer
-  - → tank/low-poly/motifs, tank/low-poly/svg, tank/pixel-art/motifs, tank/pixel-art/rows, tank/pixel-art/svg, tank/world/chance, tank/world/glyphs, tank/world/mix, tank/world/sim, tank/draw/by-id, tank/draw/move
-  - ← tank/draw/descent-view, tank/picture/bubble-picture, tank/tank
-- **by-id.ts** (30) — What comes and goes in the tank, drawn into the page by id: bubbles and crumbs (bubbles-and-crumbs.ts), the weather at the surface (surfa...
-  - exports: keyedDrawer
-  - ← tank/draw/bubbles-and-crumbs, tank/draw/surface-view
+## src/tank/client
+- **client.ts** (356) — The tank's questions to the API (docs/api.md): the latest fish from `GET /api/fish`, the visitor's own from `GET /api/me` and the fish a ...
+  - exports: EXTRA_WAIT, Catch, ReportResult, loadMe, loadNews, loadFish, Found, searchLink, sendReport, Draft, MakeOutcome, TOKEN_KEEP_MS, FishSender, createFishSender, LinksOutcome, saveLinks
+  - → shared/api, shared/fish, shared/json, shared/links, shared/search, shared/name, shared/time
+  - ← tank/first-load, tank/list/list, tank/list/report, tank/list/search, tank/maker/maker, tank/own, tank/panes/my-links, tank/tank, tank/words
+- **keep-loading.ts** (83) — What the tank needs (first-load.ts: the list of fish before they join, the visitor's own fish when its answer did not come), asked until ...
+  - exports: keepLoading
+  - ← tank/first-load
+- **news.ts** (65) — The list of fish asked again while someone watches (docs/adr/0074-new-fish-come-in-as-they-are-made.md): a fish made elsewhere comes in w...
+  - exports: NEWS_WAIT, ALONE_AFTER, News, createNews
+  - → shared/fish, tank/world/chance
+  - ← tank/tank
+- tests: client.test.ts, keep-loading.test.ts, news.test.ts
+
+## src/tank/colours
 - **chroma.ts** (59) — The chroma a fish's hue takes (docs/design.md, "Colours"; ADR 0025): every hue takes the theme's lightness (--fish-l), so each reads the ...
   - exports: vividChroma, hueColour, hueSheet
   - → shared/fish
-  - ← server/picture/draw, tank/draw/hues, tank/low-poly/tones, tank/picture/sticker
-- **constellations-view.ts** (74) — The constellations of the arrival's sky (src/tank/world/constellations.ts), in the page, behind the moon and the loose stars.
+  - ← server/picture/draw, tank/colours/hues, tank/low-poly/tones, tank/picture/sticker
+- **colours.ts** (53) — The colours a fish's parts take in words and in the maker (docs/adr/0034-make-a-fish-on-the-fish.md): eight named bands of the oklch hue ...
+  - exports: ColourName, colourOf, SWATCHES, drawColour
+  - → shared/fish, tank/world/chance
+  - ← tank/maker/maker-fields, tank/words
+- **hues.ts** (32) — A fish's hues in the page (ADR 0025): the chroma each hue takes (chroma.ts) in the theme as it is, in a style sheet of its own, filled ag...
+  - exports: tint, inColour, showHues
+  - → shared/fish, ui/themes, tank/colours/chroma
+  - ← tank/draw/fish/glyph-element, tank/draw/fish/line-element, tank/draw/fish/turning-line, tank/maker/maker-fields, tank/picture/picture, tank/tank
+- tests: chroma.test.ts, colours.test.ts
+
+## src/tank/draw/arrival
+- **constellations-view.ts** (74) — The constellations of the arrival's sky (src/tank/world/sky/constellations.ts), in the page, behind the moon and the loose stars.
   - exports: paintConstellations
-  - → tank/pixel-art/svg, tank/world/chance, tank/world/constellations, tank/world/mix, tank/world/sky, tank/draw/put, tank/draw/star-view
-  - ← tank/draw/descent-view
-- **crown.ts** (247) — The crown of the owner's fish (docs/adr/0068-the-owner-s-fish.md), drawn from rules and ranges as the decor is (docs/adr/0030-the-decor-i...
-  - exports: elapsed, Foot, Crown, CROWN, sizeOf, riseOf, drawCrown
-  - → tank/low-poly/solids, tank/pixel-art/dyes, tank/pixel-art/rows, tank/world/chance, tank/world/glyphs, tank/draw/faceted-crown
-  - ← tank/draw/faceted-skeleton, tank/draw/glyph-element, tank/draw/king, tank/draw/skeleton, tank/picture/fish-picture, tank/picture/king-picture, tank/picture/postcard
-- **current-view.ts** (226) — A current in the page (docs/adr/0086-the-water-is-alive.md): as its front reaches it, what stands leans the way it blows, in its gusts (s...
-  - exports: Leaning, Falling, CurrentView, createCurrentView
-  - → ui/motion, tank/bounds, tank/low-poly/motifs, tank/low-poly/svg, tank/pixel-art/motifs, tank/pixel-art/svg, tank/screen, tank/world/chance, tank/world/glyphs, tank/world/mix, tank/world/sim
-  - ← tank/draw/decor, tank/seabed/draw, tank/seabed/seabed, tank/water-life
-- **decor.ts** (289) — The decor (docs/adr/0018-tank-engine.md): the far and front stalks, the rays and the surface are HTML in index.html, still without JavaSc...
-  - exports: DRAWN, swayOf, fallOf, wave, Decor, startDecor
-  - → ui/motion, tank/bounds, tank/world/glyphs, tank/pixel-art/motifs, tank/pixel-art/rows, tank/pixel-art/svg, tank/screen, tank/seabed/grid, tank/seabed/draw, tank/seabed/looks, tank/seabed/low-poly/landscape, tank/seabed/pieces, tank/seabed/relief/landscape, tank/world/chance, tank/world/mix, tank/draw/current-view, tank/draw/sea-view
-  - ← tank/tank
+  - → tank/pixel-art/svg, tank/world/chance, tank/world/sky/constellations, tank/world/mix, tank/world/sky/sky, tank/draw/put, tank/draw/arrival/star-view
+  - ← tank/draw/arrival/descent-view
 - **descent-view.ts** (227) — The page arrives from above the water (docs/adr/0036-the-page-arrives-from-above-the-water.md), in the page: the sky (sky-view.ts) and th...
   - exports: Descent, startDescent
-  - → core/deferred, ui/motion, ui/parts, tank/world/chance, tank/world/descent, tank/world/mix, tank/world/screen-kind, tank/world/sky, tank/draw/bubbles-and-crumbs, tank/draw/put, tank/draw/sea-view, tank/draw/sky-view, tank/draw/constellations-view
+  - → core/deferred, ui/motion, ui/parts, tank/world/chance, tank/world/ways/descent, tank/world/mix, tank/world/screen-kind, tank/world/sky/sky, tank/draw/water/bubbles-and-crumbs, tank/draw/put, tank/draw/water/sea-view, tank/draw/arrival/sky-view, tank/draw/arrival/constellations-view
   - ← tank/arrivals, tank/tank
+- **sky-view.ts** (335) — The arrival's sky (src/tank/world/sky/sky.ts), in the page: its stars, the sun or the moon, clouds, birds, what falls, a rainbow or a sho...
+  - exports: meteorFlight, paintSky
+  - → tank/low-poly/motifs, tank/low-poly/sky, tank/low-poly/svg, tank/pixel-art/motifs, tank/pixel-art/rows, tank/pixel-art/sky, tank/pixel-art/svg, tank/world/chance, tank/world/glyphs, tank/world/mix, tank/world/screen-kind, tank/world/sky/sky-shapes, tank/world/sky/sky, tank/draw/put, tank/draw/arrival/star-view
+  - ← tank/draw/arrival/descent-view
+- **star-view.ts** (44) — One star of the arrival's sky (src/tank/world/sky/stars.ts), in the page: in characters, in pixels or in low poly, of its own size, colou...
+  - exports: putStar
+  - → tank/low-poly/motifs, tank/low-poly/svg, tank/pixel-art/motifs, tank/pixel-art/svg, tank/world/chance, tank/world/glyphs, tank/world/mix, tank/world/sky/stars
+  - ← tank/draw/arrival/constellations-view, tank/draw/arrival/sky-view
+- tests: sky-view.test.ts
+
+## src/tank/draw/fish
+- **fish-sizes.ts** (99) — How big a fish and the name under it are drawn on this screen (docs/adr/0018-tank-engine.md), and how far that name moves along to stay i...
+  - exports: FISH_WEIGHT, NAME, TAG, nameWidth, nameShift, fishSize, lineWidth, nameOverhang
+  - → shared/fish, shared/owner, tank/screen/screen, tank/world/school/cast, tank/world/glyphs, tank/world/sim, tank/draw/fish/line
+  - ← tank/arrivals, tank/draw/fish/render
+- **glyph-element.ts** (111) — A character of a fish's line in the page, with the bone it carries (king.ts): its ribs and the eye's light are drawn by the styles (src/s...
+  - exports: writeGlyph, glyphElement
+  - → tank/low-poly/light, tank/low-poly/svg, tank/pixel-art/svg, shared/fish, tank/pixel-art/rows, tank/draw/king/crown, tank/draw/king/faceted-crown, tank/draw/king/faceted-skeleton, tank/colours/hues, tank/draw/king/king, tank/draw/fish/line, tank/draw/king/skeleton
+  - ← tank/draw/fish/line-element, tank/draw/fish/turning-line
+- **line-element.ts** (145) — A fish's line (line.ts) in the page: a span per run of one colour, plain, or with a span per character, so it bends with its body's wave ...
+  - exports: paint, placeFromHead, waveOf, bendOf, leanOf, swimmingSegments, beatPlace, swingOf, swimAt, glowLike
+  - → shared/fish, shared/owner, tank/world/personality, tank/world/sim, tank/draw/fish/glyph-element, tank/colours/hues, tank/draw/fish/line
+  - ← tank/card/card, tank/card/facts, tank/draw/fish/render, tank/draw/fish/turning-line, tank/maker/maker-stage, tank/panes/my-links
+- **line.ts** (70) — A fish's line as it is drawn, character by character, each run in its part's colour: as shared/fish.ts writes it, but for the owner's fis...
+  - exports: Look, Facing, drawFacing, Glyph, Run, lineOf, textOf, bonesOf, lengthOf, widthOf, headOf
+  - → shared/fish, shared/owner, tank/world/chance, tank/world/glyphs, tank/draw/king/king
+  - ← tank/draw/fish/fish-sizes, tank/draw/fish/glyph-element, tank/draw/fish/line-element, tank/draw/fish/render, tank/draw/fish/turning-line, tank/picture/fish-picture, tank/picture/picture, tank/picture/postcard, tank/picture/sticker, tank/share/fish-text
+- **render.ts** (305) — The fish of the world drawn into the page (docs/adr/0018-tank-engine.md): one <span> per fish, built once with textContent, moved by its ...
+  - exports: NameBox, ShownFish, fishDrawer
+  - → shared/fish, shared/owner, tank/world/school/cast, tank/world/ways/launch, tank/world/school/fish-drawer, tank/world/sim, tank/world/turns, tank/draw/fish/fish-sizes, tank/draw/fish/line, tank/draw/fish/line-element, tank/draw/move, tank/draw/fish/turning-line
+  - ← tank/attention-fixture, tank/attention, tank/card/card, tank/own, tank/tank
+- **turning-line.ts** (102) — A fish's line as it turns round (docs/adr/0027-a-fish-turns-round-in-its-own-way.md): where each character is drawn, and how, at each mom...
+  - exports: TurnCharacters, turnCharacters, GlyphLook, turnLooks, turnAt
+  - → shared/fish, tank/world/turns, tank/draw/fish/glyph-element, tank/colours/hues, tank/draw/king/king, tank/draw/fish/line, tank/draw/fish/line-element
+  - ← tank/draw/fish/render
+- tests: fish-sizes.test.ts, line-element.test.ts, line.test.ts, turning-line.test.ts
+
+## src/tank/draw/king
+- **crown.ts** (247) — The crown of the owner's fish (docs/adr/0068-the-owner-s-fish.md), drawn from rules and ranges as the decor is (docs/adr/0030-the-decor-i...
+  - exports: elapsed, Foot, Crown, CROWN, sizeOf, riseOf, drawCrown
+  - → tank/low-poly/solids, tank/pixel-art/dyes, tank/pixel-art/rows, tank/world/chance, tank/world/glyphs, tank/draw/king/faceted-crown
+  - ← tank/draw/fish/glyph-element, tank/draw/king/faceted-skeleton, tank/draw/king/king, tank/draw/king/skeleton, tank/picture/fish-picture, tank/picture/king-picture, tank/picture/postcard
 - **faceted-crown.ts** (80) — The crown of the owner's fish in low poly (docs/adr/0075-low-poly.md): points folded along their middle on a band, round as a ring seen f...
   - exports: CrownColour, drawFacetedCrown, crownPaints
   - → tank/low-poly/solids, tank/low-poly/tones, tank/world/chance
-  - ← tank/draw/crown, tank/draw/glyph-element, tank/picture/fish-picture
+  - ← tank/draw/fish/glyph-element, tank/draw/king/crown, tank/picture/fish-picture
 - **faceted-skeleton.ts** (344) — The owner's fish in low poly (docs/adr/0075-low-poly.md): the skeleton its characters make (king.ts) as flat faces in the visit's light, ...
   - exports: FacetDrawing, drawFacetedSkeleton, bonePaints
-  - → shared/fish, tank/low-poly/solids, tank/low-poly/tones, tank/world/chance, tank/draw/crown, tank/draw/skeleton
-  - ← tank/draw/glyph-element, tank/draw/king, tank/picture/fish-picture
-- **fish-sizes.ts** (99) — How big a fish and the name under it are drawn on this screen (docs/adr/0018-tank-engine.md), and how far that name moves along to stay i...
-  - exports: FISH_WEIGHT, NAME, TAG, nameWidth, nameShift, fishSize, lineWidth, nameOverhang
-  - → shared/fish, shared/owner, tank/screen, tank/world/cast, tank/world/glyphs, tank/world/sim, tank/draw/line
-  - ← tank/arrivals, tank/draw/render
-- **glyph-element.ts** (111) — A character of a fish's line in the page, with the bone it carries (king.ts): its ribs and the eye's light are drawn by the styles (src/s...
-  - exports: writeGlyph, glyphElement
-  - → tank/low-poly/light, tank/low-poly/svg, tank/pixel-art/svg, shared/fish, tank/pixel-art/rows, tank/draw/crown, tank/draw/faceted-crown, tank/draw/faceted-skeleton, tank/draw/hues, tank/draw/king, tank/draw/line, tank/draw/skeleton
-  - ← tank/draw/line-element, tank/draw/turning-line
-- **hues.ts** (32) — A fish's hues in the page (ADR 0025): the chroma each hue takes (chroma.ts) in the theme as it is, in a style sheet of its own, filled ag...
-  - exports: tint, inColour, showHues
-  - → shared/fish, ui/themes, tank/draw/chroma
-  - ← tank/draw/glyph-element, tank/draw/line-element, tank/draw/turning-line, tank/maker/maker-fields, tank/picture/picture, tank/tank
+  - → shared/fish, tank/low-poly/solids, tank/low-poly/tones, tank/world/chance, tank/draw/king/crown, tank/draw/king/skeleton
+  - ← tank/draw/fish/glyph-element, tank/draw/king/king, tank/picture/fish-picture
 - **king.ts** (131) — The look of the owner's fish (docs/adr/0068-the-owner-s-fish.md): a skeleton with a crown, in his own colours.
   - exports: Bone, crownOf, crownOn, KING_LENGTH, SKULL_LENGTH, kingOf, RIB
-  - → shared/fish, tank/world/chance, tank/draw/crown, tank/draw/faceted-skeleton, tank/draw/skeleton
-  - ← tank/draw/glyph-element, tank/draw/line, tank/draw/turning-line, tank/picture/fish-picture, tank/picture/king-picture, tank/picture/postcard
-- **light.ts** (274) — The water's light (docs/adr/0018-tank-engine.md): thin lines where three slow, bent waves cancel out, and rings where the pointer passed,...
-  - exports: Ring, maskAt, Waves, drawWaves, FONT, lightField, glyphFor, Light, createLight
-  - → tank/bounds, tank/world/glyphs, tank/screen, tank/world/sim, tank/world/chance
-  - ← tank/picture/scenery, tank/tank
-- **line-element.ts** (145) — A fish's line (line.ts) in the page: a span per run of one colour, plain, or with a span per character, so it bends with its body's wave ...
-  - exports: paint, placeFromHead, waveOf, bendOf, leanOf, swimmingSegments, beatPlace, swingOf, swimAt, glowLike
-  - → shared/fish, shared/owner, tank/world/personality, tank/world/sim, tank/draw/glyph-element, tank/draw/hues, tank/draw/line
-  - ← tank/card/card, tank/card/facts, tank/draw/render, tank/draw/turning-line, tank/maker/maker-stage, tank/panes/my-links
-- **line.ts** (70) — A fish's line as it is drawn, character by character, each run in its part's colour: as shared/fish.ts writes it, but for the owner's fis...
-  - exports: Look, Facing, drawFacing, Glyph, Run, lineOf, textOf, bonesOf, lengthOf, widthOf, headOf
-  - → shared/fish, shared/owner, tank/world/chance, tank/world/glyphs, tank/draw/king
-  - ← tank/card/fish-text, tank/draw/fish-sizes, tank/draw/glyph-element, tank/draw/line-element, tank/draw/render, tank/draw/turning-line, tank/picture/fish-picture, tank/picture/picture, tank/picture/postcard, tank/picture/sticker
+  - → shared/fish, tank/world/chance, tank/draw/king/crown, tank/draw/king/faceted-skeleton, tank/draw/king/skeleton
+  - ← tank/draw/fish/glyph-element, tank/draw/fish/line, tank/draw/fish/turning-line, tank/picture/fish-picture, tank/picture/king-picture, tank/picture/postcard
+- **skeleton.ts** (276) — The owner's fish in pixel art (docs/adr/0069-the-owner-s-fish-in-several-styles.md): the pixel twin of the skeleton its characters make (...
+  - exports: Paint, Drawing, LETTERS, drawingOf, CELL, HIGH, drawSkeleton
+  - → shared/fish, tank/pixel-art/rows, tank/world/chance, tank/draw/king/crown
+  - ← tank/draw/fish/glyph-element, tank/draw/king/faceted-skeleton, tank/draw/king/king
+- tests: crown.test.ts, faceted-crown.test.ts, faceted-skeleton.test.ts, skeleton.test.ts
+
+## src/tank/draw
 - **move.ts** (8) — Moving what the tank draws: each thing that swims, rises or falls is an element moved by its transform alone.
   - exports: moveTo
-  - → tank/bounds
-  - ← tank/draw/bubbles-and-crumbs, tank/draw/render, tank/passers/clouds, tank/passers/passers
-- **murk-view.ts** (49) — The water clouds where too many crumbs lie on the sand (docs/adr/0086-the-water-is-alive.md): now and then a puff rises off one of them, ...
-  - exports: MurkView, createMurk
-  - → tank/passers/clouds, tank/passers/ink, tank/screen, tank/seabed/tints, tank/world/chance, tank/world/easing, tank/world/mix, tank/world/sim
-  - ← tank/water-life
+  - → tank/screen/bounds
+  - ← tank/draw/fish/render, tank/draw/water/bubbles-and-crumbs, tank/passers/draw/clouds, tank/passers/passers
 - **parallax.ts** (61) — The planes' parallax (docs/design.md, "The tank's look"): each plane of the tank drifts against a mouse, the near ones most, easing towar...
   - exports: DRIFT, NEAR, PARALLAX, Parallax, createParallax
   - → tank/world/sim
-  - ← tank/arrivals, tank/attention, tank/passers/passers, tank/tank, tank/water-life
-- **plankton-view.ts** (128) — The plankton that glows, in the page (docs/adr/0086-the-water-is-alive.md): each spark (src/tank/world/plankton.ts) in characters, in pix...
-  - exports: Plankton, createPlankton
-  - → ui/themes, tank/bounds, tank/low-poly/motifs, tank/low-poly/svg, tank/pixel-art/motifs, tank/pixel-art/svg, tank/screen, tank/world/chance, tank/world/glyphs, tank/world/mix, tank/world/plankton, tank/world/sim
-  - ← tank/water-life
+  - ← tank/arrivals, tank/attention, tank/late-scripts, tank/passers/passers, tank/tank, tank/water-life
 - **put.ts** (27) — Puts a piece of the page's arrival in its layer, the sky, the sea or the rush of bubbles (docs/adr/0036-the-page-arrives-from-above-the-w...
   - exports: Drawing, percent, put
-  - ← tank/draw/constellations-view, tank/draw/descent-view, tank/draw/sea-view, tank/draw/sky-view
-- **render.ts** (290) — The fish of the world drawn into the page (docs/adr/0018-tank-engine.md): one <span> per fish, built once with textContent, moved by its ...
-  - exports: NameBox, ShownFish, fishDrawer
-  - → shared/fish, shared/owner, tank/world/cast, tank/world/launch, tank/world/school, tank/world/sim, tank/world/turns, tank/draw/fish-sizes, tank/draw/line, tank/draw/line-element, tank/draw/move, tank/draw/turning-line
-  - ← tank/attention-fixture, tank/attention, tank/card/card, tank/own, tank/tank
+  - ← tank/draw/arrival/constellations-view, tank/draw/arrival/descent-view, tank/draw/arrival/sky-view, tank/draw/water/sea-view
+
+## src/tank/draw/water
+- **bubbles-and-crumbs.ts** (102) — The world's bubbles and crumbs drawn into the page: one <span> each, in characters, in pixel art (docs/adr/0032-ascii-and-pixel-art-mixed...
+  - exports: pixelBubble, facetBubble, bubbleIn, bubbleDrawer, crumbDrawer
+  - → tank/low-poly/motifs, tank/low-poly/svg, tank/pixel-art/motifs, tank/pixel-art/rows, tank/pixel-art/svg, tank/world/chance, tank/world/glyphs, tank/world/mix, tank/world/sim, tank/draw/water/by-id, tank/draw/move
+  - ← tank/draw/arrival/descent-view, tank/picture/bubble-picture, tank/tank
+- **by-id.ts** (30) — What comes and goes in the tank, drawn into the page by id: bubbles and crumbs (bubbles-and-crumbs.ts), the weather at the surface (surfa...
+  - exports: keyedDrawer
+  - ← tank/draw/water/bubbles-and-crumbs, tank/draw/water/surface-view
+- **current-view.ts** (220) — A current in the page (docs/adr/0086-the-water-is-alive.md): as its front reaches it, what stands leans the way it blows, in its gusts (s...
+  - exports: Falling, CurrentView, createCurrentView
+  - → ui/motion, tank/screen/bounds, tank/low-poly/motifs, tank/low-poly/svg, tank/pixel-art/motifs, tank/pixel-art/svg, tank/screen/screen, tank/seabed/draw, tank/world/chance, tank/world/glyphs, tank/world/mix, tank/world/sim
+  - ← tank/draw/water/decor, tank/water-life
+- **decor.ts** (290) — The decor (docs/adr/0018-tank-engine.md): the far and front stalks, the rays and the surface are HTML in index.html, still without JavaSc...
+  - exports: DRAWN, swayOf, fallOf, wave, Decor, startDecor
+  - → ui/motion, tank/screen/bounds, tank/world/glyphs, tank/pixel-art/motifs, tank/pixel-art/rows, tank/pixel-art/svg, tank/screen/screen, tank/seabed/grid, tank/seabed/elements, tank/seabed/draw, tank/seabed/looks, tank/seabed/low-poly/landscape, tank/seabed/pieces, tank/seabed/relief/landscape, tank/world/chance, tank/world/mix, tank/draw/water/current-view, tank/draw/water/sea-view
+  - ← tank/late-scripts, tank/tank
+- **light.ts** (274) — The water's light (docs/adr/0018-tank-engine.md): thin lines where three slow, bent waves cancel out, and rings where the pointer passed,...
+  - exports: Ring, maskAt, Waves, drawWaves, FONT, lightField, glyphFor, Light, createLight
+  - → tank/screen/bounds, tank/world/glyphs, tank/screen/screen, tank/world/sim, tank/world/chance
+  - ← tank/picture/scenery, tank/tank
+- **plankton-view.ts** (128) — The plankton that glows, in the page (docs/adr/0086-the-water-is-alive.md): each spark (src/tank/world/plankton.ts) in characters, in pix...
+  - exports: Plankton, createPlankton
+  - → ui/themes, tank/screen/bounds, tank/low-poly/motifs, tank/low-poly/svg, tank/pixel-art/motifs, tank/pixel-art/svg, tank/screen/screen, tank/world/chance, tank/world/glyphs, tank/world/mix, tank/world/plankton, tank/world/sim
+  - ← tank/water-life
 - **sea-view.ts** (103) — The water's lines (docs/adr/0084-the-whole-sky-in-three-styles.md), in characters, in pixels or in low poly: the arrival's sea seen from ...
   - exports: waterLine, paintSea
-  - → tank/pixel-art/svg, tank/world/chance, tank/world/glyphs, tank/world/mix, tank/world/screen-kind, tank/world/sky-shapes, tank/world/sky, tank/draw/put
-  - ← tank/draw/decor, tank/draw/descent-view
-- **skeleton.ts** (276) — The owner's fish in pixel art (docs/adr/0069-the-owner-s-fish-in-several-styles.md): the pixel twin of the skeleton its characters make (...
-  - exports: Paint, Drawing, LETTERS, drawingOf, CELL, HIGH, drawSkeleton
-  - → shared/fish, tank/pixel-art/rows, tank/world/chance, tank/draw/crown
-  - ← tank/draw/faceted-skeleton, tank/draw/glyph-element, tank/draw/king
-- **sky-view.ts** (335) — The arrival's sky (src/tank/world/sky.ts), in the page: its stars, the sun or the moon, clouds, birds, what falls, a rainbow or a shootin...
-  - exports: meteorFlight, paintSky
-  - → tank/low-poly/motifs, tank/low-poly/sky, tank/low-poly/svg, tank/pixel-art/motifs, tank/pixel-art/rows, tank/pixel-art/sky, tank/pixel-art/svg, tank/world/chance, tank/world/glyphs, tank/world/mix, tank/world/screen-kind, tank/world/sky-shapes, tank/world/sky, tank/draw/put, tank/draw/star-view
-  - ← tank/draw/descent-view
-- **star-view.ts** (44) — One star of the arrival's sky (src/tank/world/stars.ts), in the page: in characters, in pixels or in low poly, of its own size, colour an...
-  - exports: putStar
-  - → tank/low-poly/motifs, tank/low-poly/svg, tank/pixel-art/motifs, tank/pixel-art/svg, tank/world/chance, tank/world/glyphs, tank/world/mix, tank/world/stars
-  - ← tank/draw/constellations-view, tank/draw/sky-view
+  - → tank/pixel-art/svg, tank/world/chance, tank/world/glyphs, tank/world/mix, tank/world/screen-kind, tank/world/sky/sky-shapes, tank/world/sky/sky, tank/draw/put
+  - ← tank/draw/arrival/descent-view, tank/draw/water/decor
 - **surface-view.ts** (118) — The weather at the water's surface (docs/adr/0082-weather-at-the-surface.md), in the page: the rain's rings, the snowflakes that melt and...
   - exports: ringText, floeText, SurfaceView, startSurface
-  - → tank/low-poly/motifs, tank/low-poly/svg, tank/low-poly/weather, tank/pixel-art/motifs, tank/pixel-art/rows, tank/pixel-art/svg, tank/pixel-art/weather, tank/world/chance, tank/world/glyphs, tank/world/mix, tank/world/sim, tank/world/sky, tank/world/surface, tank/draw/by-id
-  - ← tank/tank
-- **turning-line.ts** (102) — A fish's line as it turns round (docs/adr/0027-a-fish-turns-round-in-its-own-way.md): where each character is drawn, and how, at each mom...
-  - exports: TurnCharacters, turnCharacters, GlyphLook, turnLooks, turnAt
-  - → shared/fish, tank/world/turns, tank/draw/glyph-element, tank/draw/hues, tank/draw/king, tank/draw/line, tank/draw/line-element
-  - ← tank/draw/render
-- tests: bubbles-and-crumbs.test.ts, chroma.test.ts, crown.test.ts, decor.test.ts, faceted-crown.test.ts, faceted-skeleton.test.ts, fish-sizes.test.ts, light.test.ts, line-element.test.ts, line.test.ts, murk-view.test.ts, skeleton.test.ts, sky-view.test.ts, surface-view.test.ts, turning-line.test.ts
+  - → tank/low-poly/motifs, tank/low-poly/svg, tank/low-poly/weather, tank/pixel-art/motifs, tank/pixel-art/rows, tank/pixel-art/svg, tank/pixel-art/weather, tank/world/chance, tank/world/glyphs, tank/world/mix, tank/world/sim, tank/world/sky/sky, tank/world/sky/surface, tank/draw/water/by-id
+  - ← tank/late-scripts
+- tests: bubbles-and-crumbs.test.ts, decor.test.ts, light.test.ts, surface-view.test.ts
 
 ## src/tank/list
 - **list.ts** (296) — The list of fish (docs/design.md, "The list"): every fish swimming, for the keyboard, screen readers, and anyone who would rather read th...
   - exports: TYPED_WAIT, listOrder, typedRow, listParts, ListPane, createList
-  - → shared/fish, core/lang, tank/world/cast, tank/client, tank/card/facts, tank/card/link-rows, tank/panes/pane, tank/card/fish-link, tank/card/outcome, tank/card/take-away, ui/parts, tank/list/report, tank/list/search, tank/words
-  - ← tank/own, tank/tank
+  - → shared/fish, core/lang, tank/world/school/cast, tank/client/client, tank/card/facts, tank/card/link-rows, tank/panes/pane, tank/share/fish-link, tank/share/outcome, tank/share/take-away, ui/parts, tank/list/report, tank/list/search, tank/words
+  - ← tank/own, tank/tank-parts, tank/tank
 - **report.ts** (136) — Reporting a fish, at the foot of the list of fish (docs/design.md, "The list"): while the visitor's own fish swims, Report reports the fi...
   - exports: reportParts, ReportParts, Reporting, createReporting
-  - → core/lang, tank/world/cast, tank/client, tank/panes/pane, ui/parts, tank/words
+  - → core/lang, tank/world/school/cast, tank/client/client, tank/panes/pane, ui/parts, tank/words
   - ← tank/list/list
 - **search.ts** (119) — Finding a fish by its maker's LinkedIn or GitHub link (docs/adr/0043-search-by-link.md), at the top of the list of fish (list.ts): a fiel...
   - exports: searchParts, SearchHandlers, SearchField, createSearch
-  - → shared/fish, shared/links, shared/search, core/lang, i18n/dictionaries, tank/world/cast, tank/client, tank/card/facts, ui/parts, tank/words
+  - → shared/fish, shared/links, shared/search, core/lang, i18n/dictionaries, tank/world/school/cast, tank/client/client, tank/card/facts, ui/parts, tank/words
   - ← tank/list/list
 - tests: list.test.ts, report.test.ts
 
@@ -571,183 +567,193 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - **facets.ts** (95) — A low poly thing lit and painted (docs/adr/0075-low-poly.md): its faces, each at the tone its light gives it, as flat shapes, those of on...
   - exports: Colours, Facet, coloursOf, layersOf, facetsOf
   - → tank/low-poly/light, tank/low-poly/solids, tank/low-poly/tones
-  - ← tank/low-poly/svg, tank/passers/sketch, tank/picture/fish-picture
+  - ← tank/low-poly/svg, tank/passers/draw/sketch, tank/picture/fish-picture
 - **light.ts** (78) — The light low poly things stand in (docs/adr/0075-low-poly.md): one for the whole tank, drawn once a visit.
   - exports: Light, lightOf, stepAt, stepOf, visitLight
   - → tank/world/chance, tank/low-poly/solids, tank/low-poly/tones
-  - ← tank/draw/glyph-element, tank/low-poly/facets, tank/low-poly/svg, tank/passers/pixels, tank/passers/sketch, tank/picture/fish-picture, tank/pixel-art/relief
+  - ← tank/draw/fish/glyph-element, tank/low-poly/facets, tank/low-poly/relief, tank/low-poly/svg, tank/passers/draw/pixels, tank/passers/draw/sketch, tank/picture/fish-picture
 - **motifs.ts** (145) — Low poly drawings that stand in a character's place and take its colour (docs/adr/0076-low-poly-on-the-seabed.md), as the pixel motifs do...
   - exports: MotifTint, Motif, glint, flats, bubble, pop, crumb, shred, stone, star, flake
   - → tank/world/chance, tank/low-poly/solids
-  - ← tank/draw/bubbles-and-crumbs, tank/draw/current-view, tank/draw/plankton-view, tank/draw/sky-view, tank/draw/star-view, tank/draw/surface-view, tank/low-poly/sky, tank/low-poly/svg, tank/low-poly/weather, tank/seabed/grid, tank/seabed/low-poly/model, tank/seabed/low-poly/motifs
-- **sky.ts** (161) — The arrival's sky in low poly (docs/adr/0084-the-whole-sky-in-three-styles.md), from its shapes (src/tank/world/sky-shapes.ts): a cloud, ...
+  - ← tank/draw/arrival/sky-view, tank/draw/arrival/star-view, tank/draw/water/bubbles-and-crumbs, tank/draw/water/current-view, tank/draw/water/plankton-view, tank/draw/water/surface-view, tank/low-poly/sky, tank/low-poly/svg, tank/low-poly/weather, tank/seabed/grid, tank/seabed/low-poly/model, tank/seabed/low-poly/motifs
+- **relief.ts** (141) — A drawing in pixels that stands in the visit's light (docs/adr/0085-the-whole-seabed-in-three-styles.md): each pixel has its colour's nam...
+  - exports: Dot, Grain, Relief, toneOf, besideLimb, Stroke, reliefsOf, lit, runsOf
+  - → tank/low-poly/light, tank/low-poly/solids, tank/low-poly/tones, tank/world/chance, tank/pixel-art/rows
+  - ← tank/low-poly/svg, tank/passers/draw/pixels, tank/passers/draw/sketch, tank/seabed/looks, tank/seabed/relief/garden, tank/seabed/relief/growth, tank/seabed/relief/landscape
+- **sky.ts** (161) — The arrival's sky in low poly (docs/adr/0084-the-whole-sky-in-three-styles.md), from its shapes (src/tank/world/sky/sky-shapes.ts): a clo...
   - exports: cloud, bird, drop, meteor, sun, moon, rainbow
-  - → tank/world/chance, tank/world/sky-shapes, tank/low-poly/motifs, tank/low-poly/solids
-  - ← tank/draw/sky-view
+  - → tank/world/chance, tank/world/sky/sky-shapes, tank/low-poly/motifs, tank/low-poly/solids
+  - ← tank/draw/arrival/sky-view
 - **solids.ts** (323) — Low poly (docs/adr/0075-low-poly.md): a thing as flat faces in space, few and large, and the few solids things are made of, a limb, a cap...
   - exports: Point, Face, Solid, areaOf, clockwise, facesOf, near, Seen, Bounds, boundsOf, acrossAt, placeAt, upFrom, roundAt, moved, quad, Ring, ring, cap, areApart, overlap, mesh, slats, Limb, limb, above, slice
-  - → tank/world/chance, tank/world/stars
-  - ← tank/draw/crown, tank/draw/faceted-crown, tank/draw/faceted-skeleton, tank/low-poly/facets, tank/low-poly/light, tank/low-poly/motifs, tank/low-poly/sky, tank/low-poly/svg, tank/low-poly/weather, tank/passers/characters, tank/passers/facets, tank/passers/ink, tank/passers/jellyfish, tank/passers/octopus, tank/passers/parts, tank/passers/passers, tank/passers/pixels, tank/passers/shrimp, tank/passers/turtle, tank/passers/whole, tank/pixel-art/relief, tank/seabed/looks, tank/seabed/low-poly/animals, tank/seabed/low-poly/garden, tank/seabed/low-poly/landscape, tank/seabed/low-poly/model, tank/seabed/low-poly/motifs, tank/seabed/low-poly/shells, tank/seabed/low-poly/wreck, tank/seabed/plants, tank/seabed/relief/garden, tank/seabed/relief/growth, tank/seabed/relief/landscape, tests/shapes
+  - → tank/world/chance, tank/world/sky/stars
+  - ← tank/draw/king/crown, tank/draw/king/faceted-crown, tank/draw/king/faceted-skeleton, tank/low-poly/facets, tank/low-poly/light, tank/low-poly/motifs, tank/low-poly/relief, tank/low-poly/sky, tank/low-poly/svg, tank/low-poly/weather, tank/passers/draw/characters, tank/passers/draw/facets, tank/passers/draw/ink, tank/passers/draw/pixels, tank/passers/draw/whole, tank/passers/kinds/jellyfish, tank/passers/kinds/octopus, tank/passers/kinds/shrimp, tank/passers/kinds/turtle, tank/passers/parts, tank/passers/passers, tank/seabed/looks, tank/seabed/low-poly/animals, tank/seabed/low-poly/garden, tank/seabed/low-poly/landscape, tank/seabed/low-poly/model, tank/seabed/low-poly/motifs, tank/seabed/low-poly/shells, tank/seabed/low-poly/wreck, tank/seabed/plants, tank/seabed/relief/garden, tank/seabed/relief/growth, tank/seabed/relief/landscape, tests/shapes
 - **svg.ts** (80) — What takes the visit's light, in the page: a low poly thing (docs/adr/0075-low-poly.md), an SVG, a path per tone, its colour in each them...
   - exports: colourIn, facetArt, reliefArt, motifShapes, motifFacets
-  - → tank/pixel-art/relief, tank/pixel-art/svg, tank/low-poly/facets, tank/low-poly/light, tank/low-poly/motifs, tank/low-poly/solids, tank/low-poly/tones
-  - ← tank/draw/bubbles-and-crumbs, tank/draw/current-view, tank/draw/glyph-element, tank/draw/plankton-view, tank/draw/sky-view, tank/draw/star-view, tank/draw/surface-view, tank/passers/sketch, tank/picture/bubble-picture, tank/seabed/draw
+  - → tank/low-poly/relief, tank/pixel-art/svg, tank/low-poly/facets, tank/low-poly/light, tank/low-poly/motifs, tank/low-poly/solids, tank/low-poly/tones
+  - ← tank/draw/arrival/sky-view, tank/draw/arrival/star-view, tank/draw/fish/glyph-element, tank/draw/water/bubbles-and-crumbs, tank/draw/water/current-view, tank/draw/water/plankton-view, tank/draw/water/surface-view, tank/passers/draw/sketch, tank/picture/bubble-picture, tank/seabed/draw, tank/seabed/elements
+- **tints.ts** (165) — The colours of what takes the visit's light on the seabed, in low poly (docs/adr/0076-low-poly-on-the-seabed.md) or in pixels (docs/adr/0...
+  - exports: Tint, tintsOf
+  - → tank/world/chance, tank/low-poly/tones, tank/pixel-art/dyes
+  - ← tank/passers/draw/characters, tank/passers/draw/dye, tank/passers/draw/facets, tank/passers/draw/ink, tank/passers/draw/pixels, tank/passers/murk, tank/passers/parts, tank/passers/passers, tank/seabed/looks, tank/seabed/low-poly/animals, tank/seabed/low-poly/garden, tank/seabed/low-poly/landscape, tank/seabed/low-poly/model, tank/seabed/low-poly/shells, tank/seabed/reef, tank/seabed/relief/garden, tank/seabed/relief/growth, tank/seabed/relief/landscape, tank/seabed/twins
 - **tones.ts** (75) — The colours of low poly things (docs/adr/0075-low-poly.md): each has six tones, three in shade, itself, two in the light.
   - exports: Lch, Step, Paint, STEPS, toned
-  - → tank/draw/chroma
-  - ← tank/draw/faceted-crown, tank/draw/faceted-skeleton, tank/low-poly/facets, tank/low-poly/light, tank/low-poly/svg, tank/passers/characters, tank/passers/dye, tank/passers/passers, tank/passers/pixels, tank/pixel-art/relief, tank/seabed/looks, tank/seabed/tints
+  - → tank/colours/chroma
+  - ← tank/draw/king/faceted-crown, tank/draw/king/faceted-skeleton, tank/low-poly/facets, tank/low-poly/light, tank/low-poly/relief, tank/low-poly/svg, tank/low-poly/tints, tank/passers/draw/characters, tank/passers/draw/dye, tank/passers/draw/pixels, tank/passers/passers, tank/seabed/looks
 - **weather.ts** (63) — The weather at the water's surface in low poly (docs/adr/0082-weather-at-the-surface.md): a ring of rain, a floe of ice, drawn as the tan...
   - exports: ripple, floe
   - → tank/world/chance, tank/low-poly/motifs, tank/low-poly/solids
-  - ← tank/draw/surface-view
-- tests: facets.test.ts, light.test.ts, motifs.test.ts, sky.test.ts, solids.test.ts, tones.test.ts, weather.test.ts
+  - ← tank/draw/water/surface-view
+- tests: facets.test.ts, light.test.ts, motifs.test.ts, relief.test.ts, sky.test.ts, solids.test.ts, tones.test.ts, weather.test.ts
 
 ## src/tank/maker
-- **colours.ts** (53) — The colours a fish's parts take in words and in the maker (docs/adr/0034-make-a-fish-on-the-fish.md): eight named bands of the oklch hue ...
-  - exports: ColourName, colourOf, SWATCHES, drawColour
-  - → shared/fish, tank/world/chance
-  - ← tank/maker/maker-fields, tank/words
-- **field-error.ts** (84) — A typed field's error, as the maker's name (maker-fields.ts) and the links' fields (link-fields.ts) say it: under the field, once it is l...
-  - exports: FieldError, sayAfterPress, fieldError
-  - ← tank/maker/link-fields, tank/maker/maker-fields, tank/maker/maker, tank/panes/my-links
-- **link-fields.ts** (122) — A fish's links on the page (docs/adr/0033-links-on-a-fish.md): the fields a visitor types them in, in the maker (maker-fields.ts) and in ...
-  - exports: LinkFields, linkFields
-  - → shared/api, shared/json, shared/links, core/lang, i18n/dictionaries, tank/maker/field-error, tank/words
-  - ← tank/maker/maker-fields, tank/panes/my-links
 - **maker-fields.ts** (422) — The maker's form (maker.ts; docs/design.md, "Making a fish"; docs/adr/0034-make-a-fish-on-the-fish.md): its parts in the page, and what i...
   - exports: randomParts, makerParts, MakerParts, MakerFields, makerFields
-  - → shared/fish, shared/api, shared/links, shared/name, core/lang, i18n/dictionaries, tank/world/chance, tank/maker/colours, tank/maker/field-error, tank/draw/hues, ui/parts, tank/maker/link-fields, tank/maker/maker-stage, tank/panes/pill, tank/pixel-art/icons, tank/maker/tabs, tank/words
-  - ← tank/maker/maker, tank/tank
+  - → shared/fish, shared/api, shared/links, shared/name, core/lang, i18n/dictionaries, tank/world/chance, tank/colours/colours, tank/panes/field-error, tank/colours/hues, ui/parts, tank/panes/link-fields, tank/maker/maker-stage, tank/panes/pill, tank/pixel-art/icons, tank/maker/tabs, tank/words
+  - ← tank/maker/maker, tank/tank-parts
 - **maker-stage.ts** (252) — The top of the maker (docs/design.md, "Making a fish"; docs/adr/0034-make-a-fish-on-the-fish.md): the fish as it is made, large, each par...
   - exports: PREVIEW_FACING, PreviewBox, Stage, createStage
-  - → shared/fish, shared/json, ui/motion, tank/world/chance, tank/world/launch, tank/world/personality, tank/pixel-art/icons, tank/panes/pill, tank/draw/line-element
+  - → shared/fish, shared/json, ui/motion, tank/world/chance, tank/world/ways/launch, tank/world/personality, tank/pixel-art/icons, tank/panes/pill, tank/draw/fish/line-element
   - ← tank/maker/maker-fields, tank/maker/maker
 - **maker.ts** (210) — Making the visitor's fish (docs/design.md, "Making a fish"; docs/adr/0022-make-a-fish-in-the-page.md): a pane of glass under the words, i...
   - exports: LetGo, FishMaker, createMaker
-  - → shared/api, shared/fish, core/deferred, core/lang, tank/client, tank/world/launch, tank/maker/field-error, tank/maker/maker-fields, tank/maker/maker-stage, tank/panes/pane, tank/words
+  - → shared/api, shared/fish, core/deferred, core/lang, tank/client/client, tank/world/ways/launch, tank/panes/field-error, tank/maker/maker-fields, tank/maker/maker-stage, tank/panes/pane, tank/words
   - ← tank/arrivals, tank/own, tank/tank
 - **tabs.ts** (75) — Tabs over a pane's fields (the maker's: maker-fields.ts), as the ARIA pattern has them: tabs that take one Tab stop, the arrows, Home and...
   - exports: tabAfter, Tabs, createTabs
   - ← tank/maker/maker-fields
-- tests: colours.test.ts, maker-fields.test.ts, maker-stage.test.ts, tabs.test.ts
+- tests: maker-fields.test.ts, maker-stage.test.ts, tabs.test.ts
 
 ## src/tank/panes
 - **feed-button.ts** (116) — Feeding the fish, the page's side (docs/design.md, "Feeding the fish"; docs/adr/0038-feeding-the-fish.md): the Feed button and what the s...
   - exports: feedParts, FeedHandlers, Feeder, createFeeder
   - → core/lang, ui/motion, ui/parts, tank/pixel-art/icons, tank/panes/pane, tank/panes/pill, tank/words
-  - ← tank/tank
+  - ← tank/tank-parts, tank/tank
+- **field-error.ts** (84) — A typed field's error, as the maker's name (maker-fields.ts) and the links' fields (link-fields.ts) say it: under the field, once it is l...
+  - exports: FieldError, sayAfterPress, fieldError
+  - ← tank/maker/maker-fields, tank/maker/maker, tank/panes/link-fields, tank/panes/my-links
 - **hint.ts** (175) — The hint a first visit finds under the words (docs/design.md, "The first visit"; docs/adr/0040-a-hint-for-a-first-visit.md): what the vis...
   - exports: HintStep, HINT_KEY, wasHintPutAway, putHintAway, allDone, hintParts, HintParts, HintHandlers, Hint, createHint
   - → ui/motion, ui/parts, ui/storage, tank/world/chance, tank/world/sim, tank/panes/pane
-  - ← e2e/fixtures, tank/attention, tank/tank
+  - ← e2e/fixtures, tank/attention, tank/tank-parts, tank/tank
+- **link-fields.ts** (122) — A fish's links on the page (docs/adr/0033-links-on-a-fish.md): the fields a visitor types them in, in the maker (maker-fields.ts) and in ...
+  - exports: LinkFields, linkFields
+  - → shared/api, shared/json, shared/links, core/lang, i18n/dictionaries, tank/panes/field-error, tank/words
+  - ← tank/maker/maker-fields, tank/panes/my-links
 - **menu.ts** (102) — A small menu that a button opens beside it (docs/adr/0087-share-and-take-a-fish-away.md): a few buttons on a pane of glass, over everythi...
   - exports: menuIsOpen, closeMenu, hangMenu
   - → tank/pixel-art/rows, tank/panes/pill
-  - ← tank/card/take-away, tank/panes/pane, tank/pointer
+  - ← tank/panes/pane, tank/pointer, tank/share/take-away
 - **my-links.ts** (121) — The links of the visitor's own fish (docs/design.md, "Your links"; docs/adr/0033-links-on-a-fish.md): a pane of glass under the words, in...
   - exports: myLinksParts, MyLinks, createMyLinks
-  - → shared/fish, core/lang, ui/parts, tank/client, tank/maker/field-error, tank/maker/link-fields, tank/panes/pane, tank/draw/line-element, tank/words
-  - ← tank/own, tank/tank
+  - → shared/fish, core/lang, ui/parts, tank/client/client, tank/panes/field-error, tank/panes/link-fields, tank/panes/pane, tank/draw/fish/line-element, tank/words
+  - ← tank/own, tank/tank-parts, tank/tank
 - **pane.ts** (195) — A pane of glass that hangs under the words (.intro), which sit in the tank: the list of fish (list.ts), the maker (maker.ts) and the visi...
   - exports: areaUnder, focusFree, isFreeEscape, isBusy, busyWhile, Pane, Panes, createPanes
   - → tank/world/sim, tank/panes/menu
-  - ← tank/attention, tank/card/take-away, tank/list/list, tank/list/report, tank/maker/maker, tank/own, tank/panes/feed-button, tank/panes/hint, tank/panes/my-links, tank/panes/share-button, tank/tank
+  - ← tank/attention, tank/list/list, tank/list/report, tank/maker/maker, tank/own, tank/panes/feed-button, tank/panes/hint, tank/panes/my-links, tank/share/share-button, tank/share/take-away, tank/tank
 - **pill.ts** (25) — A button built in the page, as every button reads (docs/design.md, "Buttons"): its words between brackets, an icon in pixels before them ...
   - exports: bracket, showIcon, pillIcon
   - → tank/pixel-art/rows, tank/pixel-art/svg
-  - ← tank/card/card, tank/card/outcome, tank/maker/maker-fields, tank/maker/maker-stage, tank/panes/feed-button, tank/panes/menu, tank/panes/share-button
-- **share-button.ts** (111) — Showing the fish just made to someone (docs/design.md, "Making a fish"; docs/adr/0073-share-the-fish-just-made.md, docs/adr/0087-share-an...
-  - exports: shareParts, Share, createShare
-  - → shared/fish, core/lang, ui/parts, tank/card/download, tank/card/fish-link, tank/card/outcome, tank/card/take-away, tank/font, tank/pixel-art/icons, tank/words, tank/panes/pane, tank/panes/pill
-  - ← tank/tank
-- tests: hint.test.ts, pane.test.ts, share-button.test.ts
+  - ← tank/card/card, tank/maker/maker-fields, tank/maker/maker-stage, tank/panes/feed-button, tank/panes/menu, tank/share/outcome, tank/share/share-button
+- tests: hint.test.ts, pane.test.ts
 
 ## src/tank/passers
-- **characters.ts** (153) — A creature that passes by in characters, as large as a fish's: laid one after the other along the lines of its parts, its outlines, its a...
-  - exports: Glyph, TONES, glyphsOfCreature
-  - → tank/low-poly/solids, tank/low-poly/tones, tank/seabed/tints, tank/passers/parts
-  - ← tank/passers/sketch
-- **clouds.ts** (79) — The clouds in the water: an octopus's ink (docs/adr/0077-passers-by.md), the murk of too many crumbs (murk-view.ts).
-  - exports: Clouds, createClouds
-  - → tank/draw/move, tank/world/chance, tank/world/sim, tank/passers/dye, tank/passers/ink, tank/passers/parts, tank/passers/sketch
-  - ← tank/draw/murk-view, tank/passers/passers
 - **crossing.ts** (415) — A creature passing by (docs/adr/0077-passers-by.md): the way it goes through the tank, drawn as it comes, and how it swims it, frame afte...
   - exports: Waters, Trail, Crossing, startCrossing
   - → tank/world/chance, tank/world/sim, tank/world/easing, tank/passers/habits, tank/passers/parts
   - ← tank/passers/fixture, tank/passers/passers
-- **dye.ts** (29) — A creature's colours as it takes others (docs/adr/0077-passers-by.md): every one of them on its way from what it was to what it will be, ...
-  - exports: Paints, dyed
-  - → tank/low-poly/tones, tank/seabed/tints
-  - ← tank/passers/clouds, tank/passers/passers, tank/passers/sketch
-- **facets.ts** (40) — A creature that passes by in low poly (docs/adr/0075-low-poly.md): its parts as flat faces.
-  - exports: facesOfCreature
-  - → tank/low-poly/solids, tank/seabed/low-poly/model, tank/seabed/tints, tank/world/chance, tank/passers/parts
-  - ← tank/passers/sketch
 - **fixture.ts** (13) — What the unit tests of the creatures that pass by share: the four of them, and the water they cross.
   - exports: CREATURES, WIDE, PHONE, share
   - → tank/passers/crossing, tank/passers/habits
 - **habits.ts** (216) — What each creature that passes by is like (docs/adr/0077-passers-by.md): how large, how fast, how it holds itself as it swims and as it r...
   - exports: Kind, Way, Held, Reaction, Habit, HABITS, KINDS
-  - → tank/world/chance, tank/world/sim, tank/passers/jellyfish, tank/passers/octopus, tank/passers/parts, tank/passers/shrimp, tank/passers/turtle
+  - → tank/world/chance, tank/world/sim, tank/passers/kinds/jellyfish, tank/passers/kinds/octopus, tank/passers/parts, tank/passers/kinds/shrimp, tank/passers/kinds/turtle
   - ← tank/passers/crossing, tank/passers/fixture, tank/passers/passers, tank/passers/talk, tank/passers/visits
-- **ink.ts** (92) — The cloud of ink an octopus leaves (docs/adr/0077-passers-by.md), or of murk where too many crumbs lie (docs/adr/0086-the-water-is-alive....
-  - exports: Stuff, INK, MURK, cloudOf
-  - → tank/world/chance, tank/seabed/tints, tank/low-poly/solids, tank/passers/parts
-  - ← tank/draw/murk-view, tank/passers/clouds, tank/passers/passers
-- **jellyfish.ts** (134) — A jellyfish passing by: a bell flat, tall or crowned that closes as it pushes, thin threads that trail after it and a few frilled arms un...
-  - exports: jellyfish
-  - → tank/world/chance, tank/low-poly/solids, tank/passers/parts
-  - ← tank/passers/habits
 - **line.ts** (48) — A line a creature says, on the page (docs/adr/0077-passers-by.md): a small pane of glass that goes along with it (.passer-line in src/sty...
   - exports: Line, writeLine
   - → tank/passers/talk
   - ← tank/passers/passers
-- **octopus.ts** (133) — An octopus passing by: a head round, tall or finned as a dumbo's, two eyes low on it, and arms that open wide, then close as it pushes.
-  - exports: octopus
-  - → tank/world/chance, tank/low-poly/solids, tank/passers/parts
-  - ← tank/passers/habits
+- **murk.ts** (49) — The water clouds where too many crumbs lie on the sand (docs/adr/0086-the-water-is-alive.md): now and then a puff rises off one of them, ...
+  - exports: MurkView, createMurk
+  - → tank/passers/draw/clouds, tank/passers/draw/ink, tank/screen/screen, tank/low-poly/tints, tank/world/chance, tank/world/easing, tank/world/mix, tank/world/sim
+  - ← tank/water-life
 - **parts.ts** (104) — What a creature that passes by is made of, whatever it is drawn in: a few hulls, limbs, eyes and marks, in the order they are painted, as...
   - exports: Part, Posture, Moment, Creature, placesOf, LEVEL, MIDWAY, TURN, pushAt, chain, tapered, isInside
-  - → tank/low-poly/solids, tank/seabed/tints
-  - ← tank/passers/characters, tank/passers/clouds, tank/passers/crossing, tank/passers/facets, tank/passers/habits, tank/passers/ink, tank/passers/jellyfish, tank/passers/octopus, tank/passers/passers, tank/passers/pixels, tank/passers/shrimp, tank/passers/sketch, tank/passers/turtle, tank/passers/whole
+  - → tank/low-poly/solids, tank/low-poly/tints
+  - ← tank/passers/crossing, tank/passers/draw/characters, tank/passers/draw/clouds, tank/passers/draw/facets, tank/passers/draw/ink, tank/passers/draw/pixels, tank/passers/draw/sketch, tank/passers/draw/whole, tank/passers/habits, tank/passers/kinds/jellyfish, tank/passers/kinds/octopus, tank/passers/kinds/shrimp, tank/passers/kinds/turtle, tank/passers/passers
 - **passers.ts** (264) — The creatures that pass by, on the page (docs/adr/0077-passers-by.md): who comes and when (visits.ts), each on its way through the tank (...
   - exports: Setting, Passers, startPassers
-  - → core/lang, ui/motion, tank/bounds, tank/draw/move, tank/draw/parallax, tank/low-poly/solids, tank/low-poly/tones, tank/seabed/tints, tank/screen, tank/world/chance, tank/world/mix, tank/world/sim, tank/passers/clouds, tank/passers/crossing, tank/passers/dye, tank/passers/habits, tank/passers/ink, tank/passers/line, tank/passers/parts, tank/passers/sketch, tank/passers/talk, tank/passers/visits
-  - ← tank/tank
-- **pixels.ts** (93) — A creature that passes by in pixel art: its parts laid on a grid of square pixels, each pixel at the tone the light gives it, as if the p...
-  - exports: Pixelled, pixelsOf
-  - → tank/low-poly/light, tank/low-poly/solids, tank/low-poly/tones, tank/pixel-art/relief, tank/pixel-art/rows, tank/seabed/tints, tank/passers/parts
-  - ← tank/passers/sketch
-- **shrimp.ts** (172) — A shrimp passing by: its body in plates, long feelers that sweep behind it, small legs that paddle one after another under its tail; it c...
-  - exports: shrimp
-  - → tank/world/chance, tank/low-poly/solids, tank/passers/parts
-  - ← tank/passers/habits
-- **sketch.ts** (179) — A creature that passes by, or its ink, in the page (docs/adr/0077-passers-by.md): an SVG in one of the three styles, its shapes changed i...
-  - exports: Look, Drawing, drawIn
-  - → tank/low-poly/facets, tank/low-poly/light, tank/low-poly/svg, tank/pixel-art/relief, tank/pixel-art/rows, tank/world/chance, tank/world/mix, tank/passers/characters, tank/passers/dye, tank/passers/facets, tank/passers/parts, tank/passers/pixels, tank/passers/whole
-  - ← tank/passers/clouds, tank/passers/passers
+  - → core/lang, ui/motion, tank/screen/bounds, tank/draw/move, tank/draw/parallax, tank/low-poly/solids, tank/low-poly/tones, tank/low-poly/tints, tank/screen/screen, tank/world/chance, tank/world/mix, tank/world/sim, tank/passers/draw/clouds, tank/passers/crossing, tank/passers/draw/dye, tank/passers/habits, tank/passers/draw/ink, tank/passers/line, tank/passers/parts, tank/passers/draw/sketch, tank/passers/talk, tank/passers/visits
+  - ← tank/late-scripts
 - **talk.ts** (133) — What a creature that passes by says, and when (docs/adr/0077-passers-by.md): once or twice as it goes, or nothing at all; an answer to a ...
   - exports: PhraseBook, openPhraseBook, Talk, startTalk, Spot, spotFor
   - → i18n/phrases, tank/world/chance, tank/world/sim, tank/passers/habits
   - ← tank/passers/line, tank/passers/passers
-- **turtle.ts** (192) — A sea turtle passing by, seen from its side: a shell in plates, a long flipper that rows on each side, small ones to steer with behind, a...
-  - exports: turtle
-  - → tank/world/chance, tank/low-poly/solids, tank/passers/parts
-  - ← tank/passers/habits
 - **visits.ts** (75) — When a creature passes by, who, and with whom (docs/adr/0077-passers-by.md): drawn all along the visit, so one may come after fifteen sec...
   - exports: Visitor, Visits, startVisits
   - → tank/world/chance, tank/passers/habits
   - ← tank/passers/passers
+- tests: crossing.test.ts, murk.test.ts, passers.test.ts, pinned.test.ts, talk.test.ts, visits.test.ts
+
+## src/tank/passers/draw
+- **characters.ts** (153) — A creature that passes by in characters, as large as a fish's: laid one after the other along the lines of its parts, its outlines, its a...
+  - exports: Glyph, TONES, glyphsOfCreature
+  - → tank/low-poly/solids, tank/low-poly/tones, tank/low-poly/tints, tank/passers/parts
+  - ← tank/passers/draw/sketch
+- **clouds.ts** (79) — The clouds in the water: an octopus's ink (docs/adr/0077-passers-by.md), the murk of too many crumbs (murk.ts).
+  - exports: Clouds, createClouds
+  - → tank/draw/move, tank/world/chance, tank/world/sim, tank/passers/draw/dye, tank/passers/draw/ink, tank/passers/parts, tank/passers/draw/sketch
+  - ← tank/passers/murk, tank/passers/passers
+- **dye.ts** (29) — A creature's colours as it takes others (docs/adr/0077-passers-by.md): every one of them on its way from what it was to what it will be, ...
+  - exports: Paints, dyed
+  - → tank/low-poly/tones, tank/low-poly/tints
+  - ← tank/passers/draw/clouds, tank/passers/draw/sketch, tank/passers/passers
+- **facets.ts** (40) — A creature that passes by in low poly (docs/adr/0075-low-poly.md): its parts as flat faces.
+  - exports: facesOfCreature
+  - → tank/low-poly/solids, tank/seabed/low-poly/model, tank/low-poly/tints, tank/world/chance, tank/passers/parts
+  - ← tank/passers/draw/sketch
+- **ink.ts** (92) — The cloud of ink an octopus leaves (docs/adr/0077-passers-by.md), or of murk where too many crumbs lie (docs/adr/0086-the-water-is-alive....
+  - exports: Stuff, INK, MURK, cloudOf
+  - → tank/world/chance, tank/low-poly/tints, tank/low-poly/solids, tank/passers/parts
+  - ← tank/passers/draw/clouds, tank/passers/murk, tank/passers/passers
+- **pixels.ts** (93) — A creature that passes by in pixel art: its parts laid on a grid of square pixels, each pixel at the tone the light gives it, as if the p...
+  - exports: Pixelled, pixelsOf
+  - → tank/low-poly/light, tank/low-poly/solids, tank/low-poly/tones, tank/low-poly/relief, tank/pixel-art/rows, tank/low-poly/tints, tank/passers/parts
+  - ← tank/passers/draw/sketch
+- **sketch.ts** (179) — A creature that passes by, or its ink, in the page (docs/adr/0077-passers-by.md): an SVG in one of the three styles, its shapes changed i...
+  - exports: Look, Drawing, drawIn
+  - → tank/low-poly/facets, tank/low-poly/light, tank/low-poly/svg, tank/low-poly/relief, tank/pixel-art/rows, tank/world/chance, tank/world/mix, tank/passers/draw/characters, tank/passers/draw/dye, tank/passers/draw/facets, tank/passers/parts, tank/passers/draw/pixels, tank/passers/draw/whole
+  - ← tank/passers/draw/clouds, tank/passers/passers
 - **whole.ts** (42) — The whole of a creature that passes by, turned and faced the way it goes (docs/adr/0077-passers-by.md): its parts themselves move, not th...
   - exports: whole
   - → shared/fish, tank/low-poly/solids, tank/passers/parts
-  - ← tank/passers/sketch
-- tests: creatures.test.ts, crossing.test.ts, dressings.test.ts, ink-and-dye.test.ts, passers.test.ts, pinned.test.ts, talk.test.ts, visits.test.ts, whole.test.ts
+  - ← tank/passers/draw/sketch
+- tests: dressings.test.ts, ink-and-dye.test.ts, whole.test.ts
+
+## src/tank/passers/kinds
+- **jellyfish.ts** (134) — A jellyfish passing by: a bell flat, tall or crowned that closes as it pushes, thin threads that trail after it and a few frilled arms un...
+  - exports: jellyfish
+  - → tank/world/chance, tank/low-poly/solids, tank/passers/parts
+  - ← tank/passers/habits
+- **octopus.ts** (133) — An octopus passing by: a head round, tall or finned as a dumbo's, two eyes low on it, and arms that open wide, then close as it pushes.
+  - exports: octopus
+  - → tank/world/chance, tank/low-poly/solids, tank/passers/parts
+  - ← tank/passers/habits
+- **shrimp.ts** (172) — A shrimp passing by: its body in plates, long feelers that sweep behind it, small legs that paddle one after another under its tail; it c...
+  - exports: shrimp
+  - → tank/world/chance, tank/low-poly/solids, tank/passers/parts
+  - ← tank/passers/habits
+- **turtle.ts** (192) — A sea turtle passing by, seen from its side: a shell in plates, a long flipper that rows on each side, small ones to steer with behind, a...
+  - exports: turtle
+  - → tank/world/chance, tank/low-poly/solids, tank/passers/parts
+  - ← tank/passers/habits
+- tests: creatures.test.ts
 
 ## src/tank/picture
 - **bubble-picture.ts** (85) — The bubbles of a fish's picture and of its sticker (docs/adr/0087-share-and-take-a-fish-away.md), painted where postcard.ts and sticker.t...
   - exports: PaintedBubble, paintedBubble, paintBubbles
-  - → tank/draw/bubbles-and-crumbs, tank/low-poly/svg, tank/pixel-art/motifs, tank/pixel-art/rows, tank/world/glyphs, tank/picture/canvas, tank/picture/postcard
+  - → tank/draw/water/bubbles-and-crumbs, tank/low-poly/svg, tank/pixel-art/motifs, tank/pixel-art/rows, tank/world/glyphs, tank/picture/canvas, tank/picture/postcard
   - ← tank/picture/picture, tank/picture/sticker
 - **canvas.ts** (80) — What a fish taken away and its picture's decor are painted with on a canvas (the other files here): a canvas, a gradient, a turn, a mirro...
   - exports: canvasOf, gradientOf, turnAbout, mirrorAbout, TONED, Shape, silhouette, paintShapes
@@ -759,36 +765,36 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - **fish-file.ts** (21) — A fish in a file (docs/design.md, "Downloading a fish"; docs/adr/0087-share-and-take-a-fish-away.md): its picture (picture.ts) or its sti...
   - exports: paintFile
   - → shared/fish, core/lang, tank/picture/picture, tank/picture/postcard, tank/picture/sticker
-  - ← tank/card/download
+  - ← tank/share/download
 - **fish-picture.ts** (127) — A fish on a canvas, in the page's mono font: on its picture (picture.ts) and on its sticker (sticker.ts).
   - exports: WEIGHT, fontOf, fontsIn, Inked, Inks, inked, charactersIn, paintLine
-  - → shared/fish, tank/draw/crown, tank/draw/faceted-crown, tank/draw/faceted-skeleton, tank/draw/king, tank/draw/line, tank/font, tank/low-poly/facets, tank/low-poly/light, tank/pixel-art/rows, tank/world/glyphs, tank/picture/canvas, tank/picture/king-picture
+  - → shared/fish, tank/draw/king/crown, tank/draw/king/faceted-crown, tank/draw/king/faceted-skeleton, tank/draw/king/king, tank/draw/fish/line, tank/screen/font, tank/low-poly/facets, tank/low-poly/light, tank/pixel-art/rows, tank/world/glyphs, tank/picture/canvas, tank/picture/king-picture
   - ← tank/picture/picture, tank/picture/sticker
 - **fixture.ts** (110) — A made-up canvas for the tests of what paints a fish's picture and its sticker, in Node: it keeps each shape and each text it is told to ...
   - exports: MadeUpPath, State, Painted, madeUpCanvas, boxOf
   - → tank/world/glyphs, tank/world/sim
-- **king-picture.ts** (106) — The bones of the owner's fish on its picture (docs/adr/0068-the-owner-s-fish.md): what src/styles/tank/king.css draws in the page around ...
+- **king-picture.ts** (107) — The bones of the owner's fish on its picture (docs/adr/0068-the-owner-s-fish.md): what src/styles/tank/king.css draws in the page around ...
   - exports: Spot, SEAM, CrownInks, paintCrown, charactersOf, paintBone
-  - → tank/draw/crown, tank/draw/king, tank/world/glyphs, tank/picture/canvas
+  - → tank/draw/king/crown, tank/draw/king/king, tank/world/glyphs, tank/picture/canvas
   - ← tank/picture/fish-picture
 - **picture.ts** (217) — A fish's picture (docs/design.md, "Downloading a fish"; docs/adr/0037-download-a-fish-as-a-picture.md, docs/adr/0087-share-and-take-a-fis...
   - exports: WATER, paintPicture
-  - → shared/fish, shared/owner, shared/site, core/lang, tank/draw/hues, tank/draw/line, tank/world/chance, tank/world/mix, tank/words, tank/picture/bubble-picture, tank/picture/canvas, tank/picture/fish-picture, tank/picture/postcard, tank/picture/probe, tank/picture/scenery
+  - → shared/fish, shared/owner, shared/site, core/lang, tank/colours/hues, tank/draw/fish/line, tank/world/chance, tank/world/mix, tank/words, tank/picture/bubble-picture, tank/picture/canvas, tank/picture/fish-picture, tank/picture/postcard, tank/picture/probe, tank/picture/scenery
   - ← tank/picture/fish-file
 - **postcard.ts** (245) — A fish's picture to download (docs/design.md, "Downloading a fish"; docs/adr/0037-download-a-fish-as-a-picture.md): the size of a share p...
   - exports: Format, POSTCARD, LAYOUT, TAG, Words, Pose, AIR, drawPose, clearOf, Scenery, drawScenery, shownFrom, Bubble, bubbles, fileName
-  - → shared/name, core/share-image, tank/draw/crown, tank/draw/king, tank/draw/line, tank/pixel-art/rows, tank/world/chance, tank/world/glyphs, tank/world/mix, tank/world/screen-kind, tank/world/sim
-  - ← scripts/clips, scripts/fish-picture, server/picture/draw, tank/card/download, tank/card/take-away, tank/picture/bubble-picture, tank/picture/fish-file, tank/picture/picture, tank/picture/scenery, tank/picture/sticker
+  - → shared/name, core/share-image, tank/draw/king/crown, tank/draw/king/king, tank/draw/fish/line, tank/pixel-art/rows, tank/world/chance, tank/world/glyphs, tank/world/mix, tank/world/screen-kind, tank/world/sim
+  - ← scripts/clips, scripts/fish-picture, server/picture/draw, tank/picture/bubble-picture, tank/picture/fish-file, tank/picture/picture, tank/picture/scenery, tank/picture/sticker, tank/share/download, tank/share/take-away
 - **probe.ts** (38) — The page's colours and font as the browser works them out, for a canvas to take: read on an element out of sight.
   - exports: Probe, withProbe
   - ← tank/picture/picture, tank/picture/scenery, tank/picture/sticker
 - **scenery.ts** (184) — The decor behind a fish on its picture (docs/adr/0087-share-and-take-a-fish-away.md): the tank's own, drawn again for each picture, so th...
   - exports: paintScenery
-  - → tank/draw/light, tank/seabed/compose, tank/seabed/draw, tank/seabed/grid, tank/seabed/seabed, tank/seabed/types, tank/world/chance, tank/world/mix, tank/world/screen-kind, tank/world/sim, tank/picture/canvas, tank/picture/element-picture, tank/picture/postcard, tank/picture/probe
+  - → tank/draw/water/light, tank/seabed/compose, tank/seabed/draw, tank/seabed/grid, tank/seabed/seabed, tank/seabed/types, tank/world/chance, tank/world/mix, tank/world/screen-kind, tank/world/sim, tank/picture/canvas, tank/picture/element-picture, tank/picture/postcard, tank/picture/probe
   - ← tank/picture/picture
 - **sticker.ts** (180) — A fish's sticker (docs/adr/0087-share-and-take-a-fish-away.md): the fish alone on a clear ground, in the same colours whatever the page's...
   - exports: layOut, stampsOf, paintSticker
-  - → tank/draw/chroma, tank/draw/line, tank/world/chance, tank/world/glyphs, tank/world/mix, tank/world/sim, tank/picture/bubble-picture, tank/picture/canvas, tank/picture/fish-picture, tank/picture/postcard, tank/picture/probe
+  - → tank/colours/chroma, tank/draw/fish/line, tank/world/chance, tank/world/glyphs, tank/world/mix, tank/world/sim, tank/picture/bubble-picture, tank/picture/canvas, tank/picture/fish-picture, tank/picture/postcard, tank/picture/probe
   - ← tank/picture/fish-file
 - tests: bubble-picture.test.ts, fish-picture.test.ts, postcard.test.ts, sticker.test.ts
 
@@ -800,150 +806,196 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - **dyes.ts** (58) — Colours for pixel art, drawn, not picked (docs/adr/0030-the-decor-is-generated-from-rules.md): letters that share a hue take one drawn wi...
   - exports: Hues, Dye, Dyed, STRAY, drawHue, colour
   - → tank/world/chance, tank/pixel-art/rows
-  - ← tank/draw/crown, tank/seabed/figures, tank/seabed/looks, tank/seabed/pixels, tank/seabed/tints
+  - ← tank/draw/king/crown, tank/low-poly/tints, tank/seabed/figures/wreck, tank/seabed/looks, tank/seabed/pixels
 - **icons.ts** (182) — The icons in pixels: the maker's (docs/adr/0034-make-a-fish-on-the-fish.md), a die for a fish drawn at random, any of its six faces; a bo...
   - exports: DieFace, DIE_FACES, die, LINK_OUT, PENCIL, WHOLE_FISH, DOWNLOAD, PICTURE, STICKER, TEXT, SHARE, COPY, COPIED, NOT_COPIED, FOOD
   - → tank/pixel-art/rows
-  - ← tank/card/fish-link, tank/card/outcome, tank/card/take-away, tank/maker/maker-fields, tank/maker/maker-stage, tank/panes/feed-button, tank/panes/share-button
+  - ← tank/maker/maker-fields, tank/maker/maker-stage, tank/panes/feed-button, tank/share/fish-link, tank/share/outcome, tank/share/share-button, tank/share/take-away
 - **motifs.ts** (114) — The tank's own pixel motifs (docs/adr/0032-ascii-and-pixel-art-mixed.md): the pixel twins of a bubble, of its pop, of a speck of snow, of...
   - exports: BUBBLE_LINE, speck, bubble, pop, crumb, shred, starRound, star
   - → tank/world/chance, tank/pixel-art/rows
-  - ← tank/draw/bubbles-and-crumbs, tank/draw/current-view, tank/draw/decor, tank/draw/plankton-view, tank/draw/sky-view, tank/draw/star-view, tank/draw/surface-view, tank/picture/bubble-picture, tank/pixel-art/sky
-- **relief.ts** (141) — A drawing in pixels that stands in the visit's light (docs/adr/0085-the-whole-seabed-in-three-styles.md): each pixel has its colour's nam...
-  - exports: Dot, Grain, Relief, toneOf, besideLimb, Stroke, reliefsOf, lit, runsOf
-  - → tank/low-poly/light, tank/low-poly/solids, tank/low-poly/tones, tank/world/chance, tank/pixel-art/rows
-  - ← tank/low-poly/svg, tank/passers/pixels, tank/passers/sketch, tank/seabed/looks, tank/seabed/relief/garden, tank/seabed/relief/growth, tank/seabed/relief/landscape
-- **rows.ts** (48) — Pixel art as rows of letters, top first, '.' clear: what the seabed's figures (src/tank/seabed/figures.ts), its motifs (src/tank/seabed/m...
+  - ← tank/draw/arrival/sky-view, tank/draw/arrival/star-view, tank/draw/water/bubbles-and-crumbs, tank/draw/water/current-view, tank/draw/water/decor, tank/draw/water/plankton-view, tank/draw/water/surface-view, tank/picture/bubble-picture, tank/pixel-art/sky
+- **rows.ts** (48) — Pixel art as rows of letters, top first, '.' clear: what the seabed's figures (src/tank/seabed/figures/), its motifs (src/tank/seabed/mot...
   - exports: Rows, Palette, Pixels, TONES, PIXEL, drawn, pathsOf, clear
-  - ← tank/card/outcome, tank/draw/bubbles-and-crumbs, tank/draw/crown, tank/draw/decor, tank/draw/glyph-element, tank/draw/skeleton, tank/draw/sky-view, tank/draw/surface-view, tank/panes/menu, tank/panes/pill, tank/passers/pixels, tank/passers/sketch, tank/picture/bubble-picture, tank/picture/fish-picture, tank/picture/postcard, tank/pixel-art/cursors, tank/pixel-art/dyes, tank/pixel-art/icons, tank/pixel-art/motifs, tank/pixel-art/relief, tank/pixel-art/sky, tank/pixel-art/svg, tank/pixel-art/weather, tank/seabed/figures, tank/seabed/grid, tank/seabed/looks, tank/seabed/motifs, tank/seabed/pixels, tank/seabed/relief/landscape, tank/seabed/twins
-- **sky.ts** (84) — The arrival's sky in pixels (docs/adr/0084-the-whole-sky-in-three-styles.md), from its shapes (src/tank/world/sky-shapes.ts): a cloud, a ...
+  - ← tank/draw/arrival/sky-view, tank/draw/fish/glyph-element, tank/draw/king/crown, tank/draw/king/skeleton, tank/draw/water/bubbles-and-crumbs, tank/draw/water/decor, tank/draw/water/surface-view, tank/low-poly/relief, tank/panes/menu, tank/panes/pill, tank/passers/draw/pixels, tank/passers/draw/sketch, tank/picture/bubble-picture, tank/picture/fish-picture, tank/picture/postcard, tank/pixel-art/cursors, tank/pixel-art/dyes, tank/pixel-art/icons, tank/pixel-art/motifs, tank/pixel-art/sky, tank/pixel-art/svg, tank/pixel-art/weather, tank/seabed/figures/sheet, tank/seabed/grid, tank/seabed/looks, tank/seabed/motifs, tank/seabed/pixels, tank/seabed/relief/landscape, tank/seabed/twins, tank/share/outcome
+- **sky.ts** (84) — The arrival's sky in pixels (docs/adr/0084-the-whole-sky-in-three-styles.md), from its shapes (src/tank/world/sky/sky-shapes.ts): a cloud...
   - exports: cloud, bird, drop, meteor, round, rainbow
-  - → tank/world/chance, tank/world/sky-shapes, tank/pixel-art/motifs, tank/pixel-art/rows
-  - ← tank/draw/sky-view
+  - → tank/world/chance, tank/world/sky/sky-shapes, tank/pixel-art/motifs, tank/pixel-art/rows
+  - ← tank/draw/arrival/sky-view
 - **svg.ts** (57) — Pixel art in the page (docs/adr/0029-small-creatures-are-pixel-art.md, docs/adr/0032-ascii-and-pixel-art-mixed.md): rows of letters as an...
   - exports: drawing, pixelArt, motifArt
   - → tank/pixel-art/rows
-  - ← tank/draw/bubbles-and-crumbs, tank/draw/constellations-view, tank/draw/current-view, tank/draw/decor, tank/draw/glyph-element, tank/draw/plankton-view, tank/draw/sea-view, tank/draw/sky-view, tank/draw/star-view, tank/draw/surface-view, tank/low-poly/svg, tank/panes/pill, tank/seabed/draw
+  - ← tank/draw/arrival/constellations-view, tank/draw/arrival/sky-view, tank/draw/arrival/star-view, tank/draw/fish/glyph-element, tank/draw/water/bubbles-and-crumbs, tank/draw/water/current-view, tank/draw/water/decor, tank/draw/water/plankton-view, tank/draw/water/sea-view, tank/draw/water/surface-view, tank/low-poly/svg, tank/panes/pill, tank/seabed/draw, tank/seabed/elements
 - **weather.ts** (45) — The weather at the water's surface in pixels (docs/adr/0082-weather-at-the-surface.md): a ring of rain, a floe of ice, their letters tone...
   - exports: ring, floe
   - → tank/world/chance, tank/pixel-art/rows
-  - ← tank/draw/surface-view
-- tests: cursors.test.ts, dyes.test.ts, icons.test.ts, motifs.test.ts, relief.test.ts, sky.test.ts, weather.test.ts
+  - ← tank/draw/water/surface-view
+- tests: cursors.test.ts, dyes.test.ts, icons.test.ts, motifs.test.ts, sky.test.ts, weather.test.ts
+
+## src/tank/screen
+- **bounds.ts** (49) — The tank's room (docs/adr/0018-tank-engine.md): where the fish swim and where bubbles pop, and the page's measures that the world, the dr...
+  - exports: OVERHANG, SURFACE, OUT_BEYOND, bounds
+  - → tank/world/sim
+  - ← tank/arrivals, tank/draw/move, tank/draw/water/current-view, tank/draw/water/decor, tank/draw/water/light, tank/draw/water/plankton-view, tank/passers/passers, tank/screen/measure, tank/seabed/compose, tank/seabed/draw, tank/seabed/seabed, tank/tank
+- **fixture.ts** (14) — What the unit tests of the screen and the device share (screen.test.ts, draw/water/light.test.ts): a made-up matchMedia that reads the me...
+  - exports: mediaOf
+- **font.ts** (33) — The page's font, waited for, though not for ever (docs/adr/0072-the-page-waits-for-nothing-for-ever.md): on a weak network one file may h...
+  - exports: FONT_WAIT, wait, fontIn, styledBy
+  - ← tank/picture/fish-picture, tank/share/share-button, tank/tank
+- **measure.ts** (49) — The page's measures of the tank's room (docs/adr/0018-tank-engine.md): the water the bar's controls float on, where the seabed lets bubbl...
+  - exports: barOver, ventsIn, boxOf
+  - → tank/screen/bounds, tank/world/sim
+  - ← tank/tank
+- **screen.ts** (17) — Phone or wide screen: on a phone the tank shows fewer, smaller things, and src/styles/tank/motion-and-phone.css hides part of the decor a...
+  - exports: screen, device
+  - → tank/world/screen-kind
+  - ← tank/draw/fish/fish-sizes, tank/draw/water/current-view, tank/draw/water/decor, tank/draw/water/light, tank/draw/water/plankton-view, tank/passers/murk, tank/passers/passers, tank/seabed/seabed, tank/tank
+- tests: bounds.test.ts, font.test.ts, screen.test.ts
 
 ## src/tank/seabed
 - **budget.ts** (171) — How much the seabed holds, per screen (docs/adr/0028-the-seabed-is-drawn-at-random.md): every count, size and chance of a piece the compo...
   - exports: Budget, BUDGET
   - → tank/world/chance, tank/world/screen-kind
-  - ← tank/seabed/compose, tank/seabed/ground, tank/seabed/scenes
-- **compose.ts** (279) — The seabed, drawn at random for each visit (docs/adr/0028-the-seabed-is-drawn-at-random.md): sand of a drawn kind, a few scenes spread al...
+  - ← tank/seabed/compose, tank/seabed/ground, tank/seabed/parts
+- **compose.ts** (268) — The seabed, drawn at random for each visit (docs/adr/0028-the-seabed-is-drawn-at-random.md): sand of a drawn kind, a few scenes spread al...
   - exports: composeSeabed, livingOf
-  - → shared/json, tank/bounds, tank/world/screen-kind, tank/world/sim, tank/world/chance, tank/world/mix, tank/seabed/low-poly/motifs, tank/seabed/motifs, tank/seabed/budget, tank/seabed/grid, tank/seabed/ground, tank/seabed/looks, tank/seabed/pieces, tank/seabed/scenes, tank/seabed/types
+  - → shared/json, tank/screen/bounds, tank/world/screen-kind, tank/world/sim, tank/world/chance, tank/world/mix, tank/seabed/low-poly/motifs, tank/seabed/motifs, tank/seabed/budget, tank/seabed/grid, tank/seabed/ground, tank/seabed/looks, tank/seabed/pieces, tank/seabed/parts, tank/seabed/reef, tank/seabed/scenes, tank/seabed/types
   - ← tank/picture/scenery, tank/seabed/seabed
-- **crab.ts** (187) — The crab (docs/adr/0028-the-seabed-is-drawn-at-random.md): it crosses the floor a step a column, in bursts with short rests, stops longer...
-  - exports: startCrab
-  - → ui/motion, tank/world/chance, tank/seabed/draw, tank/seabed/grazing
-  - ← tank/seabed/life
-- **crawler.ts** (153) — The snails and the shrimps on the sand (docs/adr/0086-the-water-is-alive.md): each roams a little way the way it faces and back, resting ...
-  - exports: Crawling, startCrawler
-  - → ui/motion, tank/world/chance, tank/world/easing, tank/world/sim, tank/seabed/grazing
-  - ← tank/seabed/draw, tank/seabed/life
-- **draw.ts** (481) — Puts a composed seabed (compose.ts) in the page (docs/adr/0028-the-seabed-is-drawn-at-random.md): the still characters as one block of te...
-  - exports: Posed, DrawnSeabed, SeabedParts, art, drawSeabed
-  - → tank/bounds, tank/draw/current-view, tank/seabed/types, tank/seabed/crawler, tank/seabed/grazing, tank/seabed/grid, tank/seabed/pieces, tank/seabed/twins, tank/seabed/looks, tank/low-poly/svg, tank/pixel-art/svg, tank/world/sim
-  - ← tank/draw/decor, tank/picture/scenery, tank/seabed/crab, tank/seabed/life, tank/seabed/seabed
-- **figures.ts** (1221) — The seabed's small creatures and things in pixel art (docs/adr/0045-pixel-creatures-from-rules.md), each drawn on the spot from its rules...
-  - exports: SHAPES, cockle, spiral, scallop, clam, urchin, anchor, snail, hermit, crab, seahorse, shrimp, bottle, chest, pebbles
-  - → shared/json, tank/world/chance, tank/pixel-art/rows, tank/pixel-art/dyes, tank/seabed/pixels
-  - ← tank/seabed/things
-- **fixture.ts** (87) — What the unit tests of the seabed's life share (life.test.ts, crab.test.ts, crawler.test.ts): made-up elements and animations, without a ...
-  - exports: Motion, Part, FRAME, placeOf, FREE, play
-  - → tank/seabed/grazing
-- **grazing.ts** (65) — What lives on the sand and eats the crumbs the fish leave there (docs/adr/0086-the-water-is-alive.md): which crumbs are within its reach,...
-  - exports: Spot, Way, Morsel, Grazed, Grazer, whim, reaches
-  - → tank/world/chance, tank/seabed/grid
-  - ← tank/seabed/crab, tank/seabed/crawler, tank/seabed/draw, tank/seabed/fixture, tank/seabed/life, tank/seabed/seabed
+- **draw.ts** (360) — Puts a composed seabed (compose.ts) in the page (docs/adr/0028-the-seabed-is-drawn-at-random.md): the still characters as one block of te...
+  - exports: Posed, DrawnSeabed, Leaning, SeabedParts, drawSeabed
+  - → tank/screen/bounds, tank/low-poly/svg, tank/pixel-art/svg, tank/world/sim, tank/seabed/elements, tank/seabed/grid, tank/seabed/life/crawler, tank/seabed/life/grazing, tank/seabed/looks, tank/seabed/pieces, tank/seabed/twins, tank/seabed/types
+  - ← tank/draw/water/current-view, tank/draw/water/decor, tank/picture/scenery, tank/seabed/life/crab, tank/seabed/life/life, tank/seabed/seabed, tank/water-life
+- **elements.ts** (135) — The seabed's characters and drawings as elements of the page (docs/adr/0028-the-seabed-is-drawn-at-random.md): a block of text, a thing i...
+  - exports: Styled, Place, stand, placed, art, litArt, fill, mass, placedArt, firstShown, stepsOf, glyph
+  - → tank/low-poly/svg, tank/pixel-art/svg, tank/seabed/grid, tank/seabed/looks
+  - ← tank/draw/water/decor, tank/seabed/draw
 - **grid.ts** (114) — The seabed's drawings: characters on a grid, each with the classes that colour it (src/styles/seabed.css) and, for a living thing, a hue ...
   - exports: GRID, FITS, COLUMN, CellMotif, Cell, Sprite, space, blank, art, widthOf, textOf, hasClass, tinted, edge, trimmed, narrowed
   - → tank/low-poly/motifs, tank/pixel-art/rows
-  - ← tank/draw/decor, tank/picture/scenery, tank/seabed/compose, tank/seabed/draw, tank/seabed/grazing, tank/seabed/ground, tank/seabed/looks, tank/seabed/low-poly/garden, tank/seabed/low-poly/landscape, tank/seabed/pieces, tank/seabed/relief/landscape, tank/seabed/scenes, tank/seabed/seabed, tank/seabed/twins, tank/seabed/types
+  - ← tank/draw/water/decor, tank/picture/scenery, tank/seabed/compose, tank/seabed/draw, tank/seabed/elements, tank/seabed/ground, tank/seabed/life/grazing, tank/seabed/looks, tank/seabed/low-poly/garden, tank/seabed/low-poly/landscape, tank/seabed/parts, tank/seabed/pieces, tank/seabed/reef, tank/seabed/relief/landscape, tank/seabed/scenes, tank/seabed/seabed, tank/seabed/twins, tank/seabed/types
 - **ground.ts** (207) — The sand the seabed's pieces lie on (docs/adr/0028-the-seabed-is-drawn-at-random.md): a grid of characters with the sand's surface line a...
   - exports: Ground, createGround, farDunes
   - → tank/world/sim, tank/world/chance, tank/seabed/budget, tank/seabed/grid
-  - ← tank/seabed/compose, tank/seabed/scenes
-- **life.ts** (199) — The seabed's life (docs/adr/0028-the-seabed-is-drawn-at-random.md): what the composer let move does, each at its own tempo, by Web Animat...
-  - exports: Life, startLife
-  - → ui/motion, tank/world/chance, tank/seabed/crab, tank/seabed/crawler, tank/seabed/draw, tank/seabed/grazing, tank/seabed/types
-  - ← tank/seabed/seabed
+  - ← tank/seabed/compose, tank/seabed/parts
 - **looks.ts** (93) — The seabed's creatures, plants and things as one floor shows them, in either style they are drawn in: in pixels, a figure (pixels.ts) or,...
   - exports: Thing, Paints, Painted, Shaded, Look, ROAM, dress, facesLeft, pose, sizeOf, cellsOf
-  - → tank/world/chance, tank/low-poly/solids, tank/low-poly/tones, tank/pixel-art/dyes, tank/pixel-art/relief, tank/pixel-art/rows, tank/seabed/grid, tank/seabed/low-poly/model, tank/seabed/tints, tank/seabed/pixels, tank/seabed/relief/growth
-  - ← tank/draw/decor, tank/seabed/compose, tank/seabed/draw, tank/seabed/scenes, tank/seabed/twins, tank/seabed/types
+  - → tank/world/chance, tank/low-poly/solids, tank/low-poly/tones, tank/pixel-art/dyes, tank/low-poly/relief, tank/pixel-art/rows, tank/seabed/grid, tank/seabed/low-poly/model, tank/low-poly/tints, tank/seabed/pixels, tank/seabed/relief/growth
+  - ← tank/draw/water/decor, tank/seabed/compose, tank/seabed/draw, tank/seabed/elements, tank/seabed/parts, tank/seabed/reef, tank/seabed/twins, tank/seabed/types
 - **motifs.ts** (91) — The seabed's pixel motifs (docs/adr/0032-ascii-and-pixel-art-mixed.md): the pixel twins of single characters, a bead, a star, a flower, a...
   - exports: bead, star, flower, bud, shell, plume, eyes
   - → tank/world/chance, tank/pixel-art/rows
-  - ← tank/seabed/compose, tank/seabed/scenes, tank/seabed/twins
+  - ← tank/seabed/compose, tank/seabed/parts, tank/seabed/reef, tank/seabed/twins
+- **parts.ts** (273) — What the seabed's scenes are made of, and what lies on the open sand between them (docs/adr/0028-the-seabed-is-drawn-at-random.md): coral...
+  - exports: Lay, DRAWN, Part, Coral, BUSH, FAN, TUBES, hue, alive, made, centred, coral, tuft, flowerBed, star, posy, trinketPart, prop, creature, shrimpPart, ANEMONE, anemone, anemoneBed
+  - → tank/world/chance, tank/seabed/budget, tank/seabed/types, tank/seabed/grid, tank/seabed/ground, tank/world/glyphs, tank/world/mix, tank/seabed/low-poly/garden, tank/seabed/low-poly/landscape, tank/seabed/low-poly/model, tank/seabed/relief/garden, tank/seabed/relief/landscape, tank/seabed/motifs, tank/seabed/pieces, tank/seabed/looks, tank/seabed/things, tank/seabed/twins
+  - ← tank/seabed/compose, tank/seabed/reef, tank/seabed/scenes
 - **pieces.ts** (397) — The seabed's still pieces (docs/adr/0028-the-seabed-is-drawn-at-random.md): each a recognisable shape whose size, details and characters ...
   - exports: scaled, bySize, Rock, rock, bush, fan, TubeShape, tubeShape, tubes, Flowers, flowers, grass, starfish, trinket, turns, stalk, AnemoneShape, anemoneShape, anglesOf, PLUME_IN, eyes
   - → tank/world/chance, tank/world/glyphs, tank/seabed/grid
-  - ← tank/draw/decor, tank/seabed/compose, tank/seabed/draw, tank/seabed/low-poly/garden, tank/seabed/low-poly/landscape, tank/seabed/plants, tank/seabed/relief/landscape, tank/seabed/scenes, tank/seabed/twins, tank/seabed/types
-- **pixels.ts** (27) — The seabed's small creatures and things in pixel art (docs/adr/0029-small-creatures-are-pixel-art.md): what a figure of square pixels is,...
+  - ← tank/draw/water/decor, tank/seabed/compose, tank/seabed/draw, tank/seabed/low-poly/garden, tank/seabed/low-poly/landscape, tank/seabed/parts, tank/seabed/plants, tank/seabed/reef, tank/seabed/relief/landscape, tank/seabed/twins, tank/seabed/types
+- **pixels.ts** (30) — The seabed's small creatures and things in pixel art (docs/adr/0029-small-creatures-are-pixel-art.md): what a figure of square pixels is,...
   - exports: Figure, rowsOf, figureSize
   - → tank/pixel-art/dyes, tank/pixel-art/rows
-  - ← tank/seabed/figures, tank/seabed/looks, tank/seabed/things, tank/seabed/twins
+  - ← tank/seabed/figures/animals, tank/seabed/figures/shells, tank/seabed/figures/shrimp, tank/seabed/figures/wreck, tank/seabed/looks, tank/seabed/things, tank/seabed/twins
 - **plants.ts** (212) — The shapes of what grows on the seabed, drawn from rules and ranges (docs/adr/0030-the-decor-is-generated-from-rules.md): a stalk of kelp...
   - exports: kelp, grass, coral, seaFan, Flower, seaFlowers
   - → tank/low-poly/solids, tank/world/chance, tank/seabed/pieces
   - ← tank/seabed/low-poly/garden, tank/seabed/low-poly/landscape, tank/seabed/relief/garden, tank/seabed/relief/landscape
-- **scenes.ts** (586) — The seabed's scenes (docs/adr/0028-the-seabed-is-drawn-at-random.md): a reef, a coral garden, a wreck and a meadow, each a group of piece...
-  - exports: Lay, Part, made, star, posy, trinketPart, creature, shrimpPart, ANEMONE, anemoneBed, reef, garden, wreck, meadow
-  - → tank/world/sim, tank/world/chance, tank/seabed/budget, tank/seabed/types, tank/seabed/grid, tank/seabed/ground, tank/world/glyphs, tank/world/mix, tank/seabed/low-poly/garden, tank/seabed/low-poly/landscape, tank/seabed/low-poly/model, tank/seabed/low-poly/motifs, tank/seabed/tints, tank/seabed/relief/garden, tank/seabed/relief/landscape, tank/seabed/motifs, tank/seabed/pieces, tank/seabed/looks, tank/seabed/things, tank/seabed/twins
+- **reef.ts** (237) — The seabed's reef (docs/adr/0028-the-seabed-is-drawn-at-random.md): its rocks, and what grows and lives on them, behind them and at their...
+  - exports: reef
+  - → tank/world/sim, tank/world/chance, tank/seabed/types, tank/seabed/grid, tank/world/glyphs, tank/world/mix, tank/seabed/low-poly/garden, tank/seabed/low-poly/landscape, tank/seabed/low-poly/model, tank/seabed/low-poly/motifs, tank/low-poly/tints, tank/seabed/relief/landscape, tank/seabed/motifs, tank/seabed/pieces, tank/seabed/looks, tank/seabed/parts
   - ← tank/seabed/compose
-- **seabed.ts** (83) — The seabed (docs/adr/0028-the-seabed-is-drawn-at-random.md): composed at random once per visit (compose.ts), drawn in place of the floor ...
+- **scenes.ts** (91) — The seabed's other scenes (docs/adr/0028-the-seabed-is-drawn-at-random.md): a coral garden, a wreck and a meadow, each a row of parts (pa...
+  - exports: garden, wreck, meadow
+  - → tank/world/chance, tank/seabed/grid, tank/seabed/parts
+  - ← tank/seabed/compose
+- **seabed.ts** (82) — The seabed (docs/adr/0028-the-seabed-is-drawn-at-random.md): composed at random once per visit (compose.ts), drawn in place of the floor ...
   - exports: SeabedHandle, measureCell, startSeabed
-  - → tank/bounds, tank/draw/current-view, tank/world/sim, tank/screen, tank/world/chance, tank/seabed/compose, tank/seabed/draw, tank/seabed/grazing, tank/seabed/grid, tank/seabed/life, tank/world/mix
-  - ← tank/picture/scenery, tank/tank, tank/water-life
-- **things.ts** (34) — The seabed's creatures and things that are drawn, each in both its styles: a figure in pixels (docs/adr/0029-small-creatures-are-pixel-ar...
+  - → tank/screen/bounds, tank/world/sim, tank/screen/screen, tank/world/chance, tank/seabed/compose, tank/seabed/draw, tank/seabed/life/grazing, tank/seabed/grid, tank/seabed/life/life, tank/world/mix
+  - ← tank/late-scripts, tank/picture/scenery, tank/tank, tank/water-life
+- **things.ts** (37) — The seabed's creatures and things that are drawn, each in both its styles: a figure in pixels (docs/adr/0029-small-creatures-are-pixel-ar...
   - exports: THINGS, Kind, drawThing
-  - → tank/world/chance, tank/seabed/figures, tank/seabed/low-poly/animals, tank/seabed/low-poly/model, tank/seabed/low-poly/shells, tank/seabed/low-poly/wreck, tank/seabed/pixels
-  - ← tank/seabed/scenes
-- **tints.ts** (165) — The colours of what takes the visit's light on the seabed, in low poly (docs/adr/0076-low-poly-on-the-seabed.md) or in pixels (docs/adr/0...
-  - exports: Tint, tintsOf
-  - → tank/world/chance, tank/low-poly/tones, tank/pixel-art/dyes
-  - ← tank/draw/murk-view, tank/passers/characters, tank/passers/dye, tank/passers/facets, tank/passers/ink, tank/passers/parts, tank/passers/passers, tank/passers/pixels, tank/seabed/looks, tank/seabed/low-poly/animals, tank/seabed/low-poly/garden, tank/seabed/low-poly/landscape, tank/seabed/low-poly/model, tank/seabed/low-poly/shells, tank/seabed/relief/garden, tank/seabed/relief/growth, tank/seabed/relief/landscape, tank/seabed/scenes, tank/seabed/twins
+  - → tank/world/chance, tank/seabed/figures/animals, tank/seabed/figures/shells, tank/seabed/figures/shrimp, tank/seabed/figures/wreck, tank/seabed/low-poly/animals, tank/seabed/low-poly/model, tank/seabed/low-poly/shells, tank/seabed/low-poly/wreck, tank/seabed/pixels
+  - ← tank/seabed/parts
 - **twins.ts** (207) — The seabed's twins (docs/adr/0032-ascii-and-pixel-art-mixed.md): what may be drawn in characters or in pixels, or in characters with some...
   - exports: countOf, withMotifs, mixedWith, StarShape, starShape, starFigure, tubeFigure, tentacle, core, AnemoneDrawing, anemoneDrawing
-  - → tank/world/chance, tank/world/mix, tank/pixel-art/rows, tank/seabed/grid, tank/seabed/low-poly/garden, tank/seabed/tints, tank/seabed/looks, tank/seabed/motifs, tank/seabed/pieces, tank/seabed/pixels
-  - ← tank/seabed/draw, tank/seabed/scenes, tank/seabed/types
-- **types.ts** (72) — The seabed's shapes, shared by the composer that draws a floor (compose.ts), its scenes (scenes.ts) and what draws and moves it (draw.ts,...
+  - → tank/world/chance, tank/world/mix, tank/pixel-art/rows, tank/seabed/grid, tank/seabed/low-poly/garden, tank/low-poly/tints, tank/seabed/looks, tank/seabed/motifs, tank/seabed/pieces, tank/seabed/pixels
+  - ← tank/seabed/draw, tank/seabed/parts, tank/seabed/types
+- **types.ts** (73) — The seabed's shapes, shared by the composer that draws a floor (compose.ts), its scenes (parts.ts, reef.ts, scenes.ts) and what draws and...
   - exports: Living, Creature, Seabed
   - → tank/seabed/grid, tank/seabed/pieces, tank/seabed/looks, tank/seabed/twins
-  - ← tank/picture/scenery, tank/seabed/compose, tank/seabed/draw, tank/seabed/life, tank/seabed/scenes
-- tests: compose.test.ts, crab.test.ts, crawler.test.ts, figures.test.ts, grid.test.ts, ground.test.ts, life.test.ts, looks.test.ts, motifs.test.ts, pieces.test.ts, twins.test.ts
+  - ← tank/picture/scenery, tank/seabed/compose, tank/seabed/draw, tank/seabed/life/life, tank/seabed/parts, tank/seabed/reef
+- tests: compose.test.ts, grid.test.ts, ground.test.ts, looks.test.ts, motifs.test.ts, pieces.test.ts, twins.test.ts
+
+## src/tank/seabed/figures
+- **animals.ts** (329) — The creatures of the sand in pixel art, each drawn from its rules, its poses from the same drawn sizes, so one that moves stays itself: a...
+  - exports: SHAPES, snail, hermit, crab, seahorse
+  - → tank/world/chance, tank/seabed/pixels, tank/seabed/figures/shells, tank/seabed/figures/sheet
+  - ← tank/seabed/things
+- **sheet.ts** (104) — Where the seabed's figures in pixels are drawn: a sheet of pixels by where they lie, and what is done on it, an outline round what it hol...
+  - exports: Sheet, spot, where, ring, painted, mirrored, framed, moved, over, coil
+  - → tank/world/chance, tank/pixel-art/rows
+  - ← tank/seabed/figures/animals, tank/seabed/figures/shells, tank/seabed/figures/shrimp, tank/seabed/figures/wreck
+- **shells.ts** (310) — What lies on the sand in pixel art, each drawn from its rules: a cockle, a spiral shell, a scallop, a clam that opens on its pearl, an ur...
+  - exports: SHAPES, cockle, spiralShell, spiral, scallop, clam, urchin, pebbles
+  - → tank/world/chance, tank/seabed/pixels, tank/seabed/figures/sheet
+  - ← tank/seabed/figures/animals, tank/seabed/things
+- **shrimp.ts** (298) — The shrimp of the seabed in pixel art (docs/adr/0049-a-cuter-shrimp-that-walks-on-its-legs.md), long, a little curled or curled up, on it...
+  - exports: SHAPES, shrimp
+  - → shared/json, tank/world/chance, tank/seabed/pixels, tank/seabed/figures/sheet
+  - ← tank/seabed/things
+- **wreck.ts** (223) — What was lost at sea, in pixel art, each drawn from its rules: an anchor, a bottle and a treasure chest.
+  - exports: SHAPES, anchor, bottle, chest
+  - → tank/world/chance, tank/pixel-art/dyes, tank/seabed/pixels, tank/seabed/figures/sheet
+  - ← tank/seabed/things
+- tests: figures.test.ts
+
+## src/tank/seabed/life
+- **crab.ts** (187) — The crab (docs/adr/0028-the-seabed-is-drawn-at-random.md): it crosses the floor a step a column, in bursts with short rests, stops longer...
+  - exports: startCrab
+  - → ui/motion, tank/world/chance, tank/seabed/draw, tank/seabed/life/grazing
+  - ← tank/seabed/life/life
+- **crawler.ts** (153) — The snails and the shrimps on the sand (docs/adr/0086-the-water-is-alive.md): each roams a little way the way it faces and back, resting ...
+  - exports: Crawling, startCrawler
+  - → ui/motion, tank/world/chance, tank/world/easing, tank/world/sim, tank/seabed/life/grazing
+  - ← tank/seabed/draw, tank/seabed/life/life
+- **fixture.ts** (87) — What the unit tests of the seabed's life share (life.test.ts, crab.test.ts, crawler.test.ts): made-up elements and animations, without a ...
+  - exports: Motion, Part, FRAME, placeOf, FREE, play
+  - → tank/seabed/life/grazing
+- **grazing.ts** (65) — What lives on the sand and eats the crumbs the fish leave there (docs/adr/0086-the-water-is-alive.md): which crumbs are within its reach,...
+  - exports: Spot, Way, Morsel, Grazed, Grazer, whim, reaches
+  - → tank/world/chance, tank/seabed/grid
+  - ← tank/seabed/draw, tank/seabed/life/crab, tank/seabed/life/crawler, tank/seabed/life/fixture, tank/seabed/life/life, tank/seabed/seabed
+- **life.ts** (199) — The seabed's life (docs/adr/0028-the-seabed-is-drawn-at-random.md): what the composer let move does, each at its own tempo, by Web Animat...
+  - exports: Life, startLife
+  - → ui/motion, tank/world/chance, tank/seabed/life/crab, tank/seabed/life/crawler, tank/seabed/draw, tank/seabed/life/grazing, tank/seabed/types
+  - ← tank/seabed/seabed
+- tests: crab.test.ts, crawler.test.ts, life.test.ts
 
 ## src/tank/seabed/low-poly
 - **animals.ts** (459) — The seabed's animals in low poly (docs/adr/0076-low-poly-on-the-seabed.md): a crab, a hermit crab, a shrimp, a snail, a seahorse, each dr...
   - exports: crab, hermit, shrimp, snail, seahorse
-  - → tank/low-poly/solids, tank/world/chance, tank/seabed/low-poly/model, tank/seabed/tints, tank/seabed/low-poly/shells
+  - → tank/low-poly/solids, tank/world/chance, tank/seabed/low-poly/model, tank/low-poly/tints, tank/seabed/low-poly/shells
   - ← tank/seabed/things
 - **garden.ts** (319) — What grows on the seabed, in low poly (docs/adr/0076-low-poly-on-the-seabed.md): a starfish, corals that branch, sea fans, sponge tubes, ...
   - exports: starfish, coral, seaFan, tubes, seaFlowers, worm, FacetedAnemone, anemone
-  - → tank/low-poly/solids, tank/world/chance, tank/seabed/grid, tank/seabed/pieces, tank/seabed/plants, tank/seabed/low-poly/model, tank/seabed/tints
-  - ← tank/seabed/scenes, tank/seabed/twins
+  - → tank/low-poly/solids, tank/world/chance, tank/seabed/grid, tank/seabed/pieces, tank/seabed/plants, tank/seabed/low-poly/model, tank/low-poly/tints
+  - ← tank/seabed/parts, tank/seabed/reef, tank/seabed/twins
 - **landscape.ts** (155) — The seabed's landscape in low poly (docs/adr/0076-low-poly-on-the-seabed.md): a rock with its cave, a stalk of kelp, a tuft of grass, eac...
   - exports: cutRock, kelp, grass
-  - → tank/low-poly/solids, tank/world/chance, tank/seabed/grid, tank/seabed/pieces, tank/seabed/plants, tank/seabed/low-poly/model, tank/seabed/tints
-  - ← tank/draw/decor, tank/seabed/scenes
+  - → tank/low-poly/solids, tank/world/chance, tank/seabed/grid, tank/seabed/pieces, tank/seabed/plants, tank/seabed/low-poly/model, tank/low-poly/tints
+  - ← tank/draw/water/decor, tank/seabed/parts, tank/seabed/reef
 - **model.ts** (133) — A thing of the seabed in low poly (docs/adr/0076-low-poly-on-the-seabed.md): its poses as flat faces in space, in its tints (tints.ts), a...
   - exports: Faces, Model, framed, limbsOf, rooted, solidOf, strip, FLAT, column, stone, eye
-  - → tank/low-poly/motifs, tank/low-poly/solids, tank/world/chance, tank/seabed/tints
-  - ← tank/passers/facets, tank/seabed/looks, tank/seabed/low-poly/animals, tank/seabed/low-poly/garden, tank/seabed/low-poly/landscape, tank/seabed/low-poly/shells, tank/seabed/low-poly/wreck, tank/seabed/scenes, tank/seabed/things
+  - → tank/low-poly/motifs, tank/low-poly/solids, tank/world/chance, tank/low-poly/tints
+  - ← tank/passers/draw/facets, tank/seabed/looks, tank/seabed/low-poly/animals, tank/seabed/low-poly/garden, tank/seabed/low-poly/landscape, tank/seabed/low-poly/shells, tank/seabed/low-poly/wreck, tank/seabed/parts, tank/seabed/reef, tank/seabed/things
 - **motifs.ts** (63) — The seabed's low poly motifs (docs/adr/0076-low-poly-on-the-seabed.md): the twins of a few single characters, as the pixel ones are (src/...
   - exports: pebble, shell, eyes
   - → tank/world/chance, tank/low-poly/motifs, tank/low-poly/solids, tank/seabed/low-poly/shells
-  - ← tank/seabed/compose, tank/seabed/scenes
+  - ← tank/seabed/compose, tank/seabed/reef
 - **shells.ts** (333) — The seabed's shells in low poly (docs/adr/0076-low-poly-on-the-seabed.md): a coil and a spire, on a back or on the sand, a clam, a scallo...
   - exports: coil, spire, spiral, fan, scallop, cockle, clam, urchin, pebbles
-  - → tank/low-poly/solids, tank/world/chance, tank/seabed/low-poly/model, tank/seabed/tints
+  - → tank/low-poly/solids, tank/world/chance, tank/seabed/low-poly/model, tank/low-poly/tints
   - ← tank/seabed/low-poly/animals, tank/seabed/low-poly/motifs, tank/seabed/things
 - **wreck.ts** (258) — What a wreck left, in low poly (docs/adr/0076-low-poly-on-the-seabed.md): a bottle, an anchor, a treasure chest, each drawn from rules an...
   - exports: bottle, anchor, chest
@@ -954,98 +1006,102 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 ## src/tank/seabed/relief
 - **garden.ts** (155) — Corals that branch, sea fans and sea flowers in pixels (docs/adr/0085-the-whole-seabed-in-three-styles.md), each drawn from rules and ran...
   - exports: coral, seaFan, seaFlowers
-  - → tank/low-poly/solids, tank/pixel-art/relief, tank/world/chance, tank/seabed/tints, tank/seabed/plants, tank/seabed/relief/growth
-  - ← tank/seabed/scenes
+  - → tank/low-poly/solids, tank/low-poly/relief, tank/world/chance, tank/low-poly/tints, tank/seabed/plants, tank/seabed/relief/growth
+  - ← tank/seabed/parts
 - **growth.ts** (63) — What grows on the seabed, in pixels that take the visit's light (docs/adr/0085-the-whole-seabed-in-three-styles.md): its poses as reliefs...
   - exports: Growth, grown, fineStrokes, foldedStrokes, strokesOf
-  - → tank/low-poly/solids, tank/pixel-art/relief, tank/world/chance, tank/seabed/tints
+  - → tank/low-poly/solids, tank/low-poly/relief, tank/world/chance, tank/low-poly/tints
   - ← tank/seabed/looks, tank/seabed/relief/garden, tank/seabed/relief/landscape
 - **landscape.ts** (218) — The seabed's landscape in pixels (docs/adr/0085-the-whole-seabed-in-three-styles.md): a rock with its cave, a stalk of kelp, a tuft of gr...
   - exports: carveRock, kelp, grass
-  - → tank/low-poly/solids, tank/pixel-art/relief, tank/pixel-art/rows, tank/world/chance, tank/seabed/grid, tank/seabed/tints, tank/seabed/pieces, tank/seabed/plants, tank/seabed/relief/growth
-  - ← tank/draw/decor, tank/seabed/scenes
+  - → tank/low-poly/solids, tank/low-poly/relief, tank/pixel-art/rows, tank/world/chance, tank/seabed/grid, tank/low-poly/tints, tank/seabed/pieces, tank/seabed/plants, tank/seabed/relief/growth
+  - ← tank/draw/water/decor, tank/seabed/parts, tank/seabed/reef
 - tests: landscape.test.ts, plants.test.ts
 
+## src/tank/share
+- **download.ts** (37) — Taking a fish away in a file (docs/design.md, "Downloading a fish"; docs/adr/0037-download-a-fish-as-a-picture.md): saved through a link ...
+  - exports: fetchPainter, fishFile, downloadFish
+  - → shared/fish, core/lang, tank/picture/postcard, tank/picture/fish-file
+  - ← tank/share/share-button, tank/share/take-away
+- **fish-link.ts** (36) — A link to a fish (docs/adr/0039-a-link-to-a-fish.md): the address of its page in the visitor's language, `/fish/42` (src/core/fish-page.t...
+  - exports: fishLink, linkedNumber, linkCopier
+  - → shared/fish-number, core/fish-page, core/lang, tank/pixel-art/icons, i18n/dictionaries, tank/share/outcome
+  - ← tank/card/card, tank/list/list, tank/share/share-button, tank/share/take-away, tank/tank
+- **fish-text.ts** (32) — A fish as text, to paste in a message (docs/adr/0087-share-and-take-a-fish-away.md): its line of characters, facing either way, with a fe...
+  - exports: fishText
+  - → shared/fish, core/lang, tank/draw/fish/line, tank/world/chance, tank/world/glyphs, tank/words
+  - ← tank/share/take-away
+- **outcome.ts** (40) — What became of a press on a button that copies or saves a fish: a tick a moment in place of its icon, or a cross, and said too.
+  - exports: briefly, outcome, copyText
+  - → tank/panes/pill, tank/pixel-art/icons, tank/pixel-art/rows
+  - ← tank/card/card, tank/list/list, tank/share/fish-link, tank/share/share-button, tank/share/take-away
+- **share-button.ts** (111) — Showing the fish just made to someone (docs/design.md, "Making a fish"; docs/adr/0073-share-the-fish-just-made.md, docs/adr/0087-share-an...
+  - exports: shareParts, Share, createShare
+  - → shared/fish, core/lang, ui/parts, tank/share/download, tank/share/fish-link, tank/share/outcome, tank/share/take-away, tank/screen/font, tank/pixel-art/icons, tank/words, tank/panes/pane, tank/panes/pill
+  - ← tank/status-lines, tank/tank-parts
+- **take-away.ts** (66) — Taking a fish away (docs/design.md, "Downloading a fish"; docs/adr/0087-share-and-take-a-fish-away.md): what a Download button opens, whe...
+  - exports: offerToTake
+  - → shared/fish, core/lang, i18n/dictionaries, tank/panes/menu, tank/panes/pane, tank/pixel-art/icons, tank/words, tank/share/download, tank/share/fish-link, tank/share/fish-text, tank/share/outcome, tank/picture/postcard
+  - ← tank/card/card, tank/list/list, tank/share/share-button
+- tests: fish-link.test.ts, fish-text.test.ts, outcome.test.ts, share-button.test.ts
+
 ## src/tank/world
-- **cast.ts** (256) — Who swims (docs/adr/0018-tank-engine.md): the visitor's own fish and the newest always, the others drawn from the latest fish the API sen...
-  - exports: Dressed, Member, isNamed, MIDDLE, stranger, firstCast, arrival, joining, bringing, nextSwap, relief, span, newsOf
-  - → shared/api, shared/fish, shared/owner, tank/world/chance, tank/world/sim
-  - ← tank/arrivals, tank/attention-fixture, tank/attention, tank/card/card, tank/card/facts, tank/draw/fish-sizes, tank/draw/render, tank/list/list, tank/list/report, tank/list/search, tank/own, tank/pointer, tank/tank, tank/words, tank/world/school, tests/fixtures
 - **chance.ts** (91) — Chance for the whole tank: a seeded generator, so one seed gives one tank, and the few ways it is drawn from.
   - exports: seeded, Random, between, Range, within, drawCount, drawNear, drawWeighted, drawUpTo, drawSeed, drawOne, mapAll, shuffled
-  - ← e2e/picture, server/picture/draw, tank/card/fish-text, tank/draw/bubbles-and-crumbs, tank/draw/constellations-view, tank/draw/crown, tank/draw/current-view, tank/draw/decor, tank/draw/descent-view, tank/draw/faceted-crown, tank/draw/faceted-skeleton, tank/draw/king, tank/draw/light, tank/draw/line, tank/draw/murk-view, tank/draw/plankton-view, tank/draw/sea-view, tank/draw/skeleton, tank/draw/sky-view, tank/draw/star-view, tank/draw/surface-view, tank/low-poly/light, tank/low-poly/motifs, tank/low-poly/sky, tank/low-poly/solids, tank/low-poly/weather, tank/maker/colours, tank/maker/maker-fields, tank/maker/maker-stage, tank/news, tank/panes/hint, tank/passers/clouds, tank/passers/crossing, tank/passers/facets, tank/passers/habits, tank/passers/ink, tank/passers/jellyfish, tank/passers/octopus, tank/passers/passers, tank/passers/shrimp, tank/passers/sketch, tank/passers/talk, tank/passers/turtle, tank/passers/visits, tank/picture/picture, tank/picture/postcard, tank/picture/scenery, tank/picture/sticker, tank/pixel-art/dyes, tank/pixel-art/motifs, tank/pixel-art/relief, tank/pixel-art/sky, tank/pixel-art/weather, tank/seabed/budget, tank/seabed/compose, tank/seabed/crab, tank/seabed/crawler, tank/seabed/figures, tank/seabed/grazing, tank/seabed/ground, tank/seabed/life, tank/seabed/looks, tank/seabed/low-poly/animals, tank/seabed/low-poly/garden, tank/seabed/low-poly/landscape, tank/seabed/low-poly/model, tank/seabed/low-poly/motifs, tank/seabed/low-poly/shells, tank/seabed/low-poly/wreck, tank/seabed/motifs, tank/seabed/pieces, tank/seabed/plants, tank/seabed/relief/garden, tank/seabed/relief/growth, tank/seabed/relief/landscape, tank/seabed/scenes, tank/seabed/seabed, tank/seabed/things, tank/seabed/tints, tank/seabed/twins, tank/world/cast, tank/world/constellations, tank/world/descent, tank/world/exits, tank/world/glyphs, tank/world/launch, tank/world/mix, tank/world/personality, tank/world/plankton, tank/world/school, tank/world/sim/bubbles, tank/world/sim/crumbs, tank/world/sim/currents, tank/world/sim/entering, tank/world/sim/frights, tank/world/sim/meals, tank/world/sim/minds, tank/world/sim/swim, tank/world/sim/turning, tank/world/sim/types, tank/world/sim/world, tank/world/sky-shapes, tank/world/sky, tank/world/stars, tank/world/surface, tank/world/turns
-- **constellations.ts** (340) — The constellations of a night (docs/adr/0083-a-night-sky-never-twice-the-same.md): most invented, a few stars or twenty set one after ano...
-  - exports: Lines, Constellation, INVENTED, seen, real, invented, constellations
-  - → tank/world/chance, tank/world/glyphs, tank/world/mix, tank/world/sky-shapes, tank/world/star-atlas, tank/world/stars
-  - ← tank/draw/constellations-view
-- **descent.ts** (304) — The page arrives from above the water (docs/adr/0036-the-page-arrives-from-above-the-water.md): the camera starts over the sea and sinks ...
-  - exports: Length, DESCENT, PartIn, DescentPlan, ENTRY, CastPlan, Entry, isUnderWay, playedFrom, planDescent, First, planEntry, planEntries
-  - → tank/world/chance, tank/world/glyphs, tank/world/launch, tank/world/mix, tank/world/screen-kind
-  - ← tank/arrivals, tank/draw/descent-view, tank/tank, tank/world/exits, tank/world/school
+  - ← e2e/picture, server/picture/draw, tank/client/news, tank/colours/colours, tank/draw/arrival/constellations-view, tank/draw/arrival/descent-view, tank/draw/arrival/sky-view, tank/draw/arrival/star-view, tank/draw/fish/line, tank/draw/king/crown, tank/draw/king/faceted-crown, tank/draw/king/faceted-skeleton, tank/draw/king/king, tank/draw/king/skeleton, tank/draw/water/bubbles-and-crumbs, tank/draw/water/current-view, tank/draw/water/decor, tank/draw/water/light, tank/draw/water/plankton-view, tank/draw/water/sea-view, tank/draw/water/surface-view, tank/low-poly/light, tank/low-poly/motifs, tank/low-poly/relief, tank/low-poly/sky, tank/low-poly/solids, tank/low-poly/tints, tank/low-poly/weather, tank/maker/maker-fields, tank/maker/maker-stage, tank/panes/hint, tank/passers/crossing, tank/passers/draw/clouds, tank/passers/draw/facets, tank/passers/draw/ink, tank/passers/draw/sketch, tank/passers/habits, tank/passers/kinds/jellyfish, tank/passers/kinds/octopus, tank/passers/kinds/shrimp, tank/passers/kinds/turtle, tank/passers/murk, tank/passers/passers, tank/passers/talk, tank/passers/visits, tank/picture/picture, tank/picture/postcard, tank/picture/scenery, tank/picture/sticker, tank/pixel-art/dyes, tank/pixel-art/motifs, tank/pixel-art/sky, tank/pixel-art/weather, tank/seabed/budget, tank/seabed/compose, tank/seabed/figures/animals, tank/seabed/figures/sheet, tank/seabed/figures/shells, tank/seabed/figures/shrimp, tank/seabed/figures/wreck, tank/seabed/ground, tank/seabed/life/crab, tank/seabed/life/crawler, tank/seabed/life/grazing, tank/seabed/life/life, tank/seabed/looks, tank/seabed/low-poly/animals, tank/seabed/low-poly/garden, tank/seabed/low-poly/landscape, tank/seabed/low-poly/model, tank/seabed/low-poly/motifs, tank/seabed/low-poly/shells, tank/seabed/low-poly/wreck, tank/seabed/motifs, tank/seabed/parts, tank/seabed/pieces, tank/seabed/plants, tank/seabed/reef, tank/seabed/relief/garden, tank/seabed/relief/growth, tank/seabed/relief/landscape, tank/seabed/scenes, tank/seabed/seabed, tank/seabed/things, tank/seabed/twins, tank/share/fish-text, tank/world/glyphs, tank/world/mix, tank/world/personality, tank/world/plankton, tank/world/school/cast, tank/world/school/comings, tank/world/school/school, tank/world/sim/bubbles, tank/world/sim/crumbs, tank/world/sim/currents, tank/world/sim/entering, tank/world/sim/frights, tank/world/sim/meals, tank/world/sim/minds, tank/world/sim/swim, tank/world/sim/turning, tank/world/sim/types, tank/world/sim/world, tank/world/sky/constellations, tank/world/sky/sky-shapes, tank/world/sky/sky, tank/world/sky/stars, tank/world/sky/surface, tank/world/turns, tank/world/ways/descent, tank/world/ways/exits, tank/world/ways/launch
 - **easing.ts** (7) — How things that move come out of rest and settle into it.
   - exports: smooth
-  - ← tank/draw/murk-view, tank/passers/crossing, tank/seabed/crawler, tank/world/launch, tank/world/sim/bubbles, tank/world/sim/currents, tank/world/sim/swim, tank/world/turns
-- **exits.ts** (36) — How a fish swapped out leaves the tank (docs/adr/0042-fish-come-and-go-their-ways.md): a way drawn at each swap, so no two are alike.
-  - exports: EXIT, planExit
-  - → tank/world/chance, tank/world/descent, tank/world/sim
-  - ← tank/arrivals
+  - ← tank/passers/crossing, tank/passers/murk, tank/seabed/life/crawler, tank/world/sim/bubbles, tank/world/sim/currents, tank/world/sim/swim, tank/world/turns, tank/world/ways/launch
 - **glyphs.ts** (82) — The characters the decor's generators draw from, by family (docs/adr/0030-the-decor-is-generated-from-rules.md): a piece takes its charac...
   - exports: MONO, COLUMN, MONO_BASELINE, GLYPHS, glyph, glyphs
   - → tank/world/chance
-  - ← scripts/fish-picture, server/picture/draw, tank/card/fish-text, tank/draw/bubbles-and-crumbs, tank/draw/crown, tank/draw/current-view, tank/draw/decor, tank/draw/fish-sizes, tank/draw/light, tank/draw/line, tank/draw/plankton-view, tank/draw/sea-view, tank/draw/sky-view, tank/draw/star-view, tank/draw/surface-view, tank/picture/bubble-picture, tank/picture/element-picture, tank/picture/fish-picture, tank/picture/fixture, tank/picture/king-picture, tank/picture/postcard, tank/picture/sticker, tank/seabed/pieces, tank/seabed/scenes, tank/world/constellations, tank/world/descent, tank/world/sim/bubbles, tank/world/sim/crumbs, tank/world/sky-shapes
-- **launch.ts** (148) — The visitor's fish, let go from the maker (docs/adr/0035-three-ways-into-the-water.md): one of three ways into the water, drawn at each l...
-  - exports: LAUNCH, LaunchPlan, SIDES, planLaunch, Flight, swimPath, endSpeed, swimFrames, diveAt
-  - → tank/world/chance, tank/world/easing
-  - ← tank/arrivals, tank/draw/render, tank/maker/maker-stage, tank/maker/maker, tank/world/descent, tank/world/sim/place, tank/world/sim/swim
+  - ← scripts/fish-picture, server/picture/draw, tank/draw/arrival/sky-view, tank/draw/arrival/star-view, tank/draw/fish/fish-sizes, tank/draw/fish/line, tank/draw/king/crown, tank/draw/water/bubbles-and-crumbs, tank/draw/water/current-view, tank/draw/water/decor, tank/draw/water/light, tank/draw/water/plankton-view, tank/draw/water/sea-view, tank/draw/water/surface-view, tank/picture/bubble-picture, tank/picture/element-picture, tank/picture/fish-picture, tank/picture/fixture, tank/picture/king-picture, tank/picture/postcard, tank/picture/sticker, tank/seabed/parts, tank/seabed/pieces, tank/seabed/reef, tank/share/fish-text, tank/world/sim/bubbles, tank/world/sim/crumbs, tank/world/sky/constellations, tank/world/sky/sky-shapes, tank/world/ways/descent
 - **mix.ts** (92) — The visit's mix of ASCII, pixel art and low poly (docs/adr/0032-ascii-and-pixel-art-mixed.md, docs/adr/0076-low-poly-on-the-seabed.md): d...
   - exports: Style, MOTIF_STYLES, MotifStyle, MIXED_STYLES, Mix, ASCII_ONLY, mixOf, styleOf, Styler, styler, partsOf, pixelParts
   - → tank/world/chance
-  - ← server/picture/draw, tank/draw/bubbles-and-crumbs, tank/draw/constellations-view, tank/draw/current-view, tank/draw/decor, tank/draw/descent-view, tank/draw/murk-view, tank/draw/plankton-view, tank/draw/sea-view, tank/draw/sky-view, tank/draw/star-view, tank/draw/surface-view, tank/passers/passers, tank/passers/sketch, tank/picture/picture, tank/picture/postcard, tank/picture/scenery, tank/picture/sticker, tank/seabed/compose, tank/seabed/scenes, tank/seabed/seabed, tank/seabed/twins, tank/tank, tank/water-life, tank/world/constellations, tank/world/descent, tank/world/sky-shapes, tank/world/sky, tank/world/stars
+  - ← server/picture/draw, tank/draw/arrival/constellations-view, tank/draw/arrival/descent-view, tank/draw/arrival/sky-view, tank/draw/arrival/star-view, tank/draw/water/bubbles-and-crumbs, tank/draw/water/current-view, tank/draw/water/decor, tank/draw/water/plankton-view, tank/draw/water/sea-view, tank/draw/water/surface-view, tank/late-scripts, tank/passers/draw/sketch, tank/passers/murk, tank/passers/passers, tank/picture/picture, tank/picture/postcard, tank/picture/scenery, tank/picture/sticker, tank/seabed/compose, tank/seabed/parts, tank/seabed/reef, tank/seabed/seabed, tank/seabed/twins, tank/tank, tank/water-life, tank/world/sky/constellations, tank/world/sky/sky-shapes, tank/world/sky/sky, tank/world/sky/stars, tank/world/ways/descent
 - **personality.ts** (281) — A fish's personality: the ways of its own it keeps all its life, read from its id, so it is the same on every screen and after every visi...
   - exports: Body, GAITS, Gait, PATHS, MOVES, Move, Swim, Appetite, Temper, Personality, PLAIN_SWIM, personalityOf
   - → tank/world/chance, tank/world/turns
-  - ← tank/arrivals, tank/draw/line-element, tank/maker/maker-stage, tank/world/sim/entering, tank/world/sim/fixture, tank/world/sim/swim, tank/world/sim/types
+  - ← tank/arrivals, tank/draw/fish/line-element, tank/maker/maker-stage, tank/world/sim/entering, tank/world/sim/fixture, tank/world/sim/swim, tank/world/sim/types
 - **plankton.ts** (99) — The plankton that glows (docs/adr/0086-the-water-is-alive.md): in a dark theme, what stirs the water, a pointer or a fish that darts off,...
   - exports: Spark, drawGlow, sparksAlong, sparksRound
   - → tank/world/chance
-  - ← tank/draw/plankton-view
-- **school.ts** (493) — The fish on the page (docs/design.md, "Fish on the page"): who swims (cast.ts) put into the world (sim.ts), one swapped now and then, the...
-  - exports: CAST_SIZE, SWAP_WAIT, VISITS, MADE, FADE, OUT_MOST, FishDrawer, School, Coming, Entrance, Ways, SchoolOptions, startSchool
-  - → shared/api, shared/fish, shared/owner, tank/world/cast, tank/world/descent, tank/world/sim, tank/world/chance
-  - ← e2e/tank, tank/arrivals, tank/attention-fixture, tank/attention, tank/draw/render, tank/own, tank/tank
+  - ← tank/draw/water/plankton-view
 - **screen-kind.ts** (13) — Phone or wide screen: the kinds the world and the seabed size things for.
   - exports: Screen, PHONE, HANDHELD
-  - ← e2e/tank, tank/draw/descent-view, tank/draw/sea-view, tank/draw/sky-view, tank/picture/postcard, tank/picture/scenery, tank/screen, tank/seabed/budget, tank/seabed/compose, tank/world/descent, tank/world/sky
-- **season.ts** (41) — The visitor's half of the world and their season (docs/adr/0082-weather-at-the-surface.md), from their browser's time zone and date, as t...
-  - exports: isSouthern, Season, seasonOf
-  - ← tank/tank, tank/world/sky
+  - ← e2e/tank, tank/draw/arrival/descent-view, tank/draw/arrival/sky-view, tank/draw/water/sea-view, tank/picture/postcard, tank/picture/scenery, tank/screen/screen, tank/seabed/budget, tank/seabed/compose, tank/world/sky/sky, tank/world/ways/descent
 - **sim.ts** (21) — The tank's world, apart from the page (docs/adr/0018-tank-engine.md): its one entry.
   - → tank/world/sim/bubbles, tank/world/sim/currents, tank/world/sim/entering, tank/world/sim/frights, tank/world/sim/leaving, tank/world/sim/crumbs, tank/world/sim/meals, tank/world/sim/minds, tank/world/sim/place, tank/world/sim/ripples, tank/world/sim/sights, tank/world/sim/swim, tank/world/sim/turning, tank/world/sim/types, tank/world/sim/world
-  - ← tank/arrivals, tank/attention-fixture, tank/attention, tank/bounds, tank/card/card, tank/draw/bubbles-and-crumbs, tank/draw/current-view, tank/draw/fish-sizes, tank/draw/light, tank/draw/line-element, tank/draw/murk-view, tank/draw/parallax, tank/draw/plankton-view, tank/draw/render, tank/draw/surface-view, tank/measure, tank/own, tank/panes/hint, tank/panes/pane, tank/passers/clouds, tank/passers/crossing, tank/passers/habits, tank/passers/passers, tank/passers/talk, tank/picture/element-picture, tank/picture/fixture, tank/picture/postcard, tank/picture/scenery, tank/picture/sticker, tank/pointer, tank/seabed/compose, tank/seabed/crawler, tank/seabed/draw, tank/seabed/ground, tank/seabed/scenes, tank/seabed/seabed, tank/tank, tank/water-life, tank/words, tank/world/cast, tank/world/exits, tank/world/school
-- **sky-shapes.ts** (238) — What stands in the arrival's sky and on its sea, as shapes any style can draw (docs/adr/0084-the-whole-sky-in-three-styles.md): the sun a...
-  - exports: Shape, Sun, drawSun, sunShape, moonLight, moonShape, Cloud, drawCloud, Bird, drawBird, inCharacters, cloudText, birdText, dropGlyph, meteorText, fixed, wavesPath, RAINBOW, drawCraters
-  - → tank/world/chance, tank/world/glyphs, tank/world/mix, tank/world/stars
-  - ← tank/draw/sea-view, tank/draw/sky-view, tank/low-poly/sky, tank/pixel-art/sky, tank/world/constellations
-- **sky.ts** (269) — The sky over the water as the page arrives (docs/adr/0036-the-page-arrives-from-above-the-water.md): the visitor's own hour sets the ligh...
-  - exports: Weather, Rare, PHASE_START, WEATHER, RARE_CHANCE, SKY, PHONE_SHARE, Look, LOOKS, SkyPiece, Fall, SkyPlan, phaseAt, bodyAt, moonAge, drawWeather, drawRare, Visit, planSky
-  - → tank/world/chance, tank/world/mix, tank/world/screen-kind, tank/world/season, tank/world/stars
-  - ← tank/draw/constellations-view, tank/draw/descent-view, tank/draw/sea-view, tank/draw/sky-view, tank/draw/surface-view, tank/tank, tank/world/surface
-- **star-atlas.ts** (140) — The 88 constellations of the International Astronomical Union, each with its stars where they are and as bright as they are, and the line...
-  - exports: Link, Asterism, ATLAS
-  - ← tank/world/constellations
-- **stars.ts** (95) — The stars of a night's sky (docs/adr/0083-a-night-sky-never-twice-the-same.md): how large, how bright and what colour each is, whether it...
-  - exports: Place, Star, STAR, drawStar, drawStars
-  - → tank/world/chance, tank/world/mix
-  - ← tank/draw/star-view, tank/low-poly/solids, tank/world/constellations, tank/world/sky-shapes, tank/world/sky
-- **surface.ts** (222) — The weather at the water's surface, seen from under it for the whole visit (docs/adr/0082-weather-at-the-surface.md): a ring where each d...
-  - exports: Piece, RATE, COUNTED, MOST, ICE, Surface, createSurface
-  - → tank/world/chance, tank/world/sky
-  - ← tank/draw/surface-view
+  - ← tank/arrivals, tank/attention-fixture, tank/attention, tank/card/card, tank/draw/fish/fish-sizes, tank/draw/fish/line-element, tank/draw/fish/render, tank/draw/parallax, tank/draw/water/bubbles-and-crumbs, tank/draw/water/current-view, tank/draw/water/light, tank/draw/water/plankton-view, tank/draw/water/surface-view, tank/late-scripts, tank/own, tank/panes/hint, tank/panes/pane, tank/passers/crossing, tank/passers/draw/clouds, tank/passers/habits, tank/passers/murk, tank/passers/passers, tank/passers/talk, tank/picture/element-picture, tank/picture/fixture, tank/picture/postcard, tank/picture/scenery, tank/picture/sticker, tank/pointer, tank/screen/bounds, tank/screen/measure, tank/seabed/compose, tank/seabed/draw, tank/seabed/ground, tank/seabed/life/crawler, tank/seabed/reef, tank/seabed/seabed, tank/tank, tank/water-life, tank/words, tank/world/school/cast, tank/world/school/comings, tank/world/school/fish-drawer, tank/world/school/school, tank/world/ways/exits
 - **turns.ts** (441) — A fish's half-turn: how each of its characters is drawn on the way from the straight fish to the fish turned round, in each style a fish'...
   - exports: TURN_STYLES, TurnStyle, TurnShape, Turn, Pose, drawTurn, aheadOf, poseOf
   - → shared/fish, tank/world/chance, tank/world/easing
-  - ← tank/draw/render, tank/draw/turning-line, tank/world/personality, tank/world/sim/fixture, tank/world/sim/place, tank/world/sim/turning, tank/world/sim/types
-- tests: cast.test.ts, chance.test.ts, constellations.test.ts, descent.test.ts, exits.test.ts, glyphs.test.ts, launch.test.ts, mix.test.ts, personality.test.ts, plankton.test.ts, school.test.ts, season.test.ts, sky-shapes.test.ts, sky.test.ts, star-atlas.test.ts, stars.test.ts, surface.test.ts, turns.test.ts
+  - ← tank/draw/fish/render, tank/draw/fish/turning-line, tank/world/personality, tank/world/sim/fixture, tank/world/sim/place, tank/world/sim/turning, tank/world/sim/types
+- tests: chance.test.ts, glyphs.test.ts, mix.test.ts, personality.test.ts, plankton.test.ts, turns.test.ts
+
+## src/tank/world/school
+- **cast.ts** (256) — Who swims (docs/adr/0018-tank-engine.md): the visitor's own fish and the newest always, the others drawn from the latest fish the API sen...
+  - exports: Dressed, Member, isNamed, MIDDLE, stranger, firstCast, arrival, joining, bringing, nextSwap, relief, span, newsOf
+  - → shared/api, shared/fish, shared/owner, tank/world/chance, tank/world/sim
+  - ← tank/arrivals, tank/attention-fixture, tank/attention, tank/card/card, tank/card/facts, tank/draw/fish/fish-sizes, tank/draw/fish/render, tank/list/list, tank/list/report, tank/list/search, tank/own, tank/pointer, tank/tank, tank/words, tank/world/school/comings, tank/world/school/fish-drawer, tank/world/school/school, tank/world/school/waiting, tests/fixtures
+- **comings.ts** (184) — How fish come into the world and leave it, drawn or not (docs/design.md, "Ways in and out"): each in its own way (Ways) or fading where i...
+  - exports: FADE, OUT_MOST, Coming, Entrance, Ways, Comings, startComings
+  - → tank/world/school/cast, tank/world/chance, tank/world/ways/descent, tank/world/school/fish-drawer, tank/world/sim
+  - ← tank/arrivals, tank/world/school/school
+- **fish-drawer.ts** (21) — What the world asks of what draws its fish (src/tank/draw/fish/render.ts), so it runs in Node without a page.
+  - exports: FishDrawer
+  - → tank/world/school/cast, tank/world/sim
+  - ← tank/draw/fish/render, tank/world/school/comings, tank/world/school/school
+- **school.ts** (330) — The fish on the page (docs/design.md, "Fish on the page"): who swims (cast.ts) put into the world (sim.ts), one swapped now and then for ...
+  - exports: CAST_SIZE, SWAP_WAIT, VISITS, MADE, School, SchoolOptions, startSchool
+  - → shared/api, shared/fish, shared/owner, tank/world/school/cast, tank/world/chance, tank/world/school/comings, tank/world/school/fish-drawer, tank/world/sim, tank/world/school/waiting
+  - ← e2e/tank, tank/attention-fixture, tank/attention, tank/first-load, tank/own, tank/status-lines, tank/tank
+- **waiting.ts** (51) — The fish that wait for a place in the tank (docs/design.md, "Fish on the page"): those of the latest list, less those that must not come ...
+  - exports: Waiting, startWaiting
+  - → shared/fish, tank/world/school/cast
+  - ← tank/world/school/school
+- tests: cast.test.ts, school.test.ts
 
 ## src/tank/world/sim
 - **bubbles.ts** (257) — The bubbles: blown by the fish and let out by the floor's vents, rising, swaying and growing, popping at the surface or, some, on their way.
@@ -1089,7 +1145,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - ← tank/world/sim, tank/world/sim/entering, tank/world/sim/world
 - **place.ts** (144) — Where a fish is: the walls, its lanes and its line, its bob about it, its shape for a turn.
   - exports: STEP, clamp, room, middleOf, farFrom, topOf, wayOf, noseTo, swimmerOf, pastWall, inSight, isFree, heightTo, laneAt, lineOf, leaveLane, climbTo, sway, bobReach, bobbed, shapeOf
-  - → tank/world/launch, tank/world/turns, tank/world/sim/types
+  - → tank/world/ways/launch, tank/world/turns, tank/world/sim/types
   - ← tank/world/sim, tank/world/sim/bubbles, tank/world/sim/courses, tank/world/sim/crumbs, tank/world/sim/currents, tank/world/sim/entering, tank/world/sim/fixture, tank/world/sim/frights, tank/world/sim/leaving, tank/world/sim/meals, tank/world/sim/minds, tank/world/sim/sights, tank/world/sim/swim, tank/world/sim/turning, tank/world/sim/world
 - **ripples.ts** (17) — Rings on the water, where the pointer passed or tapped, or a fish broke the surface: the light field draws them.
   - exports: RIPPLE_LIFE, ripple, fadeRipples
@@ -1101,7 +1157,7 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - ← tank/world/sim, tank/world/sim/courses, tank/world/sim/minds
 - **swim.ts** (319) — How a fish swims, step by step: its cruise and its gait, its moves and its roams, its tilt, its bubbles, braking held, darting off a tap,...
   - exports: DASH_TIME, EXIT_RUSH, AROUND, splash, strideTime, moveWait, rouse, roamWait, swim, hold, release
-  - → tank/world/chance, tank/world/easing, tank/world/personality, tank/world/launch, tank/world/sim/bubbles, tank/world/sim/courses, tank/world/sim/currents, tank/world/sim/meals, tank/world/sim/place, tank/world/sim/ripples, tank/world/sim/turning, tank/world/sim/types
+  - → tank/world/chance, tank/world/easing, tank/world/personality, tank/world/ways/launch, tank/world/sim/bubbles, tank/world/sim/courses, tank/world/sim/currents, tank/world/sim/meals, tank/world/sim/place, tank/world/sim/ripples, tank/world/sim/turning, tank/world/sim/types
   - ← tank/world/sim, tank/world/sim/entering, tank/world/sim/frights, tank/world/sim/leaving, tank/world/sim/world
 - **turning.ts** (95) — A fish's half-turn in the world (docs/adr/0027-a-fish-turns-round-in-its-own-way.md): started in its style or as a snap, given up, ended ...
   - exports: nextStyle, measureReach, startTurn, dropTurn, endTurn, lineBox
@@ -1117,6 +1173,50 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
   - ← tank/world/sim, tank/world/sim/fixture
 - tests: bubbles.test.ts, crumbs.test.ts, currents.test.ts, entering.test.ts, frights.test.ts, leaving.test.ts, meals.test.ts, minds.test.ts, place.test.ts, ripples.test.ts, seeds.test.ts, sights.test.ts, swim.test.ts, turning.test.ts, world.test.ts
 
+## src/tank/world/sky
+- **constellations.ts** (340) — The constellations of a night (docs/adr/0083-a-night-sky-never-twice-the-same.md): most invented, a few stars or twenty set one after ano...
+  - exports: Lines, Constellation, INVENTED, seen, real, invented, constellations
+  - → tank/world/chance, tank/world/glyphs, tank/world/mix, tank/world/sky/sky-shapes, tank/world/sky/star-atlas, tank/world/sky/stars
+  - ← tank/draw/arrival/constellations-view
+- **season.ts** (41) — The visitor's half of the world and their season (docs/adr/0082-weather-at-the-surface.md), from their browser's time zone and date, as t...
+  - exports: isSouthern, Season, seasonOf
+  - ← tank/tank, tank/world/sky/sky
+- **sky-shapes.ts** (238) — What stands in the arrival's sky and on its sea, as shapes any style can draw (docs/adr/0084-the-whole-sky-in-three-styles.md): the sun a...
+  - exports: Shape, Sun, drawSun, sunShape, moonLight, moonShape, Cloud, drawCloud, Bird, drawBird, inCharacters, cloudText, birdText, dropGlyph, meteorText, fixed, wavesPath, RAINBOW, drawCraters
+  - → tank/world/chance, tank/world/glyphs, tank/world/mix, tank/world/sky/stars
+  - ← tank/draw/arrival/sky-view, tank/draw/water/sea-view, tank/low-poly/sky, tank/pixel-art/sky, tank/world/sky/constellations
+- **sky.ts** (270) — The sky over the water as the page arrives (docs/adr/0036-the-page-arrives-from-above-the-water.md): the visitor's own hour sets the ligh...
+  - exports: Weather, Rare, PHASE_START, WEATHER, RARE_CHANCE, SKY, PHONE_SHARE, Look, LOOKS, SkyPiece, Fall, SkyPlan, phaseAt, bodyAt, moonAge, drawWeather, drawRare, Visit, planSky
+  - → tank/world/chance, tank/world/mix, tank/world/screen-kind, tank/world/sky/season, tank/world/sky/stars
+  - ← tank/draw/arrival/constellations-view, tank/draw/arrival/descent-view, tank/draw/arrival/sky-view, tank/draw/water/sea-view, tank/draw/water/surface-view, tank/late-scripts, tank/tank, tank/world/sky/surface
+- **star-atlas.ts** (140) — The 88 constellations of the International Astronomical Union, each with its stars where they are and as bright as they are, and the line...
+  - exports: Link, Asterism, ATLAS
+  - ← tank/world/sky/constellations
+- **stars.ts** (95) — The stars of a night's sky (docs/adr/0083-a-night-sky-never-twice-the-same.md): how large, how bright and what colour each is, whether it...
+  - exports: Place, Star, STAR, drawStar, drawStars
+  - → tank/world/chance, tank/world/mix
+  - ← tank/draw/arrival/star-view, tank/low-poly/solids, tank/world/sky/constellations, tank/world/sky/sky-shapes, tank/world/sky/sky
+- **surface.ts** (222) — The weather at the water's surface, seen from under it for the whole visit (docs/adr/0082-weather-at-the-surface.md): a ring where each d...
+  - exports: Piece, RATE, COUNTED, MOST, ICE, Surface, createSurface
+  - → tank/world/chance, tank/world/sky/sky
+  - ← tank/draw/water/surface-view
+- tests: constellations.test.ts, season.test.ts, sky-shapes.test.ts, sky.test.ts, star-atlas.test.ts, stars.test.ts, surface.test.ts
+
+## src/tank/world/ways
+- **descent.ts** (304) — The page arrives from above the water (docs/adr/0036-the-page-arrives-from-above-the-water.md): the camera starts over the sea and sinks ...
+  - exports: Length, DESCENT, PartIn, DescentPlan, ENTRY, CastPlan, Entry, isUnderWay, playedFrom, planDescent, First, planEntry, planEntries
+  - → tank/world/chance, tank/world/glyphs, tank/world/ways/launch, tank/world/mix, tank/world/screen-kind
+  - ← tank/arrivals, tank/draw/arrival/descent-view, tank/tank, tank/world/school/comings, tank/world/ways/exits
+- **exits.ts** (36) — How a fish swapped out leaves the tank (docs/adr/0042-fish-come-and-go-their-ways.md): a way drawn at each swap, so no two are alike.
+  - exports: EXIT, planExit
+  - → tank/world/chance, tank/world/ways/descent, tank/world/sim
+  - ← tank/arrivals
+- **launch.ts** (148) — The visitor's fish, let go from the maker (docs/adr/0035-three-ways-into-the-water.md): one of three ways into the water, drawn at each l...
+  - exports: LAUNCH, LaunchPlan, SIDES, planLaunch, Flight, swimPath, endSpeed, swimFrames, diveAt
+  - → tank/world/chance, tank/world/easing
+  - ← tank/arrivals, tank/draw/fish/render, tank/maker/maker-stage, tank/maker/maker, tank/world/sim/place, tank/world/sim/swim, tank/world/ways/descent
+- tests: descent.test.ts, exits.test.ts, launch.test.ts
+
 ## src/ui
 - **bar.ts** (89) — The bar at the top of every page: src/ui/bar.html, put in each template by vite-plugins/pages.ts, so the language link, the theme buttons...
   - exports: THEME_KEY, LANG_KEY, initBar
@@ -1125,28 +1225,28 @@ Per file: lines, purpose, exports, → local imports, ← used by. Paths drop `s
 - **motion.ts** (85) — Whether anything may move by itself: the visitor's pause (remembered, marked on <html> as html.still) and their reduced-motion setting, a...
   - exports: prefersReducedMotion, PAUSE_KEY, motionPaused, pauseMotion, storedPause, holdStill, endless, holdAll, onStillChange, easeOut
   - → ui/storage
-  - ← e2e/tank, tank/card/card, tank/draw/current-view, tank/draw/decor, tank/draw/descent-view, tank/loop, tank/maker/maker-stage, tank/own, tank/panes/feed-button, tank/panes/hint, tank/passers/passers, tank/pointer, tank/seabed/crab, tank/seabed/crawler, tank/seabed/life, tank/tank, tank/water-life, ui/bar
+  - ← e2e/tank, tank/card/card, tank/draw/arrival/descent-view, tank/draw/water/current-view, tank/draw/water/decor, tank/loop, tank/maker/maker-stage, tank/own, tank/panes/feed-button, tank/panes/hint, tank/passers/passers, tank/pointer, tank/seabed/life/crab, tank/seabed/life/crawler, tank/seabed/life/life, tank/tank, tank/water-life, ui/bar
 - **parts.ts** (32) — A page's parts, found by their selectors and checked by their kind (an element, a button, a form...): a part missing or of another kind l...
   - exports: partsIn
-  - ← tank/draw/descent-view, tank/list/list, tank/list/report, tank/list/search, tank/maker/maker-fields, tank/panes/feed-button, tank/panes/hint, tank/panes/my-links, tank/panes/share-button, tank/tank
+  - ← tank/draw/arrival/descent-view, tank/list/list, tank/list/report, tank/list/search, tank/maker/maker-fields, tank/panes/feed-button, tank/panes/hint, tank/panes/my-links, tank/share/share-button, tank/tank-parts
 - **storage.ts** (13) — The visitor's storage, which every page of the site shares and a browser may refuse (a setting, a private window): the page's scripts rea...
   - exports: withStorage
   - ← tank/arrived-today, tank/panes/hint, ui/bar, ui/motion
 - **themes.ts** (25) — The themes the bar offers.
   - exports: THEMES, Theme, THEME_COLORS, THEME_INK, THEME_EVENT, isTheme
   - → shared/json
-  - ← e2e/picture, scripts/brand-images, tank/draw/hues, tank/draw/plankton-view, tank/pixel-art/cursors, tank/tank, ui/bar, vite-plugins/head
+  - ← e2e/picture, scripts/brand-images, tank/colours/hues, tank/draw/water/plankton-view, tank/pixel-art/cursors, tank/tank, ui/bar, vite-plugins/head
 - tests: bar.test.ts, motion.test.ts, parts.test.ts, storage.test.ts
 
 ## tests
 - **fixtures.ts** (87) — What every test shares, whatever it runs in (unit tests, store contract, local API, browser tests): one place, so the tests cannot drift ...
   - exports: NEMO, newFish, numbered, OWNERS, EXAMPLE, latest, ordinary, member, isDrawing, hash
-  - → shared/fish, tank/world/cast
+  - → shared/fish, tank/world/school/cast
   - ← e2e/answers, e2e/picture, scripts/fish-picture, server/routes/fixtures, server/store/contract, tank/attention-fixture, vite-plugins/api
 - **shapes.ts** (30) — What the low poly tests measure of a drawn shape: its span along a line through it.
   - exports: spanAt, spanOf
   - → tank/low-poly/solids
-- tests: api.test.ts, browser-floor.test.ts, comments.test.ts, docs.test.ts, headers.test.ts, imports.test.ts, playwright-image.test.ts, tank-css.test.ts, themes.test.ts, tokens.test.ts
+- tests: api.test.ts, browser-floor.test.ts, comments.test.ts, docs.test.ts, headers.test.ts, imports.test.ts, tank-css.test.ts, themes.test.ts, tokens.test.ts
 
 ## vite-plugins
 - **api.ts** (132) — The API on `npm run dev` and `npm run preview` (browser tests, Lighthouse): Vite runs no Vercel Functions, so this plugin answers /api/* ...

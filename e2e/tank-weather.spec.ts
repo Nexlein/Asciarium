@@ -1,16 +1,16 @@
 // The weather at the water's surface, seen from under it (docs/adr/0082-weather-at-the-surface.md), as the production
 // build serves it: rings where the rain lands, flakes that melt, ice that floats by; held as the tank is, only the ice
-// in reduced motion; its script asked for under rain and snow alone. The draws: src/tank/world/surface.test.ts.
+// in reduced motion; its script asked for under rain and snow alone. The draws: src/tank/world/sky/surface.test.ts.
 import type { Page } from '@playwright/test';
 import { en } from '../src/i18n/en.ts';
-import { ICE } from '../src/tank/world/surface.ts';
+import { ICE } from '../src/tank/world/sky/surface.ts';
 import { expect, test } from './fixtures.ts';
 import { KEPT_OUT, QUIET, nextFrames, seedRandom, simWait } from './tank.ts';
 
 /** The script of the weather at the surface. */
 const SCRIPT = /\/assets\/surface-view-[^/]+\.js$/;
 
-/** Opens the page under rain: a summer's day, the draws high (WEATHER, src/tank/world/sky.ts). */
+/** Opens the page under rain: a summer's day, the draws high (WEATHER, src/tank/world/sky/sky.ts). */
 async function openInRain(page: Page) {
     await page.clock.setFixedTime(new Date(2026, 6, 13, 12));
     await seedRandom(page, 0.9);

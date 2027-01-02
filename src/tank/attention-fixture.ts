@@ -3,9 +3,9 @@
 import { vi } from 'vitest';
 import { member, numbered } from '../../tests/fixtures.ts';
 import { createAttention } from './attention.ts';
-import type { NameBox } from './draw/render.ts';
-import type { Member } from './world/cast.ts';
-import type { School } from './world/school.ts';
+import type { NameBox } from './draw/fish/render.ts';
+import type { Member } from './world/school/cast.ts';
+import type { School } from './world/school/school.ts';
 import { addFish, createWorld } from './world/sim.ts';
 
 /** Fish 1, the visitor's own, swimming alone, and the attention on it: what the card and the line for the linked fish

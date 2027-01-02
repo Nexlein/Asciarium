@@ -1,11 +1,11 @@
 // What grows on the seabed, in pixels that take the visit's light (docs/adr/0085-the-whole-seabed-in-three-styles.md):
-// its poses as reliefs (src/tank/pixel-art/relief.ts), in its tints (../tints.ts). Pure: no page.
+// its poses as reliefs (src/tank/low-poly/relief.ts), in its tints (../tints.ts). Pure: no page.
 import type { Limb, Place } from '../../low-poly/solids.ts';
-import { reliefsOf } from '../../pixel-art/relief.ts';
-import type { Relief, Stroke } from '../../pixel-art/relief.ts';
+import { reliefsOf } from '../../low-poly/relief.ts';
+import type { Relief, Stroke } from '../../low-poly/relief.ts';
 import { within } from '../../world/chance.ts';
 import type { Random } from '../../world/chance.ts';
-import type { Tint } from '../tints.ts';
+import type { Tint } from '../../low-poly/tints.ts';
 
 /** A thing that grows: its poses, the same size, the first the one it stands in; the hue its own colour comes in, any
  * unless told. It looks the same from either side. */

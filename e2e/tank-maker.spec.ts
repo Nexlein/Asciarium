@@ -7,7 +7,7 @@ import type { Fish } from '../shared/fish.ts';
 import { NAME_MAX } from '../shared/name.ts';
 import { en } from '../src/i18n/en.ts';
 import { fr } from '../src/i18n/fr.ts';
-import { LAUNCH } from '../src/tank/world/launch.ts';
+import { LAUNCH } from '../src/tank/world/ways/launch.ts';
 import { ordinary } from '../tests/fixtures.ts';
 import type { Refusal } from './answers.ts';
 import { answer, answerMaking, named } from './answers.ts';
@@ -50,7 +50,7 @@ async function errorAtFocus(page: Page): Promise<() => Promise<string[]>> {
 }
 
 /** How long to wait for the pane to close after a fish goes its way drawn at random: the slowest way's time, swum off
- * from the preview and coasting out (src/tank/world/launch.ts). */
+ * from the preview and coasting out (src/tank/world/ways/launch.ts). */
 const GONE = simWait(LAUNCH.swim.took[1] + LAUNCH.coast);
 
 /** A fish's characters at rest, out of their wave and tilt, in the tank's pixels, which the page's scrolling leaves

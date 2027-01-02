@@ -2,8 +2,8 @@
 // tests (e2e/tank-download.spec.ts) read real pictures back.
 import { describe, expect, it, vi } from 'vitest';
 import { OWNERS, numbered } from '../../../tests/fixtures.ts';
-import { bonesOf, lineOf } from '../draw/line.ts';
-import type { Facing, Look } from '../draw/line.ts';
+import { bonesOf, lineOf } from '../draw/fish/line.ts';
+import type { Facing, Look } from '../draw/fish/line.ts';
 import { visitLight } from '../low-poly/light.ts';
 import { seeded } from '../world/chance.ts';
 import type { Box } from '../world/sim.ts';

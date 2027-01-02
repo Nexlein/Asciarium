@@ -12,7 +12,7 @@ import { COLUMN, FITS, hasClass } from './grid.ts';
 import type { Sprite } from './grid.ts';
 import { anemone } from './low-poly/garden.ts';
 import type { FacetedAnemone } from './low-poly/garden.ts';
-import { tintsOf } from './tints.ts';
+import { tintsOf } from '../low-poly/tints.ts';
 import type { Paints } from './looks.ts';
 import * as motifs from './motifs.ts';
 import { anglesOf } from './pieces.ts';
@@ -42,7 +42,7 @@ export function mixedWith(sprite: Sprite, cls: string, motif: Rows, random: Rand
     return withMotifs(sprite, cls, motif, pixelParts(random, countOf(sprite, cls)));
 }
 
-/** A dye in a hue near `hue`, its tones as the decor's other figures' (src/tank/seabed/figures.ts). */
+/** A dye in a hue near `hue`, its tones as the decor's other figures' (src/tank/seabed/figures/). */
 function dyed(hue: number, tones: Figure['dyes'][number]['tones']): Figure['dyes'][number] {
     return { hues: [[hue - 8, hue + 8]], tones };
 }

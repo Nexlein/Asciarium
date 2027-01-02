@@ -1,6 +1,6 @@
 // Colours for pixel art, drawn, not picked (docs/adr/0030-the-decor-is-generated-from-rules.md): letters that share a
 // hue take one drawn within a range, each at its tone, and the whole strays a little. The seabed's figures
-// (src/tank/seabed/pixels.ts) and the crown of the owner's fish (src/tank/draw/crown.ts) are coloured so. Pure: no
+// (src/tank/seabed/pixels.ts) and the crown of the owner's fish (src/tank/draw/king/crown.ts) are coloured so. Pure: no
 // page.
 import { between, drawWeighted, within } from '../world/chance.ts';
 import type { Random, Range } from '../world/chance.ts';

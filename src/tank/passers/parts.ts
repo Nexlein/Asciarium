@@ -4,7 +4,7 @@
 // at 0, 0; it looks right, or at the viewer. Pure: no page.
 import { placeAt } from '../low-poly/solids.ts';
 import type { Place, Point, Seen } from '../low-poly/solids.ts';
-import type { Tint } from '../seabed/tints.ts';
+import type { Tint } from '../low-poly/tints.ts';
 
 /** A part of a creature, and what it is written in, in characters (characters.ts), nothing where only its drawings show
  * it. A hull is an outline, the first of its two characters along its top, the second along its foot, or one alone

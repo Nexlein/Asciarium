@@ -4,21 +4,21 @@
 import { describe, expect, it } from 'vitest';
 import { hash } from '../../../tests/fixtures.ts';
 import { lightOf } from '../low-poly/light.ts';
-import { runsOf } from '../pixel-art/relief.ts';
-import { tintsOf } from '../seabed/tints.ts';
+import { runsOf } from '../low-poly/relief.ts';
+import { tintsOf } from '../low-poly/tints.ts';
 import { seeded } from '../world/chance.ts';
-import { glyphsOfCreature } from './characters.ts';
+import { glyphsOfCreature } from './draw/characters.ts';
 import { startCrossing } from './crossing.ts';
 import type { Waters } from './crossing.ts';
-import { facesOfCreature } from './facets.ts';
+import { facesOfCreature } from './draw/facets.ts';
 import { PHONE, WIDE } from './fixture.ts';
 import { HABITS, KINDS } from './habits.ts';
 import type { Kind } from './habits.ts';
-import { INK, cloudOf } from './ink.ts';
+import { INK, cloudOf } from './draw/ink.ts';
 import { MIDWAY } from './parts.ts';
 import type { Creature, Moment } from './parts.ts';
-import { pixelsOf } from './pixels.ts';
-import { whole } from './whole.ts';
+import { pixelsOf } from './draw/pixels.ts';
+import { whole } from './draw/whole.ts';
 
 const SEEDS = [1, 2, 3, 5, 8, 13, 21, 34, 55, 89];
 /** Moments of a swim, in one posture after another, turned, and on its way round. */

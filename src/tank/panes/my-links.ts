@@ -6,14 +6,14 @@
 import type { Fish } from '../../../shared/fish.ts';
 import type { Lang } from '../../core/lang.ts';
 import { partsIn } from '../../ui/parts.ts';
-import { saveLinks } from '../client.ts';
-import type { LinksOutcome } from '../client.ts';
-import { sayAfterPress } from '../maker/field-error.ts';
-import { linkFields } from '../maker/link-fields.ts';
-import type { LinkFields } from '../maker/link-fields.ts';
+import { saveLinks } from '../client/client.ts';
+import type { LinksOutcome } from '../client/client.ts';
+import { sayAfterPress } from './field-error.ts';
+import { linkFields } from './link-fields.ts';
+import type { LinkFields } from './link-fields.ts';
 import { busyWhile, focusFree } from './pane.ts';
 import type { Panes } from './pane.ts';
-import { paint } from '../draw/line-element.ts';
+import { paint } from '../draw/fish/line-element.ts';
 import { linkErrorText, linksText } from '../words.ts';
 
 /** The pane's parts under the words (index.html), or undefined when one is missing: the button beside the count, and

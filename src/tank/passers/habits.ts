@@ -3,11 +3,11 @@
 // each creature draws its own from them (crossing.ts). Pure: no page.
 import type { Random, Range } from '../world/chance.ts';
 import type { Sight } from '../world/sim.ts';
-import { jellyfish } from './jellyfish.ts';
-import { octopus } from './octopus.ts';
+import { jellyfish } from './kinds/jellyfish.ts';
+import { octopus } from './kinds/octopus.ts';
 import type { Creature, Posture } from './parts.ts';
-import { shrimp } from './shrimp.ts';
-import { turtle } from './turtle.ts';
+import { shrimp } from './kinds/shrimp.ts';
+import { turtle } from './kinds/turtle.ts';
 
 /** Who may pass by: all the fish may look at but a mouse and one of them. */
 export type Kind = Exclude<Sight['kind'], 'mouse' | 'fish'>;

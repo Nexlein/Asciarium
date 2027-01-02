@@ -1,12 +1,13 @@
-// The seabed's shapes, shared by the composer that draws a floor (compose.ts), its scenes (scenes.ts) and what draws
-// and moves it (draw.ts, life.ts): types only, so none of them imports another for its types. Pure: no page.
+// The seabed's shapes, shared by the composer that draws a floor (compose.ts), its scenes (parts.ts, reef.ts,
+// scenes.ts) and what draws and moves it (draw.ts, life.ts): types only, so none of them imports another for its types.
+// Pure: no page.
 import type { CellMotif, Sprite } from './grid.ts';
 import type { AnemoneShape } from './pieces.ts';
 import type { Look, Painted, Shaded } from './looks.ts';
 import type { AnemoneDrawing } from './twins.ts';
 
 /** Something alive: where it stands (its foot, in columns and rows from the grid's foot), whether it moves, and its
- * tempo, from 0 (slow) to 1 (quick), which src/tank/seabed/life.ts turns into its pace. */
+ * tempo, from 0 (slow) to 1 (quick), which src/tank/seabed/life/life.ts turns into its pace. */
 export interface Living {
     col: number;
     row: number;

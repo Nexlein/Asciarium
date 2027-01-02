@@ -1,7 +1,7 @@
 // The currents (docs/adr/0086-the-water-is-alive.md): now and then the water sweeps through the tank one way. Its front
 // reaches each place in turn, blows there a while in gusts, and dies away. What floats drifts with it, here in the
 // engine (the fish, the crumbs, the bubbles); what stands leans, and what lies loose is carried along
-// (src/tank/draw/current-view.ts).
+// (src/tank/draw/water/current-view.ts).
 import { drawCount, within } from '../chance.ts';
 import type { Random } from '../chance.ts';
 import { smooth } from '../easing.ts';

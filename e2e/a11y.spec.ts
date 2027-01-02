@@ -218,7 +218,7 @@ test.describe('a first visit', () => {
 });
 
 // ADR 0010: on a phone, text reads at 14 px at least, either way up: on its side, an iPhone's 844×390, wide to the
-// layout (PHONE) but still held (HANDHELD in src/tank/screen.ts)
+// layout (PHONE) but still held (HANDHELD in src/tank/world/screen-kind.ts)
 for (const side of [false, true])
     test(`on a phone${side ? ' on its side' : ''}, every word in the tank is 14 px at least: with the list open, a card, your links, then the maker`, async ({
         page,

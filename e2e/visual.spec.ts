@@ -9,7 +9,7 @@ import type { Page, Route } from '@playwright/test';
 import type { Lang } from '../src/core/lang.ts';
 import { localizedPath } from '../src/core/lang.ts';
 import { DICTIONARIES } from '../src/i18n/dictionaries.ts';
-import { CAST_SIZE } from '../src/tank/world/school.ts';
+import { CAST_SIZE } from '../src/tank/world/school/school.ts';
 import { THEMES } from '../src/ui/themes.ts';
 import { OWNERS } from '../tests/fixtures.ts';
 import { answer, answerMaking, answerSearch } from './answers.ts';
@@ -49,7 +49,7 @@ async function serve(route: Route): Promise<void> {
 }
 
 /** Holds the list back until the visitor's own fish is in. The page waits EXTRA_WAIT for that answer
- * (src/tank/client.ts), then casts the fish without it: on a machine that slow, another picture. */
+ * (src/tank/client/client.ts), then casts the fish without it: on a machine that slow, another picture. */
 async function listAfterOwn(page: Page): Promise<void> {
     const own = page.waitForResponse('**/api/me').then((response) => response.finished());
     await page.route('**/api/fish', async (route) => {

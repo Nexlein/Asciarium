@@ -2,8 +2,8 @@
 // its colour in each theme for the styles to take one (.facet in src/styles/tank/low-poly.css); a drawing in lit
 // pixels, the same (docs/adr/0085-the-whole-seabed-in-three-styles.md, .relief in src/styles/seabed.css); or a motif,
 // in the colour around it. Built through the DOM (docs/architecture.md#rules).
-import { lit, runsOf } from '../pixel-art/relief.ts';
-import type { Relief } from '../pixel-art/relief.ts';
+import { lit, runsOf } from './relief.ts';
+import type { Relief } from './relief.ts';
 import { drawing } from '../pixel-art/svg.ts';
 import { coloursOf, facetsOf, layersOf } from './facets.ts';
 import type { Colours } from './facets.ts';

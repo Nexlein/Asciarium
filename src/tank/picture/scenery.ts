@@ -1,8 +1,8 @@
 // The decor behind a fish on its picture (docs/adr/0087-share-and-take-a-fish-away.md): the tank's own, drawn again for
 // each picture, so that no two are the same. Rays of light from the surface, the water's light in characters
-// (src/tank/draw/light.ts), and a floor composed and drawn as the tank's (src/tank/seabed/), in its three styles, on a
-// stage out of sight that the canvas is painted from (element-picture.ts).
-import { createLight } from '../draw/light.ts';
+// (src/tank/draw/water/light.ts), and a floor composed and drawn as the tank's (src/tank/seabed/), in its three styles,
+// on a stage out of sight that the canvas is painted from (element-picture.ts).
+import { createLight } from '../draw/water/light.ts';
 import { composeSeabed } from '../seabed/compose.ts';
 import { drawSeabed } from '../seabed/draw.ts';
 import type { DrawnSeabed } from '../seabed/draw.ts';

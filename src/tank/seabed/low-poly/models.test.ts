@@ -13,8 +13,8 @@ import { grass, kelp } from './landscape.ts';
 import { eye, framed } from './model.ts';
 import type { Faces, Model } from './model.ts';
 import { spire } from './shells.ts';
-import { tintsOf } from '../tints.ts';
-import type { Tint } from '../tints.ts';
+import { tintsOf } from '../../low-poly/tints.ts';
+import type { Tint } from '../../low-poly/tints.ts';
 
 const tenth = (share: number) => Math.round(10 * share);
 const SEEDS = Array.from({ length: 40 }, (_, i) => i + 1);

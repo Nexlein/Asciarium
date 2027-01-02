@@ -56,7 +56,7 @@ export function holdStill(): boolean {
 }
 
 /** An endless animation, started paused while the visitor holds animations paused: the tank's decor
- * (src/tank/draw/decor.ts) and the seabed's life (src/tank/seabed/life.ts) run on it. */
+ * (src/tank/draw/water/decor.ts) and the seabed's life (src/tank/seabed/life/life.ts) run on it. */
 export function endless(element: Element, keyframes: Keyframe[], options: KeyframeAnimationOptions): Animation {
     const animation = element.animate(keyframes, { iterations: Infinity, ...options });
     if (motionPaused()) animation.pause();

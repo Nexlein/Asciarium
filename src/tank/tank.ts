@@ -1,63 +1,57 @@
-// The tank on the page (docs/adr/0018-tank-engine.md): finds its parts, starts each piece and wires them together.
-// The page arrives from above the water (descent-view.ts, docs/adr/0036-the-page-arrives-from-above-the-water.md);
-// the world (sim.ts) runs from the frames (loop.ts) and is drawn: the fish, the bubbles, the crumbs, the light, the
-// planes' parallax, the seabed and the decor. The card of the fish the visitor looks at, and the fish a link names,
-// held for them (attention.ts, docs/adr/0039-a-link-to-a-fish.md); the list of fish and its search by link (list.ts,
-// search.ts); the maker and the visitor's own fish (own.ts), the pane for their links, the button that shows
-// their fish to someone (share-button.ts); food for the fish (feed-button.ts); the hint a first visit finds (hint.ts).
-// Fish come and go their ways (arrivals.ts), those made meanwhile too (news.ts), and other creatures pass by
-// (passers/), in the room the tank leaves them (bounds.ts), as the page measures it (measure.ts).
-import { fishOf } from '../../shared/api.ts';
-import type { Fish } from '../../shared/fish.ts';
+// The tank on the page (docs/adr/0018-tank-engine.md): starts each piece and wires them together. The page arrives from
+// above the water (descent-view.ts, docs/adr/0036-the-page-arrives-from-above-the-water.md); the world (sim.ts) runs
+// from the frames (loop.ts) and is drawn: the fish, the bubbles, the crumbs, the light, the planes' parallax, the
+// seabed and the decor. The card of the fish the visitor looks at, and the fish a link names, held for them
+// (attention.ts, docs/adr/0039-a-link-to-a-fish.md); the list of fish and its search by link (list.ts, search.ts); the
+// maker and the visitor's own fish (own.ts), the pane for their links; food for the fish (feed-button.ts); the hint a
+// first visit finds (hint.ts); the lines under the words (status-lines.ts). The fish come as the page loads
+// (first-load.ts), then come and go their ways (arrivals.ts), those made meanwhile too (news.ts), in the room the tank
+// leaves them (bounds.ts), as the page measures it (measure.ts). What comes after the page is in late-scripts.ts.
 import { langOf } from '../core/lang.ts';
 import { holdStill, onStillChange, prefersReducedMotion } from '../ui/motion.ts';
-import { partsIn } from '../ui/parts.ts';
 import { THEME_EVENT } from '../ui/themes.ts';
 import { createArrivals } from './arrivals.ts';
 import { arrivedToday, rememberArrival } from './arrived-today.ts';
 import { createAttention } from './attention.ts';
-import { bounds } from './bounds.ts';
-import { barOver, boxOf, ventsIn } from './measure.ts';
 import { createCard } from './card/card.ts';
-import { createNews } from './news.ts';
-import type { Member } from './world/cast.ts';
-import { loadFish, loadMe, loadNews, searchLink } from './client.ts';
-import { startDecor } from './draw/decor.ts';
-import type { SurfaceView } from './draw/surface-view.ts';
-import { planDescent } from './world/descent.ts';
-import { startDescent } from './draw/descent-view.ts';
-import { showHues } from './draw/hues.ts';
-import { FONT_WAIT, fontIn, styledBy, wait } from './font.ts';
-import { keepLoading } from './keep-loading.ts';
-import { createFeeder, feedParts } from './panes/feed-button.ts';
-import { createShare, shareParts } from './panes/share-button.ts';
-import { linkedNumber } from './card/fish-link.ts';
-import { createHint, hintParts } from './panes/hint.ts';
-import { FONT, createLight } from './draw/light.ts';
-import { createList, listParts } from './list/list.ts';
+import { loadNews, searchLink } from './client/client.ts';
+import { createNews } from './client/news.ts';
+import { showHues } from './colours/hues.ts';
+import { startDescent } from './draw/arrival/descent-view.ts';
+import { fishDrawer } from './draw/fish/render.ts';
+import { NEAR, createParallax } from './draw/parallax.ts';
+import { bubbleDrawer, crumbDrawer } from './draw/water/bubbles-and-crumbs.ts';
+import { startDecor } from './draw/water/decor.ts';
+import { FONT, createLight } from './draw/water/light.ts';
+import { loadTheFish } from './first-load.ts';
+import { createLateScripts } from './late-scripts.ts';
+import { createList } from './list/list.ts';
 import { relayoutOn, runWhileShown } from './loop.ts';
 import { createMaker } from './maker/maker.ts';
-import { makerParts } from './maker/maker-fields.ts';
-import { createMyLinks, myLinksParts } from './panes/my-links.ts';
-import { createPanes } from './panes/pane.ts';
 import { createOwn } from './own.ts';
-import type { WaterLife } from './water-life.ts';
-import type { Passers } from './passers/passers.ts';
-import { NEAR, createParallax } from './draw/parallax.ts';
+import { createFeeder } from './panes/feed-button.ts';
+import { createHint } from './panes/hint.ts';
+import { createMyLinks } from './panes/my-links.ts';
+import { createPanes } from './panes/pane.ts';
 import { followPointer } from './pointer.ts';
-import { bubbleDrawer, crumbDrawer } from './draw/bubbles-and-crumbs.ts';
-import { fishDrawer } from './draw/render.ts';
-import { CAST_SIZE, startSchool } from './world/school.ts';
-import type { School } from './world/school.ts';
+import { bounds } from './screen/bounds.ts';
+import { FONT_WAIT, fontIn, styledBy, wait } from './screen/font.ts';
+import { barOver, boxOf, ventsIn } from './screen/measure.ts';
+import { device, screen } from './screen/screen.ts';
 import { startSeabed } from './seabed/seabed.ts';
+import { linkedNumber } from './share/fish-link.ts';
+import { createStatusLines } from './status-lines.ts';
+import { tankParts } from './tank-parts.ts';
+import type { Member } from './world/school/cast.ts';
+import { planDescent } from './world/ways/descent.ts';
 import { mixOf } from './world/mix.ts';
+import type { Mix } from './world/mix.ts';
+import { CAST_SIZE, startSchool } from './world/school/school.ts';
+import type { School } from './world/school/school.ts';
 import { advance, createWorld, full, pinchNews, resize, scatter, setVents, settleWorld } from './world/sim.ts';
-import type { Box } from './world/sim.ts';
-import { device, screen } from './screen.ts';
-import { isSouthern } from './world/season.ts';
-import { planSky } from './world/sky.ts';
-import type { Fall } from './world/sky.ts';
-import { countText, describedText, linkedGoneText, loadErrorText } from './words.ts';
+import type { Box, World } from './world/sim.ts';
+import { isSouthern } from './world/sky/season.ts';
+import { planSky } from './world/sky/sky.ts';
 
 /** How often the light is drawn again, in milliseconds: about 15 times a second. */
 const LIGHT_EVERY = 1000 / 15;
@@ -71,58 +65,56 @@ function seed(): number {
     return Math.floor(Math.random() * 2 ** 32);
 }
 
-/** The tank's parts in the page (index.html), or undefined when one is missing: the tank, its light's canvas, its far,
- * mid, floor and near planes, the weather at its surface, the words with the count, the line that names the fish and
- * the line about the visitor's own, the list's and the maker's parts under the words, the share button's, the hint's,
- * and the bar that floats on the water, if any. */
-function tankParts() {
-    const tank = document.querySelector('.tank');
-    if (!(tank instanceof HTMLElement)) return undefined;
-    const found = partsIn(tank, {
-        canvas: ['.tank-light', HTMLCanvasElement],
-        far: ['.plane-far', HTMLElement],
-        mid: ['.plane-mid', HTMLElement],
-        floor: ['.plane-floor', HTMLElement],
-        near: ['.plane-near', HTMLElement],
-        weather: ['.tank-weather', HTMLElement],
-        words: ['.intro', HTMLElement],
-        buttons: ['.intro-fish', HTMLElement],
-        count: ['.intro-count', HTMLElement],
-        described: ['.intro-described', HTMLElement],
-        ownLine: ['.intro-own', HTMLElement],
-        linkedLine: ['.intro-linked', HTMLElement]
+/** The page arrives from above the water, under a sky of the visitor's hour; what falls from it, if anything, goes on
+ * at the surface for the visit, and its weather in the light coming down. In full once a day, short after that; one
+ * that ends as the visitor leaves, or in a tab behind, was not seen. `landed` is called as it is cut short. */
+function arriveFromAbove(tank: HTMLElement, mix: Mix, landed: () => void) {
+    const { timeZone } = Intl.DateTimeFormat().resolvedOptions();
+    const sky = planSky(new Date(), Math.random, {
+        screen: screen(),
+        wide: tank.clientWidth,
+        southern: isSouthern(timeZone),
+        mix
     });
-    if (!found) return undefined;
-    const { words } = found;
-    const listUi = listParts(words);
-    const makerUi = makerParts(words);
-    const myLinksUi = myLinksParts(words);
-    const feedUi = feedParts(tank, words);
-    const shareUi = shareParts(words);
-    const hintUi = hintParts(words);
-    if (!listUi || !makerUi || !myLinksUi || !feedUi || !shareUi || !hintUi) return undefined;
-    const bar = document.querySelector('.bar');
-    return {
-        ...found,
-        tank,
-        listUi,
-        makerUi,
-        myLinksUi,
-        feedUi,
-        shareUi,
-        hintUi,
-        bar: bar instanceof HTMLElement ? bar : null
-    };
+    tank.dataset['weather'] = sky.weather;
+    const length = arrivedToday() ? 'short' : 'full';
+    const descent = startDescent(tank, planDescent(Math.random, screen(), mix, length), sky, mix, screen(), landed);
+    if (length === 'full')
+        void descent?.arrived.then(() => {
+            if (!document.hidden) rememberArrival();
+        });
+    return { fall: sky.fall, descent };
+}
+
+/** Where a pinch asked for with a key falls across the tank, in pixels: by chance in the water beside the words, where
+ * the fish swim free. */
+function spotBeside(words: Box | undefined, { left, right }: World['tank']): number {
+    const beside = words ? Math.max(words.left + words.width, left) : left;
+    const from = right - beside >= BESIDE_WORDS ? beside : left;
+    return from + Math.random() * (right - from);
 }
 
 /** A letter and a box-drawing character: the seabed draws with both files of the font. */
 const SEABED_CHARACTERS = 'x\u2502';
 
+/** Once the tank can be laid out. The light's glyphs need the font's width: measured once it is in, or with the
+ * fallback's if it fails. The styles first: WebKit may run this before the stylesheet applies, and then knows no such
+ * font yet and finds the tank, still unstyled, pages tall. The hues too read the theme from the stylesheet: filled
+ * then, before any fish draws. Both files of the font, so no line shows in a fallback's width before a second layout;
+ * past FONT_WAIT, the tank swims without. */
+function readyToLayOut(): Promise<unknown> {
+    const overdue = wait(FONT_WAIT);
+    return styledBy(overdue).then(() => {
+        showHues();
+        return fontIn(FONT, SEABED_CHARACTERS, overdue);
+    });
+}
+
 export function startTank(): void {
     const found = tankParts();
     if (!found) return;
-    const { tank, canvas, far, mid, floor, near, weather, words, buttons, count, described, bar } = found;
-    const { ownLine, linkedLine, listUi, makerUi, myLinksUi, feedUi, shareUi, hintUi } = found;
+    const { tank, canvas, far, mid, floor, near, words, buttons, bar } = found;
+    const { ownLine, listUi, makerUi, myLinksUi, feedUi, shareUi, hintUi } = found;
     const parallax = createParallax(tank);
     // Drawn at the first layout once the mono font is in, so its columns are the font's: another font would draw
     // another floor. The visit's mix of styles comes from the floor's seed, so it holds as the floor does
@@ -146,23 +138,6 @@ export function startTank(): void {
     let school: School | undefined;
     // The fish the page's link names: held for the visitor once it swims in sight (attention.ts)
     const asked = linkedNumber(location);
-    // The page arrives from above the water, under a sky of the visitor's hour; its weather holds under the water for
-    // the visit, in the light coming down. Landed early, the fish still to come are in at once
-    const { timeZone } = Intl.DateTimeFormat().resolvedOptions();
-    const sky = planSky(new Date(), Math.random, {
-        screen: screen(),
-        wide: tank.clientWidth,
-        southern: isSouthern(timeZone),
-        mix
-    });
-    tank.dataset['weather'] = sky.weather;
-    // Rain and snow go on at the surface. Their script comes with them alone; if it cannot be had, only the light tells
-    let surface: SurfaceView | undefined;
-    const loadSurface = async (fall: Fall) => {
-        const script = await import('./draw/surface-view.ts').catch(() => undefined);
-        surface = script?.startSurface(floorSeed, weather, fall, mix, size.width);
-    };
-    if (sky.fall) void loadSurface(sky.fall);
     // Every fade and swap ended at once, the world's and the school's: for a tank held still, whose frames would never
     // end them, or an arrival cut short
     const settleAll = () => {
@@ -172,13 +147,8 @@ export function startTank(): void {
     const settleIfStill = () => {
         if (holdStill()) settleAll();
     };
-    // In full once a day, short after that; one that ends as the visitor leaves, or in a tab behind, was not seen
-    const length = arrivedToday() ? 'short' : 'full';
-    const descent = startDescent(tank, planDescent(Math.random, screen(), mix, length), sky, mix, screen(), settleAll);
-    if (length === 'full')
-        void descent?.arrived.then(() => {
-            if (!document.hidden) rememberArrival();
-        });
+    // Landed early, the fish still to come are in at once
+    const { fall, descent } = arriveFromAbove(tank, mix, settleAll);
     // How the fish come into the water and leave it: the visitor's own from the maker, the first cast as the page
     // arrives, and those swapped in and out
     const arrivals = createArrivals({ world, words, parallax, descent });
@@ -189,6 +159,24 @@ export function startTank(): void {
     // never takes their buttons' presses; it goes over the hint only where nowhere else is clear
     let wordsBox: Box | undefined;
     let wordsArea: Box | undefined;
+    // What an open pane takes of the tank, or the words
+    const taken = () => panes.shown()?.area() ?? wordsArea;
+    const late = createLateScripts(
+        {
+            parts: found,
+            world,
+            size,
+            parallax,
+            decor,
+            seabed,
+            mix,
+            seed: floorSeed,
+            words: () => wordsArea,
+            taken,
+            lang
+        },
+        fall
+    );
     // Every layout read happens here, or on the visitor's action (a fish looked at), never in the loop but once in a
     // while: as the linked fish comes in sight or leaves the tank, or a newer list renames the held one (attention.ts)
     const layout = () => {
@@ -223,45 +211,11 @@ export function startTank(): void {
         card.measure();
         attention.measure();
         decor.resize(width, height);
-        surface?.frame(0, width);
+        late.layout();
     };
 
-    const share = createShare(shareUi, lang);
-    // The line under the count: where the visitor's own fish stands, only when reports hide it or it was removed; or
-    // what stopped the fish sent once the maker was closed, until it opens again. The line stays in the page, empty, so
-    // screen readers hear it when it speaks. The words grow with it: laid out again, so the card and the light keep
-    // clear of them
-    // Said of a fish just made, `made`, the buttons beside it show that fish to someone; they go with the words, and
-    // the focus they held goes to the line
-    const sayOwn = (text: string, made?: Fish) => {
-        const held = !made && shareUi.row.contains(document.activeElement);
-        share.offer(made);
-        sayUnder(ownLine, text);
-        if (held) ownLine.focus();
-    };
-    // The line under it for the fish the page's link names: here while it is held for the visitor, or no longer in the
-    // tank. Laid out again as the visitor's line
-    const sayLinked = (text: string) => sayUnder(linkedLine, text);
-    const sayUnder = (line: HTMLElement, text: string) => {
-        if (line.textContent === text) return;
-        line.textContent = text;
-        layout();
-    };
-    // The count is a status line: written only when it changes, so a swap that keeps the number says nothing
-    const say = (text: string, description = text) => {
-        if (count.textContent !== text) count.textContent = text;
-        described.textContent = description;
-    };
-    // How many fish swim, and their names in the cast's order: the linked fish, the visitor's, the newest, the others
-    const sayCast = ({ cast }: School) =>
-        say(
-            countText(cast.length, lang),
-            describedText(
-                cast.map((member) => member.fish.name),
-                lang
-            )
-        );
-
+    const lines = createStatusLines(found, lang, layout);
+    const { sayCast, sayLinked, sayOwn } = lines;
     // What a first visit can do that no button shows (hint.ts): its lines tick as the visitor looks at a fish or feeds
     // them; the line for food only while its button shows. It shows and folds with the words laid out again
     const hint = createHint(hintUi, { feeds: () => !feedUi.button.hidden, changed: () => layout() });
@@ -275,7 +229,7 @@ export function startTank(): void {
         drawer,
         parallax,
         size,
-        clear: () => panes.shown()?.area() ?? wordsArea,
+        clear: taken,
         words: () => (panes.shown() ? undefined : wordsBox),
         chosen: () => list.chosen(),
         hint,
@@ -320,12 +274,7 @@ export function startTank(): void {
     // Food for the fish (feed-button.ts): a key drops it by chance in the water beside the words, where the fish swim
     // free. A pane opening turns the button off
     const feeder = createFeeder(feedUi, lang, {
-        spot() {
-            const { left, right } = world.tank;
-            const beside = wordsBox ? Math.max(wordsBox.left + wordsBox.width, left) : left;
-            const from = right - beside >= BESIDE_WORDS ? beside : left;
-            return from + Math.random() * (right - from);
-        },
+        spot: () => spotBeside(wordsBox, world.tank),
         drop(x) {
             hint.did('feed');
             return scatter(world, x);
@@ -357,79 +306,37 @@ export function startTank(): void {
         lang
     });
 
-    // The creatures that pass by now and then, drawn from the floor's seed as the mix is, so they move no other draw.
-    // Their script comes with the first frame after the page has arrived: none passes for a while yet, nor ever in a
-    // tank held still. If it cannot be had, none passes
-    let passers: Passers | undefined;
-    let areAsked = false;
-    const loadPassers = async () => {
-        const script = await import('./passers/passers.ts').catch(() => undefined);
-        passers = script?.startPassers(floorSeed, {
-            tank,
-            planes: [far, mid, near],
-            world,
-            size,
-            words: () => panes.shown()?.area() ?? wordsArea,
-            parallax,
-            mix,
-            lang
-        });
-    };
-
-    // The water's own life, its currents, its plankton and what becomes of crumbs on the sand, is a script of its own,
-    // asked for with the creatures'. If it cannot be had, the water stays calm
-    let waterLife: WaterLife | undefined;
-    const loadWaterLife = async () => {
-        const script = await import('./water-life.ts').catch(() => undefined);
-        waterLife = script?.startWaterLife({
-            world,
-            planes: { mid, near },
-            size,
-            words: () => wordsArea,
-            parallax,
-            leaning: () => [...decor.leaning(), ...seabed.leaning()],
-            falling: () => decor.falling(),
-            graze: (crumbs) => seabed.graze(crumbs),
-            mix
-        });
-    };
-
+    // No swap, and no newer list, while the list is open: it shows every fish swimming
     const news = createNews(loadNews);
+    const castGoesOn = (swimming: School, now: number) => {
+        const open = list.isOpen();
+        const empty = swimming.cast.length === 0;
+        const latest = open ? undefined : news.frame(now);
+        const heard = latest && swimming.hear(latest);
+        if (!swimming.frame(!open) && !heard) return;
+        // The first fish of an empty tank: the list has one to show, and the hint
+        if (empty) list.enable(false);
+        sayCast(swimming);
+        if (empty) attention.offerHint();
+    };
     let lightDue = 0;
     const wake = runWhileShown(
         tank,
         (seconds, now) => {
             advance(world, seconds);
-            // No swap, and no newer list, while the list is open: it shows every fish swimming
-            const open = list.isOpen();
-            const latest = school && !open ? news.frame(now) : undefined;
             const shown = attention.held()?.fish;
-            const empty = school?.cast.length === 0;
-            const heard = latest && school?.hear(latest);
-            if (school && (school.frame(!open) || heard)) {
-                // The first fish of an empty tank: the list has one to show, and the hint
-                if (empty) list.enable(false);
-                sayCast(school);
-                if (empty) attention.offerHint();
-            }
+            if (school) castGoesOn(school, now);
             // Its links or its name changed: its card again, its fish drawn with them
             if (attention.held()?.fish !== shown) attention.reshow();
             attention.meet();
             drawBubbles(world.bubbles);
             drawCrumbs(world.crumbs);
-            surface?.frame(seconds, size.width);
             feeder.tell(pinchNews(world));
             feeder.fill(full(world));
             // The planes ease toward the pointer, the near ones furthest
             parallax.ease(seconds);
             attention.place();
-            if (arrived && !areAsked) {
-                areAsked = true;
-                void loadPassers();
-                void loadWaterLife();
-            }
-            passers?.frame(seconds);
-            waterLife?.frame(seconds);
+            late.frame(seconds, arrived);
             if (now >= lightDue) {
                 light?.draw(world);
                 lightDue = now + LIGHT_EVERY;
@@ -438,13 +345,13 @@ export function startTank(): void {
         // The seabed rests while the tank is off screen or the page hidden, as the fish do
         (shown) => {
             seabed.sync(shown);
-            waterLife?.sync(shown);
+            late.sync(shown);
         }
     );
     onStillChange(() => {
         decor.sync();
         seabed.sync();
-        waterLife?.sync();
+        late.sync();
         feeder.sync();
         hint.sync();
         // Held still: no frame would finish a swap or a turn, so they end at once, and the tank shows the fish it
@@ -461,9 +368,7 @@ export function startTank(): void {
         if (!prefersReducedMotion()) return;
         drawBubbles([]);
         drawCrumbs([]);
-        surface?.clear();
-        passers?.clear();
-        waterLife?.clear();
+        late.clear();
         light?.draw(world);
     });
     window.addEventListener(THEME_EVENT, () => {
@@ -488,33 +393,22 @@ export function startTank(): void {
             attention.tap(member);
             if (member) card.reveal();
         },
-        touch: (target, x, y) => passers?.touch(target, x, y) ?? false,
-        stir: (x, y, how) => waterLife?.stir(x, y, how),
+        touch: late.touch,
+        stir: late.stir,
         feeding: () => feeder.feeding(),
         // Above the point on the near plane, where the crumbs are drawn, as it drifts
         feed: (x) => feeder.drop(x - parallax.shift(NEAR).x)
     });
 
-    // The light's glyphs need the font's width: measure once it is in, or with the fallback's if it fails. The styles
-    // first: WebKit may run this before the stylesheet applies, and then knows no such font yet and finds the tank,
-    // still unstyled, pages tall. The hues too read the theme from the stylesheet: filled then, before any fish draws.
-    // The first layout waits for both files of the font, so no line shows in a fallback's width before a second layout;
-    // past FONT_WAIT, the tank swims without
-    const overdue = wait(FONT_WAIT);
-    const ready = styledBy(overdue)
-        .then(() => {
-            showHues();
-            return fontIn(FONT, SEABED_CHARACTERS, overdue);
-        })
-        .then(() => {
-            drawable = true;
-            layout();
-            wake();
-            // Not in yet: laid out again as soon as it is. `loadingdone` (loop.ts) waits for every file of the page's
-            // fonts, and another one may hang on
-            if (!document.fonts.check(FONT, SEABED_CHARACTERS))
-                void document.fonts.load(FONT, SEABED_CHARACTERS).then(relayout, () => {});
-        });
+    const ready = readyToLayOut().then(() => {
+        drawable = true;
+        layout();
+        wake();
+        // Not in yet: laid out again as soon as it is. `loadingdone` (loop.ts) waits for every file of the page's
+        // fonts, and another one may hang on
+        if (!document.fonts.check(FONT, SEABED_CHARACTERS))
+            void document.fonts.load(FONT, SEABED_CHARACTERS).then(relayout, () => {});
+    });
     // The bar and the words come in with the camera, measured on their way: measured again once under the water, where
     // the hint may show
     if (descent)
@@ -523,51 +417,24 @@ export function startTank(): void {
             layout();
             attention.offerHint();
         });
-    // The visitor's own fish, not known as the tank loads: asked again quietly, then slowly for as long as the page
-    // stays open; it joins as theirs once known, and a visitor with none is offered the maker
-    const askOwn = () =>
-        keepLoading(
-            () => loadMe().then((me) => me ?? Promise.reject(new Error('/api/me: no answer'))),
-            (me) => own.join(me),
-            { failedOnce: true, slowly: true }
-        );
-    // The fish join once the tank is laid out; still, they are drawn once where they start. A list that cannot be had
-    // is said, and asked again (keep-loading.ts), slowly for as long as the page stays open. The visitor's own fish not
-    // known yet swims as anyone's; late, it joins once its answer comes. The fish the page's link names comes first,
-    // awaited until it swims in sight; its own answer lost or late, the list's copy comes. None swims with its number,
-    // and that is said; an answer lost says nothing. The visitor's own fish while reports hide it is theirs to see, by
-    // a link too
-    keepLoading(
-        () => loadFish(asked, ready),
-        ({ pool, me, meLater, linked: answered }) => {
-            const mine = me ?? { status: 'none' };
-            // The visitor's own fish as /api/me sees it, when the link names it: theirs to see while reports hide it,
-            // and sure even when the edge still keeps a 404 from before it was made
-            const ownFish = fishOf(me);
-            const linked = answered ?? pool.find((fish) => fish.number === asked);
-            const bringing = ownFish?.number === asked ? ownFish : linked === 'missing' ? undefined : linked;
+    loadTheFish({
+        asked,
+        ready,
+        start(pool, me, bringing) {
             const castSize = CAST_SIZE[device()];
-            school = startSchool(world, drawer, pool, mine, castSize, {
+            school = startSchool(world, drawer, pool, me ?? { status: 'none' }, castSize, {
                 entrance: arrivals.entrance(me, bringing, castSize),
                 linked: bringing,
                 ways: arrivals.ways,
                 // Its first wait starts once the page has arrived
                 ownersFrom: holdStill() ? undefined : (descent?.plungeIn() ?? 0)
             });
-            attention.awaitLinked(bringing && school.cast.find((member) => member.fish.id === bringing.id));
-            sayCast(school);
-            own.show(me);
-            // The words' buttons are in, on one row or two: the fish, drawn now, and the card keep under them, and the
-            // hint, if offered, is measured under them. Under the pause, no frame would let in the fish still to come:
-            // they are settled here too
-            layout();
-            attention.keepLinked();
-            if (answered === 'missing' && !bringing && asked !== undefined) sayLinked(linkedGoneText(asked, lang));
-            attention.meet();
-            if (me) return;
-            if (meLater) void meLater.then((late) => (late ? own.join(late) : askOwn()));
-            else askOwn();
+            return school;
         },
-        { failed: () => say(loadErrorText(lang)), slowly: true }
-    );
+        attention,
+        own,
+        lines,
+        layout,
+        lang
+    });
 }

@@ -1,13 +1,13 @@
 // The seabed's animals in low poly (docs/adr/0076-low-poly-on-the-seabed.md): a crab, a hermit crab, a shrimp, a snail,
 // a seahorse, each drawn from rules and ranges (docs/adr/0030-the-decor-is-generated-from-rules.md), its poses as many
-// as in pixels (src/tank/seabed/figures.ts), so it lives the same way. Pure: no page.
+// as in pixels (src/tank/seabed/figures/), so it lives the same way. Pure: no page.
 import { facesOf, limb, mesh, moved, near, placeAt, ring, roundAt } from '../../low-poly/solids.ts';
 import type { Place, Point } from '../../low-poly/solids.ts';
 import { drawCount, drawOne, drawWeighted, within } from '../../world/chance.ts';
 import type { Random } from '../../world/chance.ts';
 import { eye, framed, stone, strip } from './model.ts';
 import type { Faces, Model } from './model.ts';
-import type { Tint } from '../tints.ts';
+import type { Tint } from '../../low-poly/tints.ts';
 import { coil, spire } from './shells.ts';
 
 /** Left and right. */

@@ -16,7 +16,7 @@
     overflow: visible;
 }
 
-/* The murk of too many crumbs (src/tank/draw/murk-view.ts): soft, without the edges of the ink */
+/* The murk of too many crumbs (src/tank/passers/murk.ts): soft, without the edges of the ink */
 .murk .passer-drawing {
     filter: blur(4px);
 }

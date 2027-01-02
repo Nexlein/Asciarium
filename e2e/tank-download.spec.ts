@@ -1,4 +1,4 @@
-// Taking a fish away (src/tank/card/take-away.ts), as the production build serves it: from the list's foot for every
+// Taking a fish away (src/tank/share/take-away.ts), as the production build serves it: from the list's foot for every
 // visitor, from a fish's card for a mouse or a finger, from beside the line of the fish just made; its picture, a PNG
 // the size of a share picture, twice over, drawn in the page's theme; its sticker; or a copy of it as text.
 import { readFile } from 'node:fs/promises';
@@ -510,10 +510,11 @@ test.describe('a fish taken away', () => {
         page
     }) => {
         await page.setViewportSize({ width: 360, height: 740 });
+        await page.emulateMedia({ forcedColors: 'active' });
+        // As the page opens: set later, the words move down as the button is pressed, and the press misses it
+        await page.addInitScript(addRules, ':root { font-size: 200% }');
         await answer(page, { fish: named() });
         await page.goto('/fr/');
-        await page.evaluate(addRules, ':root { font-size: 200% }');
-        await page.emulateMedia({ forcedColors: 'active' });
         await page.getByRole('button', { name: fr.tank.list }).click();
         await page.getByRole('button', { name: fr.tank.download, exact: true }).click();
         const menu = page.locator('.menu:popover-open');
