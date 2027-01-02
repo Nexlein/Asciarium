@@ -43,7 +43,7 @@ The routes under `/api`, what each takes and answers, and every error. The shape
 
 ## Making a fish
 
-The page makes a fish from the maker under the words ([Making a fish](design/panes.md#making-a-fish)); the browser tests also call the routes as it does (`e2e/api.spec.ts`).
+The page makes a fish from the maker under the words ([Making a fish](design/visitor.md#making-a-fish)); the browser tests also call the routes as it does (`e2e/api.spec.ts`).
 
 ```mermaid
 sequenceDiagram

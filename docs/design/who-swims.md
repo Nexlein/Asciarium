@@ -1,6 +1,6 @@
 # Who swims
 
-Which fish are in the tank during a visit, how they come and go, the owner's, and the creatures that are nobody's. All of them: [Design](README.md).
+Which fish are in the tank during a visit, how they come and go, the owner's, and the creatures that are nobody's. The other pages: [Design](README.md).
 
 ## Fish on the page
 
@@ -24,7 +24,7 @@ The tank asks `GET /api/fish` and `GET /api/me` together (`src/tank/client/clien
 
 <p align="center">
     <img src="../media/arriving.gif" width="558" alt="The page arriving at noon: the sun and clouds over the sea, the camera sinks under the surface, the words come into place, and the first fish come in one by one">
-    <img src="../media/swaps.gif" width="155" alt="On a phone in Midnight: ten fish swim under the words; one leaves and another comes in, so ten still swim">
+    <img src="../media/swaps.gif" width="155" alt="On a phone in Midnight: ten fish swim under the words; one leaves and the owner's crowned skeleton comes in, so ten still swim">
 </p>
 
 Every sentence the tank says, in both languages: `src/i18n/en.ts` and `fr.ts`; what the creatures that pass by say: `src/i18n/phrases.ts`.
