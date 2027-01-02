@@ -6,7 +6,7 @@ import { addFish } from './entering.ts';
 import { TANK, cruising, plain, run, strokes } from './fixture.ts';
 import { STEP } from './place.ts';
 import { tap } from './frights.ts';
-import { DASH_TIME, hold, release } from './swim.ts';
+import { hold, release } from './swim.ts';
 import type { Depth, Swimmer, Tank, World } from './types.ts';
 import { advance, createWorld, settleWorld } from './world.ts';
 
@@ -188,10 +188,12 @@ describe('a held fish', () => {
     });
 });
 
-/** A fish facing right in the open, tapped just behind it, that never turns of its own accord. */
+/** A fish facing right in the open, tapped just behind it, that never turns of its own accord; it darts for 1.5
+ * seconds, the middle of what a dash draws. */
 function startled() {
     const world = createWorld(1, TANK);
     world.random = () => 0.99;
+    world.mindRandom = () => 0.5;
     const fish = addFish(world, { personality: plain(), id: 'dasher', width: 80, height: 18, count: 8, depth: 1 });
     fish.x = 300;
     fish.facing = 'right';
@@ -200,18 +202,18 @@ function startled() {
 }
 
 describe('a dash', () => {
-    it('starts at 3.5 times the fish speed: 1 + 2.5 at the first step', () => {
+    it('starts at 3.55 times the fish speed: 1.7 more for each of its 1.5 seconds', () => {
         const { world, fish } = startled();
         run(world, STEP);
-        expect(fish.x - 300).toBeCloseTo(fish.speed * STEP * 3.5, 9);
+        expect(fish.x - 300).toBeCloseTo(fish.speed * STEP * 3.55, 9);
     });
 
-    it('lasts 1.5 seconds, slowing steadily: 203.75 steps of cruise in all, then the fish cruises on', () => {
-        // Over 90 steps the pace falls from 3.5 to 1 + 2.5/90: 90 steps of cruise plus (2.5 / 1.5) * 68.25 more
+    it('lasts 1.5 seconds, slowing steadily: 206.025 steps of cruise in all, then the fish cruises on', () => {
+        // Over 90 steps the pace falls from 3.55 to 1 + 2.55 / 90: 90 steps of cruise plus 1.7 * 68.25 more
         const { world, fish } = startled();
         for (let step = 0; step < 90; step++) advance(world, STEP);
         expect(world.t).toBeCloseTo(1.5, 9);
-        expect(fish.x - 300).toBeCloseTo(fish.speed * STEP * 203.75, 6);
+        expect(fish.x - 300).toBeCloseTo(fish.speed * STEP * 206.025, 6);
         const after = fish.x;
         run(world, STEP);
         expect(fish.x - after).toBeCloseTo(fish.speed * STEP, 9);
@@ -353,6 +355,19 @@ describe("a fish's own swim", () => {
         expect(steepest(lifts)).toBeLessThan(2);
     });
 
+    it('takes longer over a higher hop, each of its own height', () => {
+        const { world, fish } = swimmer({ moves: { kinds: ['hop'], every: 2 } });
+        const hops = new Map<number, number>();
+        run(world, 200, () => {
+            const { now } = fish.move;
+            if (now?.kind === 'hop') hops.set(now.height / fish.height, now.took);
+        });
+        const drawn = [...hops].toSorted(([low], [high]) => low - high);
+        expect(drawn.length).toBeGreaterThan(20);
+        for (const [height, took] of drawn) expect(took).toBeCloseTo(1.05 * Math.sqrt(height), 9);
+        expect(drawn.at(-1)![1] - drawn[0]![1]).toBeGreaterThan(0.25);
+    });
+
     it('roaming at the top of the tank, hops no higher than the tank', () => {
         const path = { ...PLAIN_SWIM.path, style: 'roams' as const, height: 0, climb: 0.1 };
         const { world, fish } = swimmer({ path, moves: { kinds: ['hop'], every: 2 } }, 1, TANK);
@@ -416,18 +431,19 @@ describe("a fish's own swim", () => {
         expect(quick.fish.going).toBe(1);
         expect(slow.fish.going).toBeLessThan(0.35);
         for (const { world, fish } of [quick, slow]) {
+            world.mindRandom = () => 0.5;
             tap(world, fish.x - 20, fish.y);
             run(world, STEP);
         }
         // Its dash on top of how far it has sped up
-        expect(quick.fish.pace / smooth(quick.fish.going)).toBeCloseTo(1 + 2.5 * 1.2, 1);
-        expect(slow.fish.pace / smooth(slow.fish.going)).toBeCloseTo(1 + 2.5 * 0.8, 1);
+        expect(quick.fish.pace / smooth(quick.fish.going)).toBeCloseTo(1 + 2.55 * 1.2, 1);
+        expect(slow.fish.pace / smooth(slow.fish.going)).toBeCloseTo(1 + 2.55 * 0.8, 1);
     });
 
     it('startled just after a turn or let go, gets to its pace at once, however slowly it sets off', () => {
         const { world, fish } = swimmer({ habits: { wander: 40, start: 2.4, dash: 1, drift: 1 } });
         fish.going = 0;
-        fish.dash = DASH_TIME;
+        fish.dash = 1.5;
         const from = fish.x;
         run(world, 0.5);
         expect(fish.going).toBe(1);

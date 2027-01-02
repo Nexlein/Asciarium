@@ -8,7 +8,7 @@ import type { Constellation } from './constellations.ts';
 import { ASCII_ONLY, MOTIF_STYLES, mixOf } from '../mix.ts';
 import type { Mix, MotifStyle } from '../mix.ts';
 import { ATLAS } from './star-atlas.ts';
-import type { Place } from './stars.ts';
+import type { Place } from '../geometry.ts';
 
 /** A computer's sky, a wide phone's and a narrow one's, in pixels. */
 const SKIES = [

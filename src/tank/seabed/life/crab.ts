@@ -4,7 +4,7 @@
 // from a side, stops there, claws up, then goes on to the next; and it eats any it walks over, a snail's too.
 import { endless, holdAll } from '../../../ui/motion.ts';
 import { between, drawCount, drawOne, within } from '../../world/chance.ts';
-import type { DrawnSeabed } from '../draw.ts';
+import type { DrawnSeabed } from '../drawn.ts';
 import { reaches, whim } from './grazing.ts';
 import type { Grazed, Grazer, Morsel, Spot, Way } from './grazing.ts';
 

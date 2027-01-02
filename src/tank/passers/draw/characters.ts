@@ -1,7 +1,7 @@
 // A creature that passes by in characters, as large as a fish's: laid one after the other along the lines of its parts,
 // its outlines, its arms, its threads, each turned the way its line goes. Pure: no page.
 import { acrossAt, boundsOf } from '../../low-poly/solids.ts';
-import type { Place } from '../../low-poly/solids.ts';
+import type { Place } from '../../world/geometry.ts';
 import type { Step } from '../../low-poly/tones.ts';
 import type { Tint } from '../../low-poly/tints.ts';
 import { MIDWAY, isInside } from '../parts.ts';

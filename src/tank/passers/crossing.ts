@@ -8,6 +8,7 @@ import { smooth } from '../world/easing.ts';
 import type { Habit, Held, Reaction, Way } from './habits.ts';
 import { LEVEL, TURN, pushAt } from './parts.ts';
 import type { Moment, Posture } from './parts.ts';
+import { clamp } from '../world/geometry.ts';
 
 /** The room it swims in: the tank's size, how high and how low it goes, and how far past an edge nothing of it
  * shows. */
@@ -276,7 +277,7 @@ export function startCrossing(habit: Habit, random: Random, room: Waters, trail:
     const isAhead = habit.looks === 'ahead';
     const { stops, pace } = drawWay(random, habit, room);
     const [least, most] = SCREEN.times;
-    const times = Math.min(most, Math.max(least, Math.sqrt(room.width / SCREEN.width)));
+    const times = clamp(Math.sqrt(room.width / SCREEN.width), least, most);
     const speed = within(random, habit.speed) * pace * times;
     const { beat, swayed, surge, follows, turns, bobs, steers, settles, idles, drifts } = drawOwn(random, habit);
     let patience = within(random, OWN.patience);

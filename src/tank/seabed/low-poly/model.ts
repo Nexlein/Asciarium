@@ -1,9 +1,10 @@
 // A thing of the seabed in low poly (docs/adr/0076-low-poly-on-the-seabed.md): its poses as flat faces in space, in its
-// tints (tints.ts), and the few pieces several of them share. Drawn round its own middle, on sand at 0, up under it; a
-// unit is a CSS pixel. Pure: no page.
+// tints (src/tank/low-poly/tints.ts), and the few pieces several of them share. Drawn round its own middle, on sand at
+// 0, up under it; a unit is a CSS pixel. Pure: no page.
 import { glint } from '../../low-poly/motifs.ts';
 import { above, cap, facesOf, limb, moved, quad, ring } from '../../low-poly/solids.ts';
-import type { Face, Limb, Place, Point, Ring, Solid } from '../../low-poly/solids.ts';
+import type { Face, Limb, Point, Ring, Solid } from '../../low-poly/solids.ts';
+import type { Place } from '../../world/geometry.ts';
 import type { Random } from '../../world/chance.ts';
 import type { Tint } from '../../low-poly/tints.ts';
 

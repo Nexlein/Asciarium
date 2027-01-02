@@ -5,7 +5,7 @@ import { within } from '../../world/chance.ts';
 import type { Random } from '../../world/chance.ts';
 import { flowAt } from '../../world/sim.ts';
 import type { World } from '../../world/sim.ts';
-import type { Paints } from './dye.ts';
+import type { Paints } from '../../low-poly/tints.ts';
 import { cloudOf } from './ink.ts';
 import type { Stuff } from './ink.ts';
 import { MIDWAY } from '../parts.ts';

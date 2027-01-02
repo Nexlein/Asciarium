@@ -3,6 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import { seeded } from '../chance.ts';
 import { MOTIF_STYLES, mixOf } from '../mix.ts';
+import { DESCENT } from '../ways/descent.ts';
 import type { Season } from './season.ts';
 import {
     LOOKS,
@@ -192,6 +193,11 @@ describe('planSky', () => {
         expect(plans(12).some((plan) => plan.birds.length > 0)).toBe(true);
     });
 
+    it('has its clouds and birds drift for as long as the sky can show', () => {
+        const { start, sink } = DESCENT.full;
+        expect(SKY.driftFor[0]).toBeGreaterThanOrEqual(start[1] + sink[1]);
+    });
+
     it('rains and snows from the lightest to the hardest, as many drops and flakes as it is hard', () => {
         for (const kind of ['rain', 'snow'] as const) {
             const falls = plans(12, 'wide', 2000).flatMap(({ fall }) => (fall?.kind === kind ? [fall] : []));
@@ -201,6 +207,21 @@ describe('planSky', () => {
             expect(Math.min(...falls.map(({ strength }) => strength))).toBeLessThan(0.1);
             expect(Math.max(...falls.map(({ strength }) => strength))).toBeGreaterThan(0.9);
         }
+    });
+
+    it('hangs as heavy as what falls from it, or as drawn with nothing falling, and not at all under an open sky', () => {
+        const skies = Map.groupBy(plans(12, 'wide', 2000), ({ weather }) => weather);
+        for (const [weather, under] of skies) {
+            const glooms = under.map(({ gloom }) => gloom);
+            if (!GREY.has(weather)) {
+                expect(new Set(glooms), weather).toEqual(new Set([0]));
+                continue;
+            }
+            for (const { gloom, fall } of under) if (fall) expect(gloom).toBe(fall.strength);
+            expect(Math.min(...glooms), weather).toBeLessThan(0.1);
+            expect(Math.max(...glooms), weather).toBeGreaterThan(0.9);
+        }
+        expect([...skies.keys()].filter((weather) => GREY.has(weather))).toHaveLength(GREY.size);
     });
 
     it('has rain start in turn and snow on its way already, slow as it is', () => {

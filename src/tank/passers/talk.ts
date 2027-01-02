@@ -6,6 +6,7 @@ import { drawOne, drawWeighted, within } from '../world/chance.ts';
 import type { Random } from '../world/chance.ts';
 import type { Box } from '../world/sim.ts';
 import type { Kind } from './habits.ts';
+import { clamp } from '../world/geometry.ts';
 
 const TALK = {
     /** How often it speaks so many times of itself. */
@@ -117,7 +118,7 @@ export function spotFor(
     wasUnder = false
 ): Spot | undefined {
     const [right, foot] = [water.left + water.width, water.top + water.height];
-    const left = Math.max(water.left + OFF, Math.min(right - OFF - width, at.x - width / 2));
+    const left = clamp(at.x - width / 2, water.left + OFF, right - OFF - width);
     for (const isUnder of [wasUnder, !wasUnder]) {
         const top = isUnder ? at.y + reach.down + OFF : at.y - reach.up - OFF - height;
         if (top < water.top || top + height > foot) continue;
@@ -127,7 +128,7 @@ export function spotFor(
             left + width < words.left - OFF ||
             top > words.top + words.height + OFF ||
             top + height < words.top - OFF;
-        if (isClear) return { left, top, along: Math.max(0, Math.min(width, at.x - left)), isUnder };
+        if (isClear) return { left, top, along: clamp(at.x - left, 0, width), isUnder };
     }
     return undefined;
 }

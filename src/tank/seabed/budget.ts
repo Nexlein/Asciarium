@@ -64,7 +64,7 @@ export interface Budget {
         bottle: number;
         clam: number;
         scallop: number;
-        /** A crab that crosses the floor now and then. */
+        /** A crab that crosses the floor now and then, one at most: it goes from side to side, and has it to itself. */
         crab: number;
         /** A treasure chest by a wreck, rare. */
         chest: number;

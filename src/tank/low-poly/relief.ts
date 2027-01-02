@@ -5,10 +5,12 @@
 import { stepAt } from './light.ts';
 import type { Light } from './light.ts';
 import { boundsOf } from './solids.ts';
-import type { Limb, Place } from './solids.ts';
+import type { Limb } from './solids.ts';
+import type { Place } from '../world/geometry.ts';
 import type { Paint, Step } from './tones.ts';
 import { mapAll } from '../world/chance.ts';
 import { PIXEL } from '../pixel-art/rows.ts';
+import { clamp } from '../world/geometry.ts';
 
 /** A pixel lit: its colour, and its tone. */
 export interface Dot<Colour extends string = string> {
@@ -61,7 +63,7 @@ export function besideLimb({ line, widths }: Limb): { x: number; y: number; lean
         for (let y = Math.floor(Math.min(ay, by) - more); y < foot; y++)
             for (let x = Math.floor(Math.min(ax, bx) - more); x < right; x++) {
                 const [offX, offY] = [x + 0.5 - ax, y + 0.5 - ay];
-                const along = Math.min(1, Math.max(0, (offX * (bx - ax) + offY * (by - ay)) / long));
+                const along = clamp((offX * (bx - ax) + offY * (by - ay)) / long);
                 const half = Math.max(THIN, from + (to - from) * along);
                 const [leanX, leanY] = [(offX - (bx - ax) * along) / half, (offY - (by - ay) * along) / half];
                 const far = leanX * leanX + leanY * leanY;

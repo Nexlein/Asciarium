@@ -1,6 +1,7 @@
 // What grows on the seabed, in pixels that take the visit's light (docs/adr/0085-the-whole-seabed-in-three-styles.md):
-// its poses as reliefs (src/tank/low-poly/relief.ts), in its tints (../tints.ts). Pure: no page.
-import type { Limb, Place } from '../../low-poly/solids.ts';
+// its poses as reliefs (src/tank/low-poly/relief.ts), in its tints (src/tank/low-poly/tints.ts). Pure: no page.
+import type { Limb } from '../../low-poly/solids.ts';
+import type { Place } from '../../world/geometry.ts';
 import { reliefsOf } from '../../low-poly/relief.ts';
 import type { Relief, Stroke } from '../../low-poly/relief.ts';
 import { within } from '../../world/chance.ts';

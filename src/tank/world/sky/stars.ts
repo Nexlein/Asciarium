@@ -6,9 +6,6 @@ import type { Random, Range } from '../chance.ts';
 import { MOTIF_STYLES, styleOf } from '../mix.ts';
 import type { Mix, MotifStyle } from '../mix.ts';
 
-/** A place, across and down, in any unit. */
-export type Place = readonly [x: number, y: number];
-
 /** A star: its style; how wide it is, in pixels; how clear it is, from 0 to 1, at its clearest; its colour, a hue in
  * degrees and how much of it (oklch's chroma); and, if it twinkles, how clear it is at its dimmest, over how many
  * seconds, and how many seconds in it starts. */

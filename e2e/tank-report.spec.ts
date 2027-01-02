@@ -19,6 +19,16 @@ async function answerReports(page: Page, refusal?: Refusal): Promise<string[]> {
     return ids;
 }
 
+/** Keeps every report waiting, then takes it (204), or refuses it so, once the function given is called. */
+async function holdReports(page: Page, refusal?: Refusal): Promise<() => void> {
+    const { promise: answered, resolve: answerNow } = Promise.withResolvers<void>();
+    await page.route('**/api/report', async (route) => {
+        await answered;
+        await route.fulfill(refusal ?? { status: 204 });
+    });
+    return answerNow;
+}
+
 /** The visitor's fish, Bubbles, as /api/me answers: no answer (503), none or removed, or swimming or hidden. */
 function ownAnswer(status: Me['status'] | 'unknown'): Refusal | { json: Me } {
     if (status === 'unknown') return { status: 503, json: { error: 'unavailable' } satisfies ApiError };
@@ -45,11 +55,7 @@ test.describe('reporting a fish', () => {
         const fish = named();
         await answer(page, { fish }, fish[2]);
         // The answer waits until the focus has gone elsewhere
-        const { promise: answered, resolve: answerNow } = Promise.withResolvers<void>();
-        await page.route('**/api/report', async (route) => {
-            await answered;
-            await route.fulfill({ status: 204 });
-        });
+        const answerNow = await holdReports(page);
         await page.goto('/');
         const button = page.getByRole('button', { name: en.tank.list });
         await button.click();
@@ -69,11 +75,7 @@ test.describe('reporting a fish', () => {
         desktopOnly('a keyboard');
         const fish = named();
         await answer(page, { fish }, fish[2]);
-        const { promise: answered, resolve: answerNow } = Promise.withResolvers<void>();
-        await page.route('**/api/report', async (route) => {
-            await answered;
-            await route.fulfill({ status: 204 });
-        });
+        const answerNow = await holdReports(page);
         await page.goto('/');
         await page.getByRole('button', { name: en.tank.list }).click();
         const options = page.getByRole('option');
@@ -120,11 +122,7 @@ test.describe('reporting a fish', () => {
             async ({ page }) => {
                 const fish = named();
                 await answer(page, { fish }, fish[2]);
-                const { promise: answered, resolve: answerNow } = Promise.withResolvers<void>();
-                await page.route('**/api/report', async (route) => {
-                    await answered;
-                    await route.fulfill({ status: 204 });
-                });
+                const answerNow = await holdReports(page);
                 await page.goto('/');
                 if (safari) {
                     // A button a click presses takes no focus, and the focus it had falls to the page
@@ -259,11 +257,7 @@ test.describe('reporting a fish', () => {
         }) => {
             const fish = named();
             await answer(page, { fish }, fish[2]);
-            const { promise: answered, resolve: answerNow } = Promise.withResolvers<void>();
-            await page.route('**/api/report', async (route) => {
-                await answered;
-                await route.fulfill({ status: 404, json: { error: 'not-found' } });
-            });
+            const answerNow = await holdReports(page, { status: 404, json: { error: 'not-found' } });
             await page.goto('/');
             await page.getByRole('button', { name: en.tank.list }).click();
             const rows = page.getByRole('option');

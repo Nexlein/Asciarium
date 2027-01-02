@@ -12,6 +12,8 @@ import { seasonOf } from './season.ts';
 import type { Season } from './season.ts';
 import { drawStars } from './stars.ts';
 import type { Star } from './stars.ts';
+import { clamp } from '../geometry.ts';
+import { DAY_MS } from '../../../../shared/time.ts';
 
 type Phase = 'dawn' | 'day' | 'dusk' | 'night';
 export type Weather = 'clear' | 'clouds' | 'overcast' | 'rain' | 'snow';
@@ -69,6 +71,8 @@ export const SKY = {
     /** Pixels a cloud drifts as the camera goes down, either way; a bird flies further. */
     drift: [-40, 40],
     fly: [40, 120],
+    /** Seconds either drifts for: never less than the sky shows (`DESCENT` in world/ways/descent.ts). */
+    driftFor: [4, 8],
     /** How high the sun or the moon goes that day, a share of the highest it can. */
     arc: [0.7, 1]
 } as const;
@@ -118,6 +122,9 @@ export interface Fall {
 export interface SkyPlan {
     phase: Phase;
     weather: Weather;
+    /** How heavy a grey sky hangs, from 0 to 1, as hard as what falls from it: its grey, and the light under it. 0
+     * under any other. */
+    gloom: number;
     rare: (Look & { kind: Rare }) | undefined;
     /** The sun by day, the moon by night, where the hour has it; veiled by a grey sky. */
     body: Look & { kind: 'sun' | 'moon'; across: number; up: number; veiled: boolean };
@@ -141,7 +148,6 @@ export interface SkyPlan {
 /** The length of the moon's month, in days, and a new moon it is counted from (2000-01-06, 18:14 UTC). */
 const SYNODIC_DAYS = 29.530588853;
 const NEW_MOON_MS = Date.UTC(2000, 0, 6, 18, 14);
-const DAY_MS = 86_400_000;
 
 /** How high a cloud or a bird flies, from just over the horizon to just under the top (SkyPiece's `up`). */
 const UP = [0.25, 0.95] as const;
@@ -229,7 +235,7 @@ export function planSky(now: Date, random: Random, { screen, wide, southern, mix
     const phase = phaseAt(hours);
     const weather = drawWeather(random, seasonOf(now, southern));
     const rare = drawRare(random, phase, weather);
-    const share = screen === 'phone' ? PHONE_SHARE : Math.min(Math.max(wide / WIDE.usual, 1), WIDE.most);
+    const share = screen === 'phone' ? PHONE_SHARE : clamp(wide / WIDE.usual, 1, WIDE.most);
     const grey = weather !== 'clear' && weather !== 'clouds';
     const piece = (kind: 'cloud' | 'bird', drift: number): SkyPiece => ({
         ...drawLook(random, mix, kind),
@@ -265,6 +271,7 @@ export function planSky(now: Date, random: Random, { screen, wide, southern, mix
         sea: styleOf(mix, random, MOTIF_STYLES),
         stars,
         constellations: figures > 0 ? { count: figures, seed: Math.floor(random() * 2 ** 32) } : undefined,
-        fall
+        fall,
+        gloom: fall?.strength ?? (grey ? random() : 0)
     };
 }

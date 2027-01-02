@@ -26,7 +26,8 @@ import { ROAM, cellsOf, dress, sizeOf } from './looks.ts';
 import type { Thing } from './looks.ts';
 import { drawThing } from './things.ts';
 import type { Kind } from './things.ts';
-import { anemoneDrawing, countOf, mixedWith, starFigure, starShape, tubeFigure, withMotifs } from './twins.ts';
+import { starFigure, starShape, tubeFigure } from './figures/garden.ts';
+import { anemoneDrawing, countOf, mixedWith, withMotifs } from './twins.ts';
 
 /** What a scene lays its pieces with: the ground, the floor's random, the hues' own and the twins' own, the budget,
  * the floor's lists of living things, whether a column is in sight (a phone's floor is cut at its edges), and a piece's

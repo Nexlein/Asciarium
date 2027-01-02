@@ -4,16 +4,14 @@
 // the page times (client.ts), and the tank takes it (own.ts). Built with textContent.
 import type { OwnFish } from '../../../shared/api.ts';
 import type { Fish } from '../../../shared/fish.ts';
-import { deferred } from '../../core/deferred.ts';
 import type { Lang } from '../../core/lang.ts';
 import { createFishSender } from '../client/client.ts';
 import type { MakeOutcome } from '../client/client.ts';
-import { LAUNCH } from '../world/ways/launch.ts';
 import { sayAfterPress } from '../panes/field-error.ts';
+import { leavePane } from './let-go.ts';
+import type { Leaving, LetGo } from './let-go.ts';
 import { makerFields } from './maker-fields.ts';
 import type { MakerFields, MakerParts } from './maker-fields.ts';
-import { PREVIEW_FACING } from './maker-stage.ts';
-import type { PreviewBox } from './maker-stage.ts';
 import { busyWhile, focusFree } from '../panes/pane.ts';
 import type { Panes } from '../panes/pane.ts';
 import { linkErrorText, makeFailedText, nameErrorText, notAddedText } from '../words.ts';
@@ -31,25 +29,6 @@ interface MakerHandlers {
     removed(): void;
     /** A fish sent was refused once the pane was closed: the tank says why under the count, where it shows. */
     stopped(why: string): void;
-}
-
-/** When an animation is over: finished, or cancelled, so what waits on it goes on all the same. */
-function ended(animation: Animation): Promise<void> {
-    return animation.finished.then(
-        () => undefined,
-        () => undefined
-    );
-}
-
-/** The fish made, let go from the pane (launch.ts): where its preview is, in the pixels of the frame asked for, and
- * the way it faces; and how it leaves the pane, one way only. `fade`: the pane fades, the fish still in it. `swimOff`:
- * the preview swims off, `swim` then `coast` as it fades out over the fish let go, for `seconds`, the pane clearing
- * round it after `wait` seconds. Each gives when the fish let go takes the preview's place: the pane faded, or the swim
- * over, with how many seconds the preview has coasted on by then (a browser may tell a frame or more late). */
-export interface LetGo extends PreviewBox {
-    facing: typeof PREVIEW_FACING;
-    fade(): Promise<void>;
-    swimOff(frames: { swim: Keyframe[]; coast: Keyframe[] }, seconds: number, wait: number): Promise<number>;
 }
 
 export interface FishMaker {
@@ -73,12 +52,9 @@ export function createMaker(parts: MakerParts, lang: Lang, panes: Panes, to: Mak
     const sender = createFishSender();
     // Built at the first opening
     let fields: MakerFields | undefined;
-    // The fish made, let go: when it has left the pane, and what moves it out meanwhile
-    let leaving: Promise<void> | undefined;
-    let moving: Animation[] = [];
-    const land = () => {
-        for (const animation of moving) animation.finish();
-    };
+    // The fish made, once let go
+    let leaving: Leaving | undefined;
+    const land = () => leaving?.land();
     const glass = panes.add(button, pane, {
         opening() {
             to.opens();
@@ -143,66 +119,13 @@ export function createMaker(parts: MakerParts, lang: Lang, panes: Panes, to: Mak
         },
         letGo(frame) {
             if (pane.hidden || !fields) return undefined;
-            const { stage } = fields;
-            // Out of reach, every part lit and at its size (src/styles/tank/maker.css), measured so
-            pane.inert = true;
-            const where = stage.where(frame);
-            // The words over the pane change as the fish is said and comes in (own.ts), which would move it, and leave
-            // it less room (pane.ts): it stays as tall as it was, and where it was, the preview with it, each time
-            // before the frame is drawn, till it closes; measured in `frame`'s pixels, as the page may scroll meanwhile
-            pane.style.minHeight = `${pane.offsetHeight}px`;
-            const above = () => pane.getBoundingClientRect().top - frame.getBoundingClientRect().y;
-            const held = above();
-            let moved = 0;
-            const stay = new ResizeObserver(() => {
-                moved += held - above();
-                pane.style.translate = `0 ${moved.toFixed(1)}px`;
-            });
-            if (pane.parentElement) stay.observe(pane.parentElement);
-            const left = deferred();
-            leaving = left.promise;
-            void leaving.then(() => stay.disconnect());
-            // What moves the fish out, till it is out; then the pane may close
-            const out = (animations: Animation[], last: Animation) => {
-                moving = animations;
-                void ended(last).then(() => {
-                    moving = [];
-                    left.resolve();
-                });
-            };
-            return {
-                ...where,
-                facing: PREVIEW_FACING,
-                fade() {
-                    fields?.swim(false);
-                    const fading = pane.animate([{ opacity: 0 }], {
-                        duration: LAUNCH.fade * 1000,
-                        easing: 'ease-in-out',
-                        fill: 'forwards'
-                    });
-                    // From the next frame, the first to show the words as the fish let go leaves them: begun in the
-                    // task that lets it go, long on a slow device, the fade would run unseen and be over once drawn.
-                    // Not if the fish has landed meanwhile (land): played again, a finished fade would start over
-                    fading.pause();
-                    requestAnimationFrame(() => {
-                        if (fading.playState === 'paused') fading.play();
-                    });
-                    out([fading], fading);
-                    return ended(fading);
-                },
-                swimOff({ swim, coast }, seconds, wait) {
-                    pane.style.setProperty('--let-go-wait', `${wait.toFixed(2)}s`);
-                    pane.classList.add('maker-let-go');
-                    const [swimming, coasting] = stage.swimOff(swim, coast, seconds);
-                    out([swimming, coasting], coasting);
-                    return ended(swimming).then(() => Math.max(Number(coasting.currentTime) / 1000 - seconds, 0));
-                }
-            };
+            leaving = leavePane(pane, fields, frame);
+            return leaving.fish;
         },
         end() {
             button.hidden = true;
             // A fish let go: once it has left the pane
-            if (leaving) void leaving.then(() => glass.close());
+            if (leaving) void leaving.left.then(() => glass.close());
             else glass.close();
         },
         land

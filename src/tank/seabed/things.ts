@@ -10,7 +10,7 @@ import * as animals from './low-poly/animals.ts';
 import type { Model } from './low-poly/model.ts';
 import * as shells from './low-poly/shells.ts';
 import * as wreck from './low-poly/wreck.ts';
-import type { Figure } from './pixels.ts';
+import type { Figure } from './figures/figure.ts';
 
 /** Each kind, by its name, and what draws it in either style. */
 export const THINGS = {

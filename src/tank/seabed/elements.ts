@@ -12,29 +12,29 @@ import type { Look, Painted, Shaded } from './looks.ts';
 /** An element the code styles: text, or a drawing. */
 export type Styled = HTMLElement | SVGSVGElement;
 
-/** Where things are stood: the layer they go in, and its columns' width, in pixels. */
-export interface Place {
+/** What things are stood in: a layer, and its columns' width, in pixels. */
+export interface Bed {
     layer: HTMLElement;
     cell: number;
 }
 
-/** Where a thing stands: columns from the plane's left, rows from the floor's foot. */
-interface Spot {
+/** Where a thing's foot is: columns from the plane's left, rows from the floor's foot. */
+interface Foot {
     col: number;
     row: number;
 }
 
-/** Stands an element on its spot, its foot `lift` pixels higher. */
-export function stand(element: Styled, cell: number, { col, row }: Spot, lift = 0): void {
+/** Stands an element at its foot, `lift` pixels higher. */
+export function stand(element: Styled, cell: number, { col, row }: Foot, lift = 0): void {
     element.style.left = `${(col * cell).toFixed(1)}px`;
     element.style.bottom = `${GRID.base + row * GRID.line + lift}px`;
 }
 
 /** An element of these classes on its spot. */
-export function placed(tag: string, cls: string, { layer, cell }: Place, spot: Spot, lift = 0): HTMLElement {
+export function placed(tag: string, cls: string, { layer, cell }: Bed, foot: Foot, lift = 0): HTMLElement {
     const element = document.createElement(tag);
     element.className = cls;
-    stand(element, cell, spot, lift);
+    stand(element, cell, foot, lift);
     layer.append(element);
     return element;
 }
@@ -91,7 +91,7 @@ export function fill(pre: HTMLElement, sprite: Sprite): HTMLElement {
 
 /** A solid shape under an outline: `heights` in rows, one per column from `col`, over `base` pixels of the plane's
  * foot; its top `lift` pixels under the outline. */
-export function mass(cls: string, { layer, cell }: Place, col: number, base: number, heights: number[], lift = 0) {
+export function mass(cls: string, { layer, cell }: Bed, col: number, base: number, heights: number[], lift = 0) {
     const tall = (Math.max(...heights) + 1) * GRID.line + base;
     const wide = heights.length * cell;
     const top = (height: number) => (tall - base - height * GRID.line + lift).toFixed(1);
@@ -109,9 +109,9 @@ export function mass(cls: string, { layer, cell }: Place, col: number, base: num
 }
 
 /** A pose of a thing on its spot. */
-export function placedArt(look: Look, { layer, cell }: Place, spot: Spot, index = 0): SVGSVGElement {
+export function placedArt(look: Look, { layer, cell }: Bed, foot: Foot, index = 0): SVGSVGElement {
     const svg = art(look, index);
-    stand(svg, cell, spot);
+    stand(svg, cell, foot);
     layer.append(svg);
     return svg;
 }

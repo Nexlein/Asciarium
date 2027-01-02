@@ -2,30 +2,33 @@
 // parts in the page, and what is built into the pane, which starts from a fish drawn at random. The fish at the top is
 // the form's tabs (maker-stage.ts): a part touched shows its own panel under it, its shapes (and the body's sizes) and
 // its colours as native radio groups, a shape read by its name in words, a swatch by its colour's; the links' icon
-// shows theirs (link-fields.ts). The name is typed under the fish, and checked with the server's rules (shared/name.ts)
-// once the field is left or the fish sent. Built with textContent, styled through the CSSOM.
+// shows theirs (link-fields.ts). The name is typed under the fish (name-field.ts). Built with textContent, styled
+// through the CSSOM.
 import { BODIES, COLOURED, EYES, SHAPED, SHAPES, SIZES, TAILS } from '../../../shared/fish.ts';
 import type { ColouredPart, FishParts, ShapedPart } from '../../../shared/fish.ts';
 import type { SentLinks } from '../../../shared/api.ts';
 import type { LinkKind } from '../../../shared/links.ts';
-import { NAME_INPUT_MAX, NAME_MAX, checkName, nameLength, normalName } from '../../../shared/name.ts';
 import type { Lang } from '../../core/lang.ts';
 import { WORDS } from '../../i18n/dictionaries.ts';
 import { drawOne } from '../world/chance.ts';
 import { SWATCHES, drawColour } from '../colours/colours.ts';
-import { fieldError } from '../panes/field-error.ts';
 import { tint } from '../colours/hues.ts';
 import { partsIn } from '../../ui/parts.ts';
 import { linkFields } from '../panes/link-fields.ts';
+import { choices, fieldset } from './choices.ts';
 import { createStage } from './maker-stage.ts';
 import type { Stage } from './maker-stage.ts';
 import { bracket, showIcon } from '../panes/pill.ts';
-import { LINK_OUT, PENCIL, WHOLE_FISH } from '../pixel-art/icons.ts';
+import { LINK_OUT, WHOLE_FISH } from '../pixel-art/icons.ts';
+import { nameField } from './name-field.ts';
 import { createTabs } from './tabs.ts';
-import { colourText, drawnText, linksTabText, nameCountText, nameErrorText } from '../words.ts';
+import { colourText, drawnText, linksTabText } from '../words.ts';
 
 /** A part's colour: a swatch's hue, or the theme's ink. */
 type Colour = FishParts['colours'][ColouredPart];
+
+/** The same colour for every part that takes one. */
+const oneColour = (colour: Colour): FishParts['colours'] => ({ tail: colour, body: colour, eye: colour });
 
 /** A fish to start from: every shape, then a colour for each part that takes one (`drawColour`: any hue, or now and
  * then the theme's ink), drawn at random in the order of the lists (shared/fish.ts). */
@@ -67,145 +70,6 @@ function panel(id: string, ...children: HTMLElement[]): HTMLElement {
     element.className = 'maker-panel';
     element.append(...children);
     return element;
-}
-
-/** A fieldset with its legend, heard only: its choices show what they are, or a line of its own says it. */
-function fieldset(legend: string, ...children: HTMLElement[]): HTMLFieldSetElement {
-    const set = document.createElement('fieldset');
-    set.className = 'maker-group';
-    const title = document.createElement('legend');
-    title.textContent = legend;
-    title.className = 'visually-hidden';
-    set.append(title, ...children);
-    return set;
-}
-
-/** A choice: its value, the face it shows, and its words for screen readers when the face is a picture. */
-interface Choice<T> {
-    value: T;
-    face: string;
-    spoken?: string;
-}
-
-/** What a row of choices does: `pick` takes the value chosen; `peek` the one a mouse is over, to show it on the fish
- * for a while, undefined when it leaves; `dress` dresses each face. */
-interface ChoiceHandlers<T> {
-    pick: (value: T) => void;
-    peek: (value: T | undefined) => void;
-    dress?: (face: HTMLElement, value: T) => void;
-}
-
-/** A row of radios, each a native input kept for the keyboard and screen readers, and its face beside it; and a
- * function that checks the one of this value. */
-function choices<T extends string | number>(
-    group: string,
-    options: readonly Choice<T>[],
-    { pick, peek, dress }: ChoiceHandlers<T>
-): { row: HTMLElement; check(value: T): void } {
-    const row = document.createElement('div');
-    row.className = 'maker-choices';
-    const inputs = options.map(({ value, face, spoken }) => {
-        const label = document.createElement('label');
-        label.className = 'maker-choice';
-        const input = document.createElement('input');
-        input.type = 'radio';
-        input.name = group;
-        input.value = String(value);
-        input.className = 'visually-hidden';
-        input.addEventListener('change', () => pick(value));
-        const shown = document.createElement('span');
-        shown.className = 'maker-face';
-        shown.textContent = face;
-        dress?.(shown, value);
-        label.append(input, shown);
-        if (spoken !== undefined) {
-            shown.setAttribute('aria-hidden', 'true');
-            const words = document.createElement('span');
-            words.className = 'visually-hidden';
-            words.textContent = spoken;
-            label.append(words);
-        }
-        // A mouse over a face shows it on the fish; a touch picks at once
-        label.addEventListener('pointerenter', (event) => {
-            if (event.pointerType === 'mouse') peek(value);
-        });
-        label.addEventListener('pointerleave', (event) => {
-            if (event.pointerType === 'mouse') peek(undefined);
-        });
-        row.append(label);
-        return input;
-    });
-    return {
-        row,
-        check(value) {
-            for (const input of inputs) input.checked = input.value === String(value);
-        }
-    };
-}
-
-/** The name's place under the fish: the field, its count and its error, and the pane's checks of the name. */
-interface NameField extends Pick<MakerFields, 'refuse'> {
-    input: HTMLInputElement;
-    /** Whether the name is refused, by the rules or by the server before: nothing is said. */
-    fails(): boolean;
-    /** Whether the name may go: refused, its field takes the focus, then the error is said under it. */
-    check(): boolean;
-}
-
-/** The name, typed under the fish as it shows under the swimming one, a pencil beside it, and counted. Its error
- * shows once the field is left with words in it or the fish sent, then follows the typing. The error is a polite live
- * region, written only when it changes: Enter in the field leaves the focus there, so its description is not read
- * again. */
-function nameField(naming: HTMLElement, lang: Lang): NameField {
-    const words = WORDS[lang].maker;
-    const input = document.createElement('input');
-    const count = document.createElement('span');
-    const error = fieldError(input, 'maker-error', () => {
-        const result = checkName(input.value);
-        return result.ok ? '' : nameErrorText(result.error, lang);
-    });
-    const countName = () => {
-        const length = nameLength(normalName(input.value));
-        count.textContent = nameCountText(length, lang);
-        count.classList.toggle('maker-count-over', length > NAME_MAX);
-    };
-
-    // The field and its pencil in one label: either takes the focus to the field
-    const line = document.createElement('label');
-    line.className = 'maker-name-line';
-    input.type = 'text';
-    input.id = 'maker-name';
-    input.name = 'fish-name';
-    input.className = 'maker-name-field';
-    input.placeholder = words.prompt;
-    input.maxLength = NAME_INPUT_MAX;
-    input.autocomplete = 'off';
-    input.spellcheck = false;
-    // Its name, for screen readers: the label's words would give it the count too, read again in the description
-    input.setAttribute('aria-label', words.name);
-    input.setAttribute('aria-describedby', 'maker-count maker-error');
-    const pencil = document.createElement('span');
-    pencil.className = 'maker-pencil';
-    showIcon(pencil, PENCIL);
-    count.id = 'maker-count';
-    count.className = 'maker-count';
-    line.append(input, pencil, count);
-    error.line.className = 'maker-error';
-    naming.replaceChildren(line, error.line);
-    input.addEventListener('input', countName);
-    countName();
-
-    // A screen reader hears an error once: written after the field takes the focus, it comes from the live region
-    // only, not again in the field's description
-    return {
-        input,
-        fails: () => error.fails(),
-        check: () => {
-            if (error.fails()) input.focus();
-            return error.check();
-        },
-        refuse: (why) => error.refuse(why)
-    };
 }
 
 /** The pane's fields and the fish they make. */
@@ -290,7 +154,7 @@ export function makerFields(parts: MakerParts, lang: Lang): MakerFields {
     const colourGroup = (part: ColouredPart) => {
         const set = (colour: Colour): FishParts => ({
             ...fish,
-            colours: same ? { tail: colour, body: colour, eye: colour } : { ...fish.colours, [part]: colour }
+            colours: same ? oneColour(colour) : { ...fish.colours, [part]: colour }
         });
         const options = [
             ...SWATCHES.map((hue) => ({ value: hue, face: '', spoken: colourText(hue, part, lang) })),
@@ -328,8 +192,7 @@ export function makerFields(parts: MakerParts, lang: Lang): MakerFields {
         head.append(legend, named, all);
         all.addEventListener('click', () => {
             same = !same;
-            const colour = fish.colours[part];
-            if (same) change({ ...fish, colours: { tail: colour, body: colour, eye: colour } }, 'all');
+            if (same) change({ ...fish, colours: oneColour(fish.colours[part]) }, 'all');
             else sync();
         });
         syncs.push(() => {

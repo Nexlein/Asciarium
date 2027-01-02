@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { tintsOf } from '../../low-poly/tints.ts';
 import { seeded } from '../../world/chance.ts';
 import { dyed } from './dye.ts';
-import type { Paints } from './dye.ts';
+import type { Paints } from '../../low-poly/tints.ts';
 import { INK, MURK, cloudOf } from './ink.ts';
 import type { Stuff } from './ink.ts';
 import { MIDWAY } from '../parts.ts';

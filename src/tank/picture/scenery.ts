@@ -5,7 +5,7 @@
 import { createLight } from '../draw/water/light.ts';
 import { composeSeabed } from '../seabed/compose.ts';
 import { drawSeabed } from '../seabed/draw.ts';
-import type { DrawnSeabed } from '../seabed/draw.ts';
+import type { DrawnSeabed } from '../seabed/drawn.ts';
 import { GRID } from '../seabed/grid.ts';
 import { measureCell } from '../seabed/seabed.ts';
 import type { Seabed } from '../seabed/types.ts';

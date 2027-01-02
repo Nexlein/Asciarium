@@ -44,9 +44,7 @@
 /* A phone: fewer rays, rocks and stalks, none of those out of focus, which only smear a view this narrow, and the near
    specks smaller (PHONE in src/tank/world/screen-kind.ts) */
 @media (width <= 640px) {
-    .ray:nth-child(2),
-    .ray:nth-child(3),
-    .ray:nth-child(5),
+    .ray-wide,
     .rock-right,
     .anemone-2,
     .anemone-3,
@@ -205,6 +203,24 @@
 
         .intro-feed:lang(fr) .pill-icon {
             display: none;
+        }
+
+        /* What to type, whole in both fields down to 320 px, in French too */
+        .maker-name-line {
+            gap: 4px;
+            padding-inline: 4px;
+        }
+
+        .fish-search {
+            padding-inline: 12px;
+        }
+
+        .fish-search-line {
+            gap: 4px;
+        }
+
+        .fish-search-field {
+            padding-inline: 8px;
         }
     }
 

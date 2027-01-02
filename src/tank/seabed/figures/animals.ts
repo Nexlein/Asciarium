@@ -3,7 +3,7 @@
 // twins: ../low-poly/animals.ts. Pure: no page.
 import { drawCount, drawUpTo, within } from '../../world/chance.ts';
 import type { Random, Range } from '../../world/chance.ts';
-import type { Figure } from '../pixels.ts';
+import type { Figure } from './figure.ts';
 import { spiralShell } from './shells.ts';
 import { spot, where, ring, painted, mirrored, framed, moved, over } from './sheet.ts';
 import type { Sheet } from './sheet.ts';

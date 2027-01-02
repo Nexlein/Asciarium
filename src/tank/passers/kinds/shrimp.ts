@@ -3,7 +3,8 @@
 import { drawCount, drawOne, drawWeighted, within } from '../../world/chance.ts';
 import type { Random } from '../../world/chance.ts';
 import { acrossAt } from '../../low-poly/solids.ts';
-import type { Place, Point } from '../../low-poly/solids.ts';
+import type { Point } from '../../low-poly/solids.ts';
+import type { Place } from '../../world/geometry.ts';
 import { TURN, chain, tapered } from '../parts.ts';
 import type { Creature, Part } from '../parts.ts';
 

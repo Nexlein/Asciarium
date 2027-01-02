@@ -82,6 +82,9 @@ export type Tint =
     | keyof typeof DYED
     | keyof typeof FIXED;
 
+/** The colours of what takes the visit's light, by the names its faces or its pixels give them. */
+export type Paints = Readonly<Record<Tint, Paint>>;
+
 /** How light a thing's own colour is in each theme, and how far off that it may be, its tips with it; how vivid; how
  * far round its hue the petals of some of a bed's flowers may be, in degrees. */
 const OWN = { light: { night: 0.72, day: 0.55 }, stray: 0.08, vivid: [0.12, 0.165], petal: 40 } as const;

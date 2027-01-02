@@ -1,7 +1,7 @@
 // The seabed's reef (docs/adr/0028-the-seabed-is-drawn-at-random.md): its rocks, and what grows and lives on them,
 // behind them and at their feet. Measured first, then laid where the composer spreads it (compose.ts), as the other
 // scenes (scenes.ts). Pure: no page.
-import { clamp } from '../world/sim.ts';
+import { clamp } from '../world/geometry.ts';
 import { drawCount, drawOne, within } from '../world/chance.ts';
 import type { Seabed } from './types.ts';
 import { GRID, space, widthOf } from './grid.ts';
@@ -18,7 +18,8 @@ import * as motifs from './motifs.ts';
 import { eyes, rock, turns } from './pieces.ts';
 import type { Rock } from './pieces.ts';
 import { ROAM, cellsOf, dress, sizeOf } from './looks.ts';
-import type { Paints, Thing } from './looks.ts';
+import type { Paints } from '../low-poly/tints.ts';
+import type { Thing } from './looks.ts';
 import { BUSH, DRAWN, FAN, alive, anemone, centred, coral, creature, hue, made, tuft } from './parts.ts';
 import type { Lay, Part } from './parts.ts';
 

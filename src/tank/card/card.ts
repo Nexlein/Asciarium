@@ -19,7 +19,7 @@ import { offerToTake } from '../share/take-away.ts';
 import { bracket } from '../panes/pill.ts';
 import { glowLike } from '../draw/fish/line-element.ts';
 import type { NameBox } from '../draw/fish/render.ts';
-import { clamp } from '../world/sim.ts';
+import { clamp } from '../world/geometry.ts';
 import type { Box } from '../world/sim.ts';
 
 /** In pixels: how far the card keeps from its fish (GAP) and from the tank's sides (SIDE); it stays below the bar

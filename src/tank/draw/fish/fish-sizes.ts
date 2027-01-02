@@ -6,7 +6,7 @@ import { device, screen } from '../../screen/screen.ts';
 import { isNamed } from '../../world/school/cast.ts';
 import type { Member } from '../../world/school/cast.ts';
 import { MONO } from '../../world/glyphs.ts';
-import { clamp } from '../../world/sim.ts';
+import { clamp } from '../../world/geometry.ts';
 import type { Depth } from '../../world/sim.ts';
 import { lengthOf } from './line.ts';
 import type { Look } from './line.ts';

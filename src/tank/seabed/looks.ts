@@ -1,11 +1,10 @@
 // The seabed's creatures, plants and things as one floor shows them, in either style they are drawn in: in pixels, a
-// figure (pixels.ts) or, for what grows, a drawing that takes the visit's light (relief/growth.ts), or a model in low
-// poly (low-poly/model.ts); in colours drawn for it (docs/adr/0030-the-decor-is-generated-from-rules.md) and, if it
-// faces a way, either way. src/tank/seabed/draw.ts puts it in the page. Pure: no page.
+// figure (figures/figure.ts) or, for what grows, a drawing that takes the visit's light (relief/growth.ts), or a model
+// in low poly (low-poly/model.ts); in colours drawn for it (docs/adr/0030-the-decor-is-generated-from-rules.md) and, if
+// it faces a way, either way. src/tank/seabed/draw.ts puts it in the page. Pure: no page.
 import { drawUpTo } from '../world/chance.ts';
 import type { Random } from '../world/chance.ts';
 import type { Solid } from '../low-poly/solids.ts';
-import type { Paint } from '../low-poly/tones.ts';
 import { colour } from '../pixel-art/dyes.ts';
 import type { Relief } from '../low-poly/relief.ts';
 import { PIXEL } from '../pixel-art/rows.ts';
@@ -14,16 +13,13 @@ import { GRID } from './grid.ts';
 import { solidOf } from './low-poly/model.ts';
 import type { Model } from './low-poly/model.ts';
 import { tintsOf } from '../low-poly/tints.ts';
-import type { Tint } from '../low-poly/tints.ts';
-import { figureSize, rowsOf } from './pixels.ts';
-import type { Figure } from './pixels.ts';
+import type { Paints, Tint } from '../low-poly/tints.ts';
+import { figureSize, rowsOf } from './figures/figure.ts';
+import type { Figure } from './figures/figure.ts';
 import type { Growth } from './relief/growth.ts';
 
 /** A thing drawn in one style or the other. */
 export type Thing = Figure | Growth | Model;
-
-/** The colours of what takes the visit's light, by the names its faces or its pixels give them. */
-export type Paints = Readonly<Record<Tint, Paint>>;
 
 /** A drawing in low poly, and what paints it. */
 export interface Painted {

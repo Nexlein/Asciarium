@@ -4,7 +4,8 @@
 // courses.ts's; a fright comes before (frights.ts), and a crumb (meals.ts).
 import { between, drawCount, drawOne, within } from '../chance.ts';
 import type { Random, Range } from '../chance.ts';
-import { STEP, clamp, farFrom, isFree, leaveLane, middleOf, noseTo, swimmerOf, topOf } from './place.ts';
+import { STEP, farFrom, isFree, leaveLane, middleOf, noseTo, swimmerOf, topOf } from './place.ts';
+import { clamp } from '../geometry.ts';
 import { sightOf, sightsIn } from './sights.ts';
 import { startTurn } from './turning.ts';
 import type { Aim, Mind, Sight, Swimmer, World } from './types.ts';

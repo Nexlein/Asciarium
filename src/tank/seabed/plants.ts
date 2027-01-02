@@ -4,7 +4,8 @@
 // (low-poly/) and in pixels (relief/) are both made from these, up from 0, 0 where it stands; a unit is a CSS pixel.
 // Pure: no page.
 import { upFrom } from '../low-poly/solids.ts';
-import type { Limb, Place } from '../low-poly/solids.ts';
+import type { Limb } from '../low-poly/solids.ts';
+import type { Place } from '../world/geometry.ts';
 import { drawNear, drawOne, within } from '../world/chance.ts';
 import type { Random, Range } from '../world/chance.ts';
 import { bySize, scaled } from './pieces.ts';

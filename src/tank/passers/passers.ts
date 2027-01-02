@@ -21,7 +21,7 @@ import { createClouds } from './draw/clouds.ts';
 import { startCrossing } from './crossing.ts';
 import type { Crossing, Waters } from './crossing.ts';
 import { dyed } from './draw/dye.ts';
-import type { Paints } from './draw/dye.ts';
+import type { Paints } from '../low-poly/tints.ts';
 import { HABITS } from './habits.ts';
 import { INK } from './draw/ink.ts';
 import { writeLine } from './line.ts';
@@ -34,6 +34,7 @@ import { openPhraseBook, spotFor, startTalk } from './talk.ts';
 import type { Talk } from './talk.ts';
 import { startVisits } from './visits.ts';
 import type { Visitor } from './visits.ts';
+import { clamp } from '../world/geometry.ts';
 
 /** Sets the creatures' sequence apart from any other drawn from the same seed. */
 const SALT = 0x51d7_0c4b;
@@ -48,14 +49,14 @@ const PAST = 40;
 /** A line's size, about, in pixels: whether there is room for one, before it is written. */
 const LINE = { width: 200, height: 40, isUnder: false } as const;
 
-/** What they pass through: the tank, its planes and its world, its size and its words as last laid out, how the planes
- * drift, the visit's mix of styles and the page's language. */
+/** What they pass through: the tank, its planes and its world, its size as last laid out, what the words or the open
+ * pane take of it, how the planes drift, the visit's mix of styles and the page's language. */
 export interface Setting {
     tank: HTMLElement;
     planes: readonly [HTMLElement, HTMLElement, HTMLElement];
     world: World;
     size: { width: number; height: number };
-    words: () => Box | undefined;
+    taken: () => Box | undefined;
     parallax: Pick<Parallax, 'shift'>;
     mix: Mix;
     lang: Lang;
@@ -95,7 +96,7 @@ function reachOf(creature: Creature, size: number): Passer['reach'] {
 }
 
 export function startPassers(seed: number, setting: Setting): Passers {
-    const { tank, planes, world, size, words, parallax, mix, lang } = setting;
+    const { tank, planes, world, size, taken, parallax, mix, lang } = setting;
     const random = seeded(seed ^ SALT);
     const visits = startVisits(random);
     const book = openPhraseBook(random);
@@ -119,7 +120,7 @@ export function startPassers(seed: number, setting: Setting): Passers {
     const watersFor = (reach: Passer['reach']): Waters => ({
         ...roomFor(reach),
         open: screen() !== 'phone',
-        words: words()
+        words: taken()
     });
 
     const letIn = (visitor: Visitor): Passer => {
@@ -187,7 +188,7 @@ export function startPassers(seed: number, setting: Setting): Passers {
         const top = Math.max(surface, world.tank.bar?.bottom ?? 0);
         const water = { left: 0, top, width: size.width, height: size.height - top };
         const spot = (line: Pick<Line, 'width' | 'height' | 'isUnder'>) =>
-            isSeen ? spotFor(line, at, reach, water, words(), line.isUnder) : undefined;
+            isSeen ? spotFor(line, at, reach, water, taken(), line.isUnder) : undefined;
         // One speaks at a time, where there is room for it
         const isFree = passers.every((other) => other === passer || !other.line);
         const text = talk.step(seconds, isFree && spot(LINE) !== undefined)?.[lang];
@@ -214,7 +215,7 @@ export function startPassers(seed: number, setting: Setting): Passers {
         if (drawing.pose(seconds, () => crossing.moment, passer.paints)) {
             const { style } = drawing.element;
             style.setProperty('--glow', crossing.glow.toFixed(2));
-            style.opacity = Math.min(1, Math.max(0, (crossing.y - SURFACE) / GLARE)).toFixed(2);
+            style.opacity = clamp((crossing.y - SURFACE) / GLARE).toFixed(2);
         }
         speak(passer, seconds);
     };

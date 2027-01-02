@@ -1,6 +1,7 @@
 // The tank's decor (src/tank/), as the production build serves it: each visit draws its looks anew, the decor moves,
 // the light glints and follows the theme, the anemones let bubbles out, the planes drift against a mouse, the styles
 // hold what the code draws with, the pause stops every frame, and the words keep under the bar.
+import type { Page } from '@playwright/test';
 import { en } from '../src/i18n/en.ts';
 import { OVERHANG, SURFACE } from '../src/tank/screen/bounds.ts';
 import { DRAWN } from '../src/tank/draw/water/decor.ts';
@@ -88,7 +89,7 @@ test('the stalks come in each style, their pixels whole ones of the page, their 
                 };
             })
         );
-        expect(stalks.length).toBeGreaterThan(2);
+        expect(stalks.length).toBeGreaterThanOrEqual(2);
         for (const { style, scale, off } of stalks) {
             styles.add(style);
             expect(scale[0]).toBeCloseTo(scale[1]!, 1);
@@ -136,24 +137,49 @@ test('the rays slant, and the surface drifts, one way or the other from visit to
     for (let visit = 1; visit <= 12 && seen.rays.size + seen.surface.size < 4; visit++) {
         await seedSequence(page, visit);
         await page.goto('/');
-        const { rays, surface, width } = await page.evaluate(() => ({
+        const { rays, surface } = await page.evaluate(() => ({
             rays: [...document.querySelectorAll<HTMLElement>('.ray')].map((ray) => ({
                 slant: Number.parseFloat(ray.style.rotate),
-                middle: ray.offsetLeft + ray.offsetWidth / 2
+                from: ray.style.right ? 'right' : 'left'
             })),
-            surface: document.querySelector('.tank-wave')!.getAnimations()[0]!.effect!.getTiming().direction!,
-            width: document.querySelector<HTMLElement>('.tank')!.offsetWidth
+            surface: document.querySelector('.tank-wave')!.getAnimations()[0]!.effect!.getTiming().direction!
         }));
         const ways = new Set(rays.map(({ slant }) => Math.sign(slant)));
-        // All one way, the first by the side their feet lean to
+        // All one way, placed from the side their feet lean to
         expect(ways.size).toBe(1);
         const [way] = [...ways] as [number];
-        const [first] = rays;
-        expect(way > 0 ? first!.middle : width - first!.middle).toBeLessThan(width / 2);
+        for (const { from } of rays) expect(from).toBe(way > 0 ? 'left' : 'right');
         seen.rays.add(way);
         seen.surface.add(surface);
     }
     expect(seen).toEqual({ rays: new Set([1, -1]), surface: new Set(['normal', 'reverse']) });
+});
+
+test('each visit keeps some of the rays and stalks: fewer rays on a phone, and no stalk out of focus there', async ({
+    page
+}) => {
+    const shown = (part: string) => page.locator(`${part}:visible`).count();
+    const counts = { wide: new Set<number>(), phone: new Set<number>(), stalks: new Set<string>() };
+    for (const seed of [1, 2, 3, 4, 5, 6, 7, 8]) {
+        await seedSequence(page, seed);
+        await page.setViewportSize({ width: 1280, height: 800 });
+        await page.goto('/');
+        counts.wide.add(await shown('.ray'));
+        counts.stalks.add(`${await shown('.kelp-far')} ${await shown('.kelp-front')}`);
+        await page.setViewportSize({ width: 390, height: 844 });
+        counts.phone.add(await shown('.ray'));
+        expect([await shown('.kelp-far'), await shown('.kelp-front')]).toEqual([0, 0]);
+    }
+    for (const [drawn, least, most] of [
+        [counts.wide, 3, 5],
+        [counts.phone, 1, 2]
+    ] as const) {
+        expect(drawn.size).toBeGreaterThan(1);
+        expect(Math.min(...drawn)).toBeGreaterThanOrEqual(least);
+        expect(Math.max(...drawn)).toBeLessThanOrEqual(most);
+    }
+    expect(counts.stalks.size).toBeGreaterThan(1);
+    for (const stalks of counts.stalks) expect(stalks).toMatch(/^[12] [12]$/);
 });
 
 test('the decor’s stalks keep their line height under the visitor’s text spacing', async ({ page }) => {
@@ -377,25 +403,26 @@ test('the words keep under the bar, however tall larger text makes it', async ({
         .toBeGreaterThanOrEqual(0);
 });
 
+/** The tank's height, and the light's canvas, laid out to it: one pixel per CSS pixel on a phone (light.ts). */
+const heightsOf = (page: Page) =>
+    page.evaluate(() => ({
+        tank: document.querySelector('.tank')?.clientHeight ?? 0,
+        light: document.querySelector<HTMLCanvasElement>('.tank-light')?.height ?? 0
+    }));
+
 test('the tank grows with its words, and lays itself out again: text spaced out once the page is in', async ({
     page
 }) => {
     await page.setViewportSize({ width: 320, height: 568 });
     await page.goto('/');
-    // The tank's height, and the light's canvas, laid out to it: one pixel per CSS pixel on a phone (light.ts)
-    const heights = () =>
-        page.evaluate(() => ({
-            tank: document.querySelector('.tank')?.clientHeight ?? 0,
-            light: document.querySelector<HTMLCanvasElement>('.tank-light')?.height ?? 0
-        }));
     // Laid out to the tank, once the fonts are in
     const laidOut = async (taller = 0) => {
-        const now = await heights();
+        const now = await heightsOf(page);
         return now.light === now.tank && now.tank > taller;
     };
     await page.evaluate(() => document.fonts.ready);
     await expect.poll(laidOut).toBe(true);
-    const before = await heights();
+    const before = await heightsOf(page);
     // Spaced out: the words grow, the tank with them, and the light is laid out to it again
     await page.evaluate(addRules, TEXT_SPACING);
     await expect.poll(() => laidOut(before.tank)).toBe(true);
@@ -404,19 +431,14 @@ test('the tank grows with its words, and lays itself out again: text spaced out 
 test('the tank lays itself out again when only its size changes: no window resize, no font', async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 568 });
     await page.goto('/');
-    const heights = () =>
-        page.evaluate(() => ({
-            tank: document.querySelector('.tank')?.clientHeight ?? 0,
-            light: document.querySelector<HTMLCanvasElement>('.tank-light')?.height ?? 0
-        }));
     await page.evaluate(() => document.fonts.ready);
-    await expect.poll(async () => (await heights()).light).toBe((await heights()).tank);
+    await expect.poll(async () => (await heightsOf(page)).light).toBe((await heightsOf(page)).tank);
     // A font that comes in lays the tank out again too (after RELAYOUT_WAIT): let the last one come first
     await page.waitForTimeout(500);
-    const before = await heights();
+    const before = await heightsOf(page);
     // A taller block of words, in the visitor's own style sheet
     await page.evaluate(addRules, '.intro-text { margin-bottom: 200px !important }');
-    await expect.poll(async () => (await heights()).tank).toBeGreaterThan(before.tank);
-    const grown = (await heights()).tank;
-    await expect.poll(async () => (await heights()).light).toBe(grown);
+    await expect.poll(async () => (await heightsOf(page)).tank).toBeGreaterThan(before.tank);
+    const grown = (await heightsOf(page)).tank;
+    await expect.poll(async () => (await heightsOf(page)).light).toBe(grown);
 });

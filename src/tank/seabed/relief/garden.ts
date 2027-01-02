@@ -2,7 +2,8 @@
 // drawn from rules and ranges (docs/adr/0030-the-decor-is-generated-from-rules.md), about as large as its characters
 // are (src/tank/seabed/pieces.ts). Lengths in CSS pixels, up from 0 at the sand. Pure: no page.
 import { upFrom } from '../../low-poly/solids.ts';
-import type { Limb, Place } from '../../low-poly/solids.ts';
+import type { Limb } from '../../low-poly/solids.ts';
+import type { Place } from '../../world/geometry.ts';
 import type { Stroke } from '../../low-poly/relief.ts';
 import { drawCount, within } from '../../world/chance.ts';
 import type { Random } from '../../world/chance.ts';
@@ -10,6 +11,7 @@ import type { Tint } from '../../low-poly/tints.ts';
 import * as plants from '../plants.ts';
 import { fineStrokes, grown, strokesOf } from './growth.ts';
 import type { Growth } from './growth.ts';
+import { clamp } from '../../world/geometry.ts';
 
 /** A round blob, half as wide as told. */
 const blob = (middle: Place, half: number): Limb => ({ line: [middle, middle], widths: [half, half] });
@@ -55,7 +57,7 @@ interface Knot {
 function alongRib(knots: readonly Knot[], far: number): Place {
     const to = knots.findIndex((knot, at) => at > 0 && (knot.far >= far || at === knots.length - 1));
     const [from, end] = [knots[to - 1]!, knots[to]!];
-    const share = Math.min(1, Math.max(0, (far - from.far) / (end.far - from.far)));
+    const share = clamp((far - from.far) / (end.far - from.far));
     return [from.at[0] + (end.at[0] - from.at[0]) * share, from.at[1] + (end.at[1] - from.at[1]) * share];
 }
 

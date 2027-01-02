@@ -8,6 +8,7 @@ import type { Random, Range } from '../world/chance.ts';
 import { GLYPHS, glyph, glyphs } from '../world/glyphs.ts';
 import { art, blank, edge, narrowed, trimmed } from './grid.ts';
 import type { Sprite } from './grid.ts';
+import { clamp } from '../world/geometry.ts';
 
 /** The ranges each piece is drawn within, in columns or rows unless said: a count is a whole number, each as likely,
  * the ends included; a share or an angle any number between. A size's own part (`size`) adds to them where said. A
@@ -42,8 +43,9 @@ const SHAPES = {
     grass: { blades: [3, 6], rows: [2, 3], shorter: [0, 1] },
     /** A shell's rim, how wide inside; pebbles, how many. */
     trinket: { rim: [0, 1], grains: [1, 2] },
-    /** An anemone: its tentacles, their spread (degrees from upright), each one's stem (rows). */
-    anemone: { tentacles: [5, 9], spread: [44, 66], length: [2, 3] }
+    /** An anemone: its tentacles, their spread (degrees from upright), each one's stem (rows), and how far one strays
+     * from its place in the fan, a share of the way to the next. */
+    anemone: { tentacles: [5, 9], spread: [44, 66], length: [2, 3], stray: [-0.25, 0.25] }
 } as const satisfies Record<string, Record<string, Range>>;
 
 /** How often a piece takes a look, from 0 to 1: a coral bush's branch ends early in a polyp; sponge tubes are thick;
@@ -92,7 +94,7 @@ export function rock(random: Random, size: number, cave: boolean, tall = within(
     };
     const heights = Array.from({ length: cols }, (_, col) => {
         const across = (col + 0.5) / cols;
-        const leaned = Math.min(1, Math.max(0, across + lean * across * (1 - across) * 2));
+        const leaned = clamp(across + lean * across * (1 - across) * 2);
         const bumped = 1 + bump.height * Math.exp(-((across - bump.at) ** 2) / (2 * bump.width ** 2));
         return rows * Math.pow(Math.sin(Math.PI * leaned), 0.7) * bumped;
     });
@@ -367,6 +369,8 @@ export interface AnemoneShape {
     tentacles: number;
     /** The outer tentacles' angle from upright, in degrees. */
     spread: number;
+    /** How far each tentacle strays from its place in the fan, left to right, a share of the way to the next. */
+    strays: number[];
     /** Each tentacle's stem, in rows under its bead. */
     length: number;
     bead: string;
@@ -374,18 +378,21 @@ export interface AnemoneShape {
 }
 
 export function anemoneShape(random: Random): AnemoneShape {
+    const tentacles = drawCount(random, SHAPES.anemone.tentacles);
     return {
-        tentacles: drawCount(random, SHAPES.anemone.tentacles),
+        tentacles,
         spread: within(random, SHAPES.anemone.spread),
         length: drawCount(random, SHAPES.anemone.length),
         bead: glyph(random, GLYPHS.bead),
-        core: glyph(random, GLYPHS.core)
+        core: glyph(random, GLYPHS.core),
+        strays: Array.from({ length: tentacles }, () => within(random, SHAPES.anemone.stray))
     };
 }
 
-/** Each tentacle's angle from upright, in degrees, left to right: fanned out evenly to the shape's spread. */
-export function anglesOf({ tentacles, spread }: AnemoneShape): number[] {
-    return Array.from({ length: tentacles }, (_, i) => ((2 * i) / (tentacles - 1) - 1) * spread);
+/** Each tentacle's angle from upright, in degrees, left to right: fanned out to the shape's spread, each straying a
+ * little from its place, none past the spread. */
+export function anglesOf({ tentacles, spread, strays }: AnemoneShape): number[] {
+    return strays.map((stray, i) => clamp((2 * (i + stray)) / (tentacles - 1) - 1, -1, 1) * spread);
 }
 
 /** A worm's plume, pulled into its tube. */

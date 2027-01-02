@@ -2,7 +2,8 @@
 // gives it, as if the part it is on were round. Pure: no page.
 import type { Light } from '../../low-poly/light.ts';
 import { boundsOf } from '../../low-poly/solids.ts';
-import type { Place, Seen } from '../../low-poly/solids.ts';
+import type { Seen } from '../../low-poly/solids.ts';
+import type { Place } from '../../world/geometry.ts';
 import type { Paint, Step } from '../../low-poly/tones.ts';
 import { besideLimb, toneOf } from '../../low-poly/relief.ts';
 import type { Dot } from '../../low-poly/relief.ts';

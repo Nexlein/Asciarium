@@ -2,10 +2,11 @@
 // water, drawn at each let-go, and how it goes, drawn too, so no two launches are alike. The pane fades with the fish
 // still in it, and the fish comes in past a wall; or the fish swims off from the preview, slowly, shrinking to its
 // size, and the pane fades behind it; or the pane fades, and the fish dives in from the surface. Pure: arrivals.ts
-// draws the way and sets it off, maker.ts swims the preview, sim.ts the fish.
+// draws the way and sets it off, let-go.ts swims the preview, sim.ts the fish.
 import { drawCount, drawOne, within } from '../chance.ts';
 import type { Random } from '../chance.ts';
 import { smooth } from '../easing.ts';
+import { clamp } from '../geometry.ts';
 
 /** The launch's times, in seconds, and the ranges each way is drawn from. The pane fades; the preview, swum onto the
  * fish, fades out over it as the fish swims on, and the name under the fish fades in. Heights are shares of the open
@@ -70,11 +71,6 @@ export function planLaunch(random: Random): LaunchPlan {
     };
 }
 
-/** A progress, held between its ends. */
-function held(progress: number): number {
-    return Math.min(1, Math.max(0, progress));
-}
-
 /** The preview's swim off, in pixels and seconds: from where it was, its nose goes `along` its way and `drop` down,
  * and the fish shrinks to `scale` of the preview's size, in `took` seconds; it tilts as its plane's fish do (`tilt`,
  * personality.ts), from how fast it sinks or rises. */
@@ -91,14 +87,14 @@ export interface Flight {
  * settles at its height; it shrinks most at first, as a fish swimming away into the water. Its pitch is in degrees,
  * nose up above 0, as the world's (sim.ts). */
 export function swimPath(flight: Flight, progress: number): { x: number; y: number; scale: number; pitch: number } {
-    const at = held(progress);
+    const at = clamp(progress);
     const sinking = (flight.drop * 6 * at * (1 - at)) / flight.took;
     const { gain, most } = flight.tilt;
     return {
         x: flight.along * at * at,
         y: flight.drop * smooth(at),
         scale: 1 + (flight.scale - 1) * (1 - (1 - at) ** 2),
-        pitch: Math.min(most, Math.max(-most, -sinking * gain))
+        pitch: clamp(-sinking * gain, -most, most)
     };
 }
 
@@ -143,6 +139,6 @@ export function swimFrames(flight: Flight, facing: 'right' | 'left'): { swim: Sw
 /** How a dive goes, `progress` (0 to 1) into it: how much of its drop is left, falling fast as it goes in and levelling
  * out, and how far its nose is down, as steep as its fall. Both from 1 to 0. */
 export function diveAt(progress: number): { drop: number; nose: number } {
-    const left = 1 - held(progress);
+    const left = 1 - clamp(progress);
     return { drop: left ** 2, nose: left };
 }

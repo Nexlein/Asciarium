@@ -232,7 +232,7 @@ describe('the values written in TypeScript and in CSS', () => {
         const { first, gap, slant, width } = DRAWN.ray;
         const rays = [...rules(water)].filter(([selectors]) => /^\.ray:nth-child\(\d+\)$/.test(selectors));
         expect(rays.length).toBeGreaterThan(0);
-        expect(rays).toHaveLength(read('index.html').match(/class="ray"/g)?.length ?? 0);
+        expect(rays).toHaveLength(read('index.html').match(/class="ray[ "]/g)?.length ?? 0);
         for (const [selectors, declarations] of rays) {
             const nth = Number(/\d+/.exec(selectors)?.[0]);
             expect(declarations.left, selectors).toBe(`${first + gap * (nth - 1)}%`);

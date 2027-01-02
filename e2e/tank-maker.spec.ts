@@ -59,7 +59,7 @@ interface Spot {
 
 /** What shows as the visitor's new fish comes into the water, as it is put there: the preview and the fish at rest,
  * the fish's tilt in degrees, and its name's ends in the tank's pixels and opacity. The words over the pane may have
- * changed then, which the pane makes up for before the frame is drawn (src/tank/maker/maker.ts): the preview is given
+ * changed then, which the pane makes up for before the frame is drawn (src/tank/maker/let-go.ts): the preview is given
  * where the pane holds it, as high as it was when asked; and how far the pane has moved by then (`paneMoved`), read
  * once that frame is laid out, after the pane's own resize observer. Either undefined if the pane has closed by then: a
  * browser slow to draw may tell the swim's end only once the preview has coasted out. Ask before the fish is sent. */
@@ -126,7 +126,7 @@ function arrival(page: Page): Promise<{
 /** How far the maker's pane has moved, and how much taller it is, at the first frame laid out after the count or the
  * line under it changes, as a fish let go from the side is said and counted (src/tank/own.ts), and whether the pane
  * was still open then: read in a resize observer that runs after the pane's own, which holds it where it was
- * (src/tank/maker/maker.ts). Those words change in the task that lets the fish go, and the pane's fade only starts at
+ * (src/tank/maker/let-go.ts). Those words change in the task that lets the fish go, and the pane's fade only starts at
  * the next frame: the pane is open then, however slowly the engine draws, and whenever the fish comes in. Ask before
  * the fish is sent. */
 function paneAsWordsChange(page: Page): Promise<{ open: boolean; moved: number; grown: number }> {
@@ -164,6 +164,16 @@ async function openWith(page: Page, ...made: Parameters<typeof answerMaking>[1][
     const sent = await answerMaking(page, ...made);
     await page.goto('/');
     return { ...(await openMaker(page)), sent };
+}
+
+/** Opens the maker and sends Bulle, the answer kept waiting until `answerNow` is called. */
+async function sendHeld(page: Page) {
+    const { promise: after, resolve: answerNow } = Promise.withResolvers<void>();
+    const { pane, name, sent } = await openWith(page, { fish: BULLE, after });
+    await name.fill('Bulle');
+    await pane.getByRole('button', { name: en.maker.send }).click();
+    await expect.poll(() => sent.length).toBe(1);
+    return { pane, answerNow };
 }
 
 /** Opens the maker for a fish that goes into the water `way`, as every draw at random then gives, named, the API
@@ -745,11 +755,7 @@ test.describe('making a fish', () => {
     test('the list open when the new fish comes takes it at once: first, the only newest, and reporting; the choice keeps the focus', async ({
         page
     }) => {
-        const held = Promise.withResolvers<void>();
-        const { pane, name, sent } = await openWith(page, { fish: BULLE, after: held.promise });
-        await name.fill('Bulle');
-        await pane.getByRole('button', { name: en.maker.send }).click();
-        await expect.poll(() => sent.length).toBe(1);
+        const { pane, answerNow } = await sendHeld(page);
         await page.getByRole('button', { name: en.tank.list }).click();
         await expect(pane).toBeHidden();
         const rows = page.getByRole('option');
@@ -757,7 +763,7 @@ test.describe('making a fish', () => {
         await expect(page.getByRole('button', { name: en.tank.report })).toBeHidden();
         // The newest till now, chosen on opening: it stays chosen, newest no more
         const chosen = (await rows.first().getAttribute('aria-label'))?.replace(', Newest,', ',');
-        held.resolve();
+        answerNow();
         await expect(rows).toHaveCount(5);
         await expect(rows.first()).toHaveAccessibleName(/^Bulle, #5, .*, Your fish, Newest$/);
         await expect(page.getByRole('option', { name: /Newest$/ })).toHaveCount(1);
@@ -779,16 +785,12 @@ test.describe('making a fish', () => {
         }
     ])
         test(`the new fish come into the open list leaves the focus on ${where}`, async ({ page }) => {
-            const held = Promise.withResolvers<void>();
-            const { pane, name, sent } = await openWith(page, { fish: BULLE, after: held.promise });
-            await name.fill('Bulle');
-            await pane.getByRole('button', { name: en.maker.send }).click();
-            await expect.poll(() => sent.length).toBe(1);
+            const { answerNow } = await sendHeld(page);
             await page.getByRole('button', { name: en.tank.list }).click();
             const rows = page.getByRole('option');
             await expect(rows).toHaveCount(4);
             await at(page).focus();
-            held.resolve();
+            answerNow();
             await expect(rows).toHaveCount(5);
             await expect(rows.nth(1)).toHaveAttribute('aria-selected', 'true');
             await expect(at(page)).toBeFocused();
@@ -919,14 +921,10 @@ test.describe('making a fish', () => {
     test('closed while the fish goes, the new fish is not let go from the pane: it fades in, as one found does', async ({
         page
     }) => {
-        const held = Promise.withResolvers<void>();
-        const { pane, name, sent } = await openWith(page, { fish: BULLE, after: held.promise });
-        await name.fill('Bulle');
-        await pane.getByRole('button', { name: en.maker.send }).click();
-        await expect.poll(() => sent.length).toBe(1);
+        const { pane, answerNow } = await sendHeld(page);
         await pane.getByRole('button', { name: en.maker.cancel }).click();
         await expect(pane).toBeHidden();
-        held.resolve();
+        answerNow();
         const mine = page.locator('.fish', { has: page.locator('.fish-own') });
         await expect(mine.locator('.fish-own')).toHaveText('Bulle');
         expect(await mine.locator('.fish-line').evaluate((line) => line.getAnimations().length)).toBe(0);

@@ -12,7 +12,7 @@ import type { Random } from '../../world/chance.ts';
 import type { MotifStyle } from '../../world/mix.ts';
 import { TONES, glyphsOfCreature } from './characters.ts';
 import type { Glyph } from './characters.ts';
-import type { Paints } from './dye.ts';
+import type { Paints } from '../../low-poly/tints.ts';
 import { facesOfCreature } from './facets.ts';
 import type { Creature, Moment } from '../parts.ts';
 import { pixelsOf } from './pixels.ts';

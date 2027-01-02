@@ -2,7 +2,7 @@
 // on its pearl, an urchin and pebbles. Their low poly twins: ../low-poly/shells.ts. Pure: no page.
 import { between, drawCount, within } from '../../world/chance.ts';
 import type { Random, Range } from '../../world/chance.ts';
-import type { Figure } from '../pixels.ts';
+import type { Figure } from './figure.ts';
 import { spot, ring, painted, framed, moved, over, coil } from './sheet.ts';
 import type { Sheet } from './sheet.ts';
 

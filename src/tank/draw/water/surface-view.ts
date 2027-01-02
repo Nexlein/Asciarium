@@ -19,6 +19,7 @@ import type { Fall } from '../../world/sky/sky.ts';
 import { createSurface } from '../../world/sky/surface.ts';
 import type { Piece } from '../../world/sky/surface.ts';
 import { keyedDrawer } from './by-id.ts';
+import { clamp } from '../../world/geometry.ts';
 
 /** Sets the weather's sequence apart from any other drawn from the visit's seed. */
 const SALT = 0x5e_a5_1d_e5;
@@ -49,7 +50,7 @@ export function floeText(random: Random, columns: number): string {
     const wide = columns - inset - drawCount(random, FOOT_IN) - 2;
     let low = drawUpTo(random, FOOT_LINE.length - 1);
     const foot = Array.from({ length: wide }, () => {
-        low = Math.min(Math.max(low + drawCount(random, [-1, 1]), 0), FOOT_LINE.length - 1);
+        low = clamp(low + drawCount(random, [-1, 1]), 0, FOOT_LINE.length - 1);
         return FOOT_LINE[low];
     }).join('');
     return `/${glyphs(random, GLYPHS.ice, columns - 2)}\\\n${' '.repeat(inset)}\\${foot}/`;

@@ -5,9 +5,10 @@ import { endless, holdAll } from '../../../ui/motion.ts';
 import { between, within } from '../../world/chance.ts';
 import type { Range } from '../../world/chance.ts';
 import { smooth } from '../../world/easing.ts';
-import { clamp } from '../../world/sim.ts';
+import { clamp } from '../../world/geometry.ts';
 import { reaches, whim } from './grazing.ts';
-import type { Grazer, Spot, Way } from './grazing.ts';
+import type { Crawling } from '../drawn.ts';
+import type { Grazer, Spot } from './grazing.ts';
 
 /** How far off a crawler notices the crumbs, in pixels: its own. */
 const NOTICES = [120, 320] as const;
@@ -15,17 +16,6 @@ const NOTICES = [120, 320] as const;
  * for each round. */
 const ROAMS = [0.5, 1] as const;
 const REST_AT_END = 0.25;
-
-/** A creature that crawls: where it stands, and which way it faces; how wide it is, and how far it roams at most, in
- * pixels; the sand it may creep along, wholly in sight, a place per column, from left to right. */
-export interface Crawling {
-    element: HTMLElement | SVGSVGElement;
-    foot: Spot;
-    isLeftward: boolean;
-    wide: number;
-    reach: number;
-    way: Way;
-}
 
 /** Sets a creature crawling, held where it is while `isHeld` says so: `round` how long it roams out and back, in
  * milliseconds, `speed` how fast it creeps to a crumb, in pixels a second. */

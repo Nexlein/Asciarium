@@ -8,7 +8,9 @@ import type { Bird, Cloud, Sun } from '../world/sky/sky-shapes.ts';
 import { star } from './motifs.ts';
 import type { Motif, MotifTint } from './motifs.ts';
 import { cap, clockwise, facesOf, limb, mesh, moved, ring, roundAt, slats } from './solids.ts';
-import type { Place, Point } from './solids.ts';
+import type { Point } from './solids.ts';
+import type { Place } from '../world/geometry.ts';
+import { clamp } from '../world/geometry.ts';
 
 /** A cloud: how wide each of its slices is, in pixels; where its ridge runs, a share of the way down, and how far out,
  * a share of its height. */
@@ -19,7 +21,7 @@ export function cloud(random: Random, { wide, high, spanAt }: Cloud): Motif {
     const slices = Math.max(3, Math.round(wide / within(random, CLOUD.slice)));
     const cuts = Array.from({ length: slices + 1 }, (_, at) => {
         // Just inside its sides, where it has a height
-        const x = Math.min(Math.max((at / slices) * wide, 0.5), wide - 0.5);
+        const x = clamp((at / slices) * wide, 0.5, wide - 0.5);
         const [top, foot] = spanAt(x);
         const ridge = top + (foot - top) * within(random, CLOUD.ridge);
         return [

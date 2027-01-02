@@ -23,6 +23,18 @@ import {
 /** The seed that boots the visitor's one fish where its card shows beside its name. */
 const NAME_BESIDE_CARD = 1;
 
+/** Opens the tank on its one fish and puts the mouse on it, its card shown: both, and where the mouse is. */
+async function showCard(page: Page) {
+    await page.goto('/');
+    const fish = page.locator('.tank .fish');
+    const card = page.locator('.card');
+    await expect(fish).toHaveCount(1);
+    const { x, y } = await reach(fish);
+    await page.mouse.move(x, y);
+    await expect(card).toBeVisible();
+    return { fish, card, x, y };
+}
+
 /** The middle of the water on the way from `from` to `to`: the stretch with neither a fish nor the card under it. */
 async function waterBetween(
     page: Page,
@@ -65,13 +77,7 @@ test.describe("a fish's card", () => {
         desktopOnly('a mouse');
         const only = ordinary(1);
         await answer(page, { fish: only }, only[0]);
-        await page.goto('/');
-        const fish = page.locator('.tank .fish');
-        const card = page.locator('.card');
-        await expect(fish).toHaveCount(1);
-        const { x, y } = await reach(fish);
-        await page.mouse.move(x, y);
-        await expect(card).toBeVisible();
+        const { fish, card, x, y } = await showCard(page);
         await expect(card).toHaveAttribute('aria-hidden', 'true');
         await expect(card.locator('.card-name')).toHaveText('Fish 1');
         await expect(card.locator('.card-number')).toHaveText('#1');
@@ -158,13 +164,7 @@ test.describe("a fish's card", () => {
                     known ? { json: meOf('swimming', only[0]!) } : { status: 503, json: { error: 'unavailable' } }
                 )
             );
-            await page.goto('/');
-            const fish = page.locator('.tank .fish');
-            const card = page.locator('.card');
-            await expect(fish).toHaveCount(1);
-            const { x, y } = await reach(fish);
-            await page.mouse.move(x, y);
-            await expect(card).toBeVisible();
+            const { card } = await showCard(page);
             // The page's clock stops: the card goes with the join, not later, as the mouse finds another fish under it
             await page.clock.pauseAt(new Date('2026-12-09T12:00:01+01:00'));
             known = true;
@@ -180,13 +180,7 @@ test.describe("a fish's card", () => {
     }) => {
         desktopOnly('a mouse');
         await answer(page, { fish: ordinary(1) });
-        await page.goto('/');
-        const fish = page.locator('.tank .fish');
-        const card = page.locator('.card');
-        await expect(fish).toHaveCount(1);
-        const { x, y } = await reach(fish);
-        await page.mouse.move(x, y);
-        await expect(card).toBeVisible();
+        const { fish, card, x, y } = await showCard(page);
         // Across the water to the card, then resting on it (WCAG 1.4.13: hoverable). The page's clock stops first, so
         // nothing drifts, and only the time run here counts, however slowly a busy machine moves the mouse
         await page.clock.pauseAt(new Date('2026-12-09T12:00:01+01:00'));
@@ -223,13 +217,7 @@ test.describe("a fish's card", () => {
     }) => {
         desktopOnly('a mouse');
         await answer(page, { fish: ordinary(1) });
-        await page.goto('/');
-        const fish = page.locator('.tank .fish');
-        const card = page.locator('.card');
-        await expect(fish).toHaveCount(1);
-        const { x, y } = await reach(fish);
-        await page.mouse.move(x, y);
-        await expect(card).toBeVisible();
+        const { fish, card } = await showCard(page);
         // Back and forth over the words, a new part under the mouse every third of LEAVE_WAIT, which counts from
         // leaving the fish. The page's clock stops first, so only the time run here counts, however slowly a busy
         // machine moves the mouse

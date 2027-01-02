@@ -2,7 +2,8 @@
 // themselves move, not their drawing, so the light still falls on it from where it stands, and its pixels stay square.
 // Pure: no page.
 import { turned } from '../../../../shared/fish.ts';
-import type { Place, Point } from '../../low-poly/solids.ts';
+import type { Point } from '../../low-poly/solids.ts';
+import type { Place } from '../../world/geometry.ts';
 import type { Creature, Part } from '../parts.ts';
 
 /** What a part is written in, turned round with it. */

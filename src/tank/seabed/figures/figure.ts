@@ -5,9 +5,9 @@
 // draws a crab or a shell another drew (docs/adr/0060-figures-drawn-from-enough-parts-to-seldom-repeat.md). A figure
 // keeps its silhouette and its letters, and its poses come from the same drawn sizes, so one that moves stays itself;
 // its colours and the way it faces are drawn with its low poly twin's (looks.ts). Pure: no page.
-import type { Dyed } from '../pixel-art/dyes.ts';
-import { PIXEL } from '../pixel-art/rows.ts';
-import type { Rows } from '../pixel-art/rows.ts';
+import type { Dyed } from '../../pixel-art/dyes.ts';
+import { PIXEL } from '../../pixel-art/rows.ts';
+import type { Rows } from '../../pixel-art/rows.ts';
 
 /** A figure: its poses, the same size, the first the one it stands in; its colours; the way it faces as drawn, `front`
  * for one that looks the same from either side; and, for a thing that lies still, how many of its bottom rows of pixels

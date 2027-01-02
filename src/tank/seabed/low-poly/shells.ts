@@ -2,7 +2,8 @@
 // sand, a clam, a scallop, a cockle, a sea urchin, and pebbles, each drawn from rules and ranges
 // (docs/adr/0030-the-decor-is-generated-from-rules.md). Pure: no page.
 import { cap, facesOf, limb, mesh, near, placeAt, quad, ring, roundAt } from '../../low-poly/solids.ts';
-import type { Place, Point } from '../../low-poly/solids.ts';
+import type { Point } from '../../low-poly/solids.ts';
+import type { Place } from '../../world/geometry.ts';
 import { drawCount, within } from '../../world/chance.ts';
 import type { Random, Range } from '../../world/chance.ts';
 import { framed, stone } from './model.ts';

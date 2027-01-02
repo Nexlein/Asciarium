@@ -50,7 +50,7 @@ export function createLateScripts(setting: Setting, fall: Fall | undefined) {
             planes: [far, mid, near],
             world,
             size,
-            words: taken,
+            taken,
             parallax,
             mix,
             lang

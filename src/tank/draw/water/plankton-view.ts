@@ -14,7 +14,7 @@ import { MOTIF_STYLES, styleOf } from '../../world/mix.ts';
 import type { Mix, MotifStyle } from '../../world/mix.ts';
 import { drawGlow, sparksAlong, sparksRound } from '../../world/plankton.ts';
 import type { Spark } from '../../world/plankton.ts';
-import { clamp } from '../../world/sim.ts';
+import { clamp } from '../../world/geometry.ts';
 import type { Box } from '../../world/sim.ts';
 
 /** How many sparks glow at once, at most: past it, the oldest goes out as a new one lights. */

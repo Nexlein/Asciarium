@@ -5,7 +5,7 @@ import type { FishSegment } from '../../../../shared/fish.ts';
 import { isOwners } from '../../../../shared/owner.ts';
 import { PLAIN_SWIM } from '../../world/personality.ts';
 import type { Body } from '../../world/personality.ts';
-import { clamp } from '../../world/sim.ts';
+import { clamp } from '../../world/geometry.ts';
 import { glyphElement } from './glyph-element.ts';
 import { inColour, tint } from '../../colours/hues.ts';
 import { headOf, lengthOf, lineOf, textOf } from './line.ts';

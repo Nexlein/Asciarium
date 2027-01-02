@@ -28,18 +28,23 @@ function isOne(count: number, lang: Lang): boolean {
     return new Intl.PluralRules(LOCALES[lang]).select(count) === 'one';
 }
 
+/** The sentence for a count: one of its own for none, one for a single one, and for the rest one with their number in
+ * place of `{count}`. */
+function counted(count: number, lang: Lang, [none, one, other]: readonly [string, string, string]): string {
+    if (count === 0) return none;
+    return isOne(count, lang) ? one : other.replace('{count}', String(count));
+}
+
 /** "24 fish", "1 fish", or the empty tank's line. */
 export function countText(count: number, lang: Lang): string {
     const words = WORDS[lang].tank;
-    if (count === 0) return words.empty;
-    return isOne(count, lang) ? words.countOne : words.countOther.replace('{count}', String(count));
+    return counted(count, lang, [words.empty, words.countOne, words.countOther]);
 }
 
 /** Said once a pinch of food has fallen in: "3 fish come to eat.", "1 fish comes to eat.", or that none is hungry. */
 export function fedText(count: number, lang: Lang): string {
     const words = WORDS[lang].tank;
-    if (count === 0) return words.fedNone;
-    return isOne(count, lang) ? words.fedOne : words.fedOther.replace('{count}', String(count));
+    return counted(count, lang, [words.fedNone, words.fedOne, words.fedOther]);
 }
 
 /** Said when a pinch drops nothing: the water holds all the crumbs it can. */
@@ -264,8 +269,7 @@ export function linkedHereText({ name, number }: Pick<Fish, 'name' | 'number'>, 
  * none being said apart. */
 export function searchFoundText(count: number, lang: Lang): string {
     const words = WORDS[lang].tank;
-    if (count === 0) return words.searchNone;
-    return isOne(count, lang) ? words.searchFoundOne : words.searchFoundOther.replace('{count}', String(count));
+    return counted(count, lang, [words.searchNone, words.searchFoundOne, words.searchFoundOther]);
 }
 
 /** The line under the count when no fish swims with the number the page's link names: "Fish #42 is no longer in the

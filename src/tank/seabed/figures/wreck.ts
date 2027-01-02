@@ -3,7 +3,7 @@
 import { drawCount, drawUpTo } from '../../world/chance.ts';
 import type { Random, Range } from '../../world/chance.ts';
 import type { Dye } from '../../pixel-art/dyes.ts';
-import type { Figure } from '../pixels.ts';
+import type { Figure } from './figure.ts';
 import { spot, ring, mirrored, framed } from './sheet.ts';
 import type { Sheet } from './sheet.ts';
 
