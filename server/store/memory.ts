@@ -193,6 +193,15 @@ export class MemoryStore implements OwnerStore {
         return state.status === 'removed' ? 'removed' : state.fish;
     }
 
+    /** Writes this over a fish, which swims or stays hidden as it was. */
+    #rewrite(id: string, over: Partial<Pick<Fish, 'name' | 'links'>>): OwnerOutcome {
+        const state = this.#fish.get(id);
+        if (!state) return 'unknown';
+        if (state.status === 'removed') return 'removed';
+        this.#fish.set(id, { status: state.status, fish: cleanFish({ ...state.fish, ...over }, state.fish.number) });
+        return 'done';
+    }
+
     hide(id: string): Promise<OwnerOutcome> {
         const fish = this.#changeable(id);
         if (typeof fish === 'string') return Promise.resolve(fish);
@@ -223,12 +232,9 @@ export class MemoryStore implements OwnerStore {
     }
 
     unlink(id: string): Promise<OwnerOutcome> {
-        const state = this.#fish.get(id);
-        if (!state) return Promise.resolve('unknown');
-        if (state.status === 'removed') return Promise.resolve('removed');
-        this.#fish.set(id, { status: state.status, fish: cleanFish({ ...state.fish, links: {} }, state.fish.number) });
-        this.#unlinked.add(id);
-        return Promise.resolve('done');
+        const outcome = this.#rewrite(id, { links: {} });
+        if (outcome === 'done') this.#unlinked.add(id);
+        return Promise.resolve(outcome);
     }
 
     swap(first: string, second: string): Promise<OwnerOutcome> {
@@ -242,11 +248,7 @@ export class MemoryStore implements OwnerStore {
     }
 
     rename(id: string, name: string): Promise<OwnerOutcome> {
-        const state = this.#fish.get(id);
-        if (!state) return Promise.resolve('unknown');
-        if (state.status === 'removed') return Promise.resolve('removed');
-        this.#fish.set(id, { status: state.status, fish: cleanFish({ ...state.fish, name }, state.fish.number) });
-        return Promise.resolve('done');
+        return Promise.resolve(this.#rewrite(id, { name }));
     }
 
     backup(): Promise<Backup> {
