@@ -1,4 +1,4 @@
-// A fish's card (docs/design.md, "The card"): a pane of frosted glass beside the fish the visitor looks at, with the
+// A fish's card (docs/design/card-and-list.md, "The card"): a pane of frosted glass beside the fish the visitor looks at, with the
 // fish drawn big, its name and number, what it is up to, the day it was made and its days in the tank, and the marks of
 // the visitor's own fish and the newest, its links (link-rows.ts), and two buttons by the fish: one to copy its link
 // (fish-link.ts), one to take it away in a file or as text (take-away.ts). Built with textContent and placed by its

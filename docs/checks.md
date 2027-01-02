@@ -312,7 +312,7 @@ Each shot is taken wide and on a phone, with touch (`VIEWPORTS` in `e2e/visual.s
 | the network           | none in the container: a page that reaches out fails                                                                              |
 
 - Needs Docker; the first run downloads the image (about 1 GB, 2.6 GB unpacked). Windows: Docker Desktop on WSL 2 (tried on Windows 11: the visual and Redis tests pass) or Hyper-V ([install](https://docs.docker.com/desktop/setup/install/windows-install/)); with neither, run them on Linux, or leave them to CI.
-- The README and [Design](design.md) show some shots: the docs test fails on a link to a renamed one.
+- The README and [Design](design/README.md) show some shots: the docs test fails on a link to a renamed one.
 - Arguments go to Playwright: `npm run test:visual -- --grep list`. The visual project exists only under `scripts/visual.ts` (`VISUAL_TESTS` in `playwright.config.ts`).
 - `visual-diff`, uploaded by the `Visual` job when it fails: expected, actual and diff images per shot, and the HTML report (`npx playwright show-report playwright-report`).
 

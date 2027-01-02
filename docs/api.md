@@ -27,7 +27,7 @@ The routes under `/api`, what each takes and answers, and every error. The shape
 
 | Type          | File             | Fields                                                                                                                                                                                   |
 | ------------- | ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `FishParts`   | `shared/fish.ts` | `tail`, `body`, `eye`, `size`: ids from the lists of the [Design](design.md) page; `colours`: `tail`, `body`, `eye`, each a hue from 0 to `HUE_MAX` or `"ink"`                           |
+| `FishParts`   | `shared/fish.ts` | `tail`, `body`, `eye`, `size`: ids from the lists of the [A fish](design/fish.md) page; `colours`: `tail`, `body`, `eye`, each a hue from 0 to `HUE_MAX` or `"ink"`                      |
 | `Fish`        | `shared/fish.ts` | the parts, `id` (a UUID), `number`, `name`, `createdAt` (ISO 8601, UTC), and `links` when its maker left some: one value per kind, as kept ([Changing your links](#changing-your-links)) |
 | `Created`     | `shared/api.ts`  | `fish`                                                                                                                                                                                   |
 | `FishList`    | `shared/api.ts`  | `fish`: a list                                                                                                                                                                           |
@@ -43,7 +43,7 @@ The routes under `/api`, what each takes and answers, and every error. The shape
 
 ## Making a fish
 
-The page makes a fish from the maker under the words ([Making a fish](design.md#making-a-fish)); the browser tests also call the routes as it does (`e2e/api.spec.ts`).
+The page makes a fish from the maker under the words ([Making a fish](design/panes.md#making-a-fish)); the browser tests also call the routes as it does (`e2e/api.spec.ts`).
 
 ```mermaid
 sequenceDiagram
@@ -180,11 +180,11 @@ sequenceDiagram
 - Every report that passes step 7 counts on the address's and the block's limits, also one that the store then finds gone or already reported: the limit guards the Redis commands against scripts, and each of those spends commands.
 - Enough reports from enough networks hide the fish until the owner looks. How many, and the daily caps: [ADR 0004](adr/0004-moderation.md), [ADR 0007](adr/0007-no-captcha.md) and [ADR 0021](adr/0021-reports-per-block.md).
 - The owner's fish is never hidden: a report on it is recorded and it waits for the owner from the first one, who judges it himself (`REPORTS.spared` in `server/rules.ts`, [ADR 0068](adr/0068-the-owner-s-fish.md)).
-- The page reports from the list ([The list](design.md#the-list)) and reads the answer as [a new fish's](#making-a-fish).
+- The page reports from the list ([The list](design/card-and-list.md#the-list)) and reads the answer as [a new fish's](#making-a-fish).
 
 ## Searching
 
-The list's search field ([The list](design.md#the-list)) looks for a fish by its maker's LinkedIn or GitHub link ([ADR 0043](adr/0043-search-by-link.md)). The page reads what the visitor types to one search (`readSearch` in `shared/search.ts`), and asks for it at its one address:
+The list's search field ([The list](design/card-and-list.md#the-list)) looks for a fish by its maker's LinkedIn or GitHub link ([ADR 0043](adr/0043-search-by-link.md)). The page reads what the visitor types to one search (`readSearch` in `shared/search.ts`), and asks for it at its one address:
 
 | Typed                                                                                              | Kind       | Finds                                                 |
 | -------------------------------------------------------------------------------------------------- | ---------- | ----------------------------------------------------- |

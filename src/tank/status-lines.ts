@@ -1,4 +1,4 @@
-// What the words say of the tank (docs/design.md, "Fish on the page"): how many fish swim, with their names for a
+// What the words say of the tank (docs/design/who-swims.md, "Fish on the page"): how many fish swim, with their names for a
 // screen reader, where the visitor's own fish stands, and the fish the page's link names. Each line stays in the page,
 // empty, so a screen reader hears it when it speaks. The words grow with a line: laid out again, so the card and the
 // light keep clear of them.

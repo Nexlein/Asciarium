@@ -2,7 +2,7 @@
 // by link, of the maker open and of the visitor's own links open, per theme, wide and on a phone, compared with the
 // baselines in visual.spec.ts-snapshots/. Pixels differ between machines, so they run only in Playwright's Docker
 // image, through npm run test:visual (scripts/visual.ts); npm run test:e2e leaves them out. The tank is held still
-// (picture.ts) and the clock fixed, so nothing moves or ages between runs. README.md and docs/design.md show some of
+// (picture.ts) and the clock fixed, so nothing moves or ages between runs. README.md and docs/design/ show some of
 // the shots: a renamed one needs its link moved (tests/docs.test.ts fails on a dead one). The portfolio's own
 // (e2e/visual.spec.ts there).
 import type { Page, Route } from '@playwright/test';

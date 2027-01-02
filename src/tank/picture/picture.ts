@@ -1,4 +1,4 @@
-// A fish's picture (docs/design.md, "Downloading a fish"; docs/adr/0037-download-a-fish-as-a-picture.md,
+// A fish's picture (docs/design/card-and-list.md, "Downloading a fish"; docs/adr/0037-download-a-fish-as-a-picture.md,
 // docs/adr/0087-share-and-take-a-fish-away.md), laid out by postcard.ts: painted on a canvas in the theme as it is,
 // with the water, a decor of its own (scenery.ts), the ink and the fish's colours as the page shows them, in the page's
 // mono font. Made in the browser: nothing is sent.

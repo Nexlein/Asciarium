@@ -1,4 +1,4 @@
-// The tank's words in the page's language (docs/design.md, "Fish on the page", "The card" and "The list"): how many
+// The tank's words in the page's language (docs/design/who-swims.md, "Fish on the page", "The card" and "The list"): how many
 // fish swim, the sentence a screen reader reads for the whole tank, one described image
 // (docs/adr/0010-accessibility-and-motion.md), a fish's date and marks on its card, a fish read aloud from the list, a
 // report asked for and what became of it, where the visitor's own fish stands, the words of making one, the day on a

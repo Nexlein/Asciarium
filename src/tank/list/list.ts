@@ -1,4 +1,4 @@
-// The list of fish (docs/design.md, "The list"): every fish swimming, for the keyboard, screen readers, and anyone who
+// The list of fish (docs/design/card-and-list.md, "The list"): every fish swimming, for the keyboard, screen readers, and anyone who
 // would rather read than chase a fish (docs/adr/0010-accessibility-and-motion.md). One Tab stop; each row read aloud as
 // one line, in the words it shows (words.ts: spokenText, docs/adr/0019-list-in-words.md). Over the rows, a search for a
 // fish by its link (search.ts); under them, the links of the fish chosen (link-rows.ts); its foot takes that fish

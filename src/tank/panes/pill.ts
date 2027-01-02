@@ -1,4 +1,4 @@
-// A button built in the page, as every button reads (docs/design.md, "Buttons"): its words between brackets, an icon
+// A button built in the page, as every button reads (docs/design/buttons-and-brand.md, "Buttons"): its words between brackets, an icon
 // in pixels before them now and then.
 import type { Rows } from '../pixel-art/rows.ts';
 import { motifArt } from '../pixel-art/svg.ts';

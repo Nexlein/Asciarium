@@ -1,4 +1,4 @@
-// A fish's picture to download (docs/design.md, "Downloading a fish"; docs/adr/0037-download-a-fish-as-a-picture.md):
+// A fish's picture to download (docs/design/card-and-list.md, "Downloading a fish"; docs/adr/0037-download-a-fish-as-a-picture.md):
 // the size of a share picture, the fish big in the middle on the tank's water, its name and number under it, the day
 // it came, and the site's address in a corner; bubbles rise either side, drawn from ranges, so no two pictures are
 // the same. Pure: no page. picture.ts paints it; the picture of a fish's link takes its bubbles, its tag and its glow

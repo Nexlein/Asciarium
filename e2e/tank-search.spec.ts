@@ -19,7 +19,7 @@ const wanda = (): Fish => ({ ...numbered(400), name: 'Wanda', links: { linkedin:
 const COMES = simWait(4);
 
 /** Chooses this fish found, then takes the mouse off the tank: at rest over another fish, it would show that one's
- * card, as it does for a linked fish (docs/design.md). */
+ * card, as it does for a linked fish (docs/design/card-and-list.md). */
 async function choose(page: Page, found: Locator): Promise<void> {
     await found.click();
     await page.mouse.move(0, 0);

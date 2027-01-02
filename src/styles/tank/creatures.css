@@ -2,7 +2,7 @@
    and forced colours for the whole decor */
 
 /* A fish: one line of characters, each part in its own hue, at the theme's lightness and as much chroma as sRGB
-   holds it (--hue and --chroma, from a part's data-hue: src/tank/colours/hues.ts; docs/design.md).
+   holds it (--hue and --chroma, from a part's data-hue: src/tank/colours/hues.ts; docs/design/fish.md).
    src/tank/draw/fish/render.ts sets its font size per plane and screen; the far ones are hazed into the water. A mouse
    finds it through its planes, over a small margin (::before); a finger takes the fish nearest to it
    (src/tank/pointer.ts) */

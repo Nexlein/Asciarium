@@ -1,4 +1,4 @@
-// The maker's form (maker.ts; docs/design.md, "Making a fish"; docs/adr/0034-make-a-fish-on-the-fish.md): its parts in
+// The maker's form (maker.ts; docs/design/panes.md, "Making a fish"; docs/adr/0034-make-a-fish-on-the-fish.md): its parts in
 // the page, and what is built into the pane, which starts from a fish drawn at random. The fish at the top is the
 // form's tabs (maker-stage.ts): a part touched shows its own panel under it, its shapes (and the body's sizes) and its
 // colours as native radio groups, a shape read by its name in words, a swatch by its colour's; the links' icon shows

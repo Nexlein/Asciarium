@@ -212,15 +212,15 @@ function layoutFaults(doc: string): string[] {
     return faults.map((fault) => `${doc}: ${fault}`);
 }
 
-/** The parts shown in backticks on one row of the docs/design.md parts table. */
+/** The parts shown in backticks on one row of the parts table in docs/design/fish.md. */
 function designRow(part: string): string[] {
-    const cell = new RegExp(`^\\| ${part} +\\|([^|]+)\\|`, 'm').exec(read('docs/design.md'))?.[1] ?? '';
+    const cell = new RegExp(`^\\| ${part} +\\|([^|]+)\\|`, 'm').exec(read('docs/design/fish.md'))?.[1] ?? '';
     return [...cell.matchAll(/`([^`]+)`/g)].map(([, value = '']) => value);
 }
 
-/** A row of the maker's table in docs/design.md, below "Read as": its shapes, then the names read for them. */
+/** A row of the maker's table in docs/design/panes.md, below "Read as": its shapes, then the names read for them. */
 function readAsRow(part: string): [string[], string[]] {
-    const table = read('docs/design.md').split('| Part | Shapes')[1] ?? '';
+    const table = read('docs/design/panes.md').split('| Part | Shapes')[1] ?? '';
     const [, shapes = '', names = ''] = new RegExp(`^\\| ${part} +\\|([^|]+)\\|([^|]+)\\|`, 'm').exec(table) ?? [];
     return [
         [...shapes.matchAll(/`([^`]+)`/g)].map(([, value = '']) => value),
@@ -389,14 +389,14 @@ describe('docs', () => {
         expect(rows).toEqual(Object.entries(ERRORS));
     });
 
-    it('shows in docs/design.md every part of shared/fish.ts, in order', () => {
+    it('shows in docs/design/fish.md every part of shared/fish.ts, in order', () => {
         expect(designRow('Tail')).toEqual([...TAILS]);
         expect(designRow('Body')).toEqual([...BODIES]);
         expect(designRow('Eye')).toEqual([...EYES]);
         expect(designRow('Size')).toEqual(SIZES.map(String));
     });
 
-    it('names in docs/design.md every shape of shared/fish.ts as the English words do, in order', () => {
+    it('names in docs/design/panes.md every shape of shared/fish.ts as the English words do, in order', () => {
         const { tails, bodies, eyes, sizes } = en.maker;
         expect(readAsRow('Tail')).toEqual([[...TAILS], TAILS.map((tail) => tails[tail])]);
         expect(readAsRow('Body')).toEqual([[...BODIES], BODIES.map((body) => bodies[body])]);
@@ -404,8 +404,8 @@ describe('docs', () => {
         expect(readAsRow('Size')).toEqual([SIZES.map(String), SIZES.map((size) => sizes[size])]);
     });
 
-    it('counts in docs/design.md the shapes and the widest fish of shared/fish.ts', () => {
-        const design = read('docs/design.md');
+    it('counts in docs/design/fish.md the shapes and the widest fish of shared/fish.ts', () => {
+        const design = read('docs/design/fish.md');
         const shapes = TAILS.length * BODIES.length * EYES.length * SIZES.length;
         const widest = Math.max(
             ...TAILS.flatMap((tail) =>

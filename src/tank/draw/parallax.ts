@@ -1,4 +1,4 @@
-// The planes' parallax (docs/design.md, "The tank's look"): each plane of the tank drifts against a mouse, the near
+// The planes' parallax (docs/design/tank.md, "The tank's look"): each plane of the tank drifts against a mouse, the near
 // ones most, easing toward where it points; a fish's card follows the drift of its fish's plane. A plane's transform is
 // written only when it moves: once they settle, the planes cost nothing.
 import type { Depth } from '../world/sim.ts';

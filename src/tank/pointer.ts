@@ -1,4 +1,4 @@
-// The pointer on the tank (docs/design.md, "The card"): a mouse turns the planes and the card, any pointer leaves
+// The pointer on the tank (docs/design/card-and-list.md, "The card"): a mouse turns the planes and the card, any pointer leaves
 // rings of light, a press on the water startles the fish close by. A mouse holds a fish while over it or its card, and
 // a moment more to cross from one to the other (WCAG 1.4.13); a finger or a pen holds the fish nearest it with a tap,
 // and lets go with another tap; a swipe takes nothing (WCAG 2.5.2). A mouse pressed on the water lets go too, of a

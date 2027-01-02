@@ -4,7 +4,7 @@
 
 A shared ASCII aquarium: every visitor adds one fish with a name, and everyone watches them swim. One fish per browser, names filtered, reports and the owner's moderation; no CAPTCHA, analytics or third party. Part of [nexlein.dev](https://nexlein.dev).
 
-The tank is in production at **[asciarium.nexlein.dev](https://asciarium.nexlein.dev)** ([status](#status)).
+The tank is in production at **[asciarium.nexlein.dev](https://asciarium.nexlein.dev)**; its second version is being finished ([status](#status)).
 
 ## Quick start
 
@@ -15,7 +15,7 @@ mise run setup   # Node and the hook tools (mise.toml), npm packages, Git hooks,
 npm run dev      # the dev server; its port is in vite.config.ts
 ```
 
-The local tank starts empty and forgets its fish when the server stops. The first one made there is #0, drawn as [the owner's](docs/design.md#the-owners-fish).
+The local tank starts empty and forgets its fish when the server stops. The first one made there is #0, drawn as [the owner's](docs/design/who-swims.md#the-owners-fish).
 
 `git config core.hooksPath` should print `.husky/_`: the hooks are on. A new Git worktree needs `mise run setup` there too, or the hooks silently do not run ([Problems](docs/checks.md#problems)).
 
@@ -36,30 +36,25 @@ How the parts fit together: the diagram in [Architecture](docs/architecture.md).
 
 ## Status
 
-| Step | What                                                                                                   | State                          |
-| ---- | ------------------------------------------------------------------------------------------------------ | ------------------------------ |
-| 0    | Tooling, CI, docs, placeholder page                                                                    | done                           |
-| 1    | Shared contract (1a); API, moderation, limits, cookie, local API (1b)                                  | done, in production            |
-| 2    | The tank, the 404 page, docs screenshots, visual tests                                                 | done, in production            |
-| 3    | Making a fish in the page                                                                              | done, in production            |
-| 3b   | Links, download, a link to a fish, feeding, the hint, cursors, ways in and out, search (ADR 0033-0043) | done, in production            |
-| 4    | Audit, a pass on a real phone and a screen reader, production; then a pass on Windows                  | in production; Windows to come |
-| 5    | Link from the portfolio                                                                                | done                           |
+| Version | What                                                                                                                                                                                                                                                                                                                                                                                      | State                                                                    |
+| ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| V1      | the API, its moderation and limits; the tank, making a fish, its links, downloading it, a link to it, finding one; feeding; the legal and 404 pages                                                                                                                                                                                                                                       | in production since 2026-12-23                                           |
+| V2      | the owner's crowned fish; low poly, a third style beside characters and pixels, from the sky to the seabed; creatures that pass by and talk; fish with a mind of their own; the weather and the night sky at the surface, currents and plankton under it; new fish come in live; a page and a picture for each fish, shared or taken away as a picture, a sticker or text (ADR 0068-0088) | on `dev`; [what is left](docs/operations.md#the-v2-and-its-announcement) |
 
 ## Docs
 
-| Page                                         | Read it to                                                                                                                            |
-| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| [docs/architecture.md](docs/architecture.md) | see the parts, the files, the pages and the security headers                                                                          |
-| [docs/design.md](docs/design.md)             | see a fish, how it swims, the tank, the seabed and each pane                                                                          |
-| [docs/api.md](docs/api.md)                   | see each API route, its answers and its errors                                                                                        |
-| [docs/recipes.md](docs/recipes.md)           | add a shape, a part, a link, a seabed piece, a way in or out, a weather, a creature that passes by, a page or a theme; retune a limit |
-| [docs/checks.md](docs/checks.md)             | know what each hook, test and CI job checks                                                                                           |
-| [docs/operations.md](docs/operations.md)     | release, GitHub and Vercel settings, scheduled jobs                                                                                   |
-| [docs/repo-map.md](docs/repo-map.md)         | find where something is configured                                                                                                    |
-| [docs/adr/](docs/adr/README.md)              | learn why things are the way they are                                                                                                 |
-| [CLAUDE.md](CLAUDE.md)                       | rules for AI agents                                                                                                                   |
-| [SECURITY.md](SECURITY.md)                   | report a vulnerability                                                                                                                |
+| Page                                         | Read it to                                                                                                                                                                                                                                                                                       |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| [docs/architecture.md](docs/architecture.md) | see the parts, the files, the pages and the security headers                                                                                                                                                                                                                                     |
+| [docs/design/](docs/design/README.md)        | see [a fish](docs/design/fish.md), [the tank](docs/design/tank.md), [who swims](docs/design/who-swims.md), [the card and the list](docs/design/card-and-list.md), [what a visitor does](docs/design/panes.md), [the buttons, the cursors and the brand images](docs/design/buttons-and-brand.md) |
+| [docs/api.md](docs/api.md)                   | see each API route, its answers and its errors                                                                                                                                                                                                                                                   |
+| [docs/recipes.md](docs/recipes.md)           | add a shape, a part, a link, a seabed piece, a way in or out, a weather, a creature that passes by, a page or a theme; retune a limit                                                                                                                                                            |
+| [docs/checks.md](docs/checks.md)             | know what each hook, test and CI job checks                                                                                                                                                                                                                                                      |
+| [docs/operations.md](docs/operations.md)     | release, GitHub and Vercel settings, scheduled jobs                                                                                                                                                                                                                                              |
+| [docs/repo-map.md](docs/repo-map.md)         | find where something is configured                                                                                                                                                                                                                                                               |
+| [docs/adr/](docs/adr/README.md)              | learn why things are the way they are                                                                                                                                                                                                                                                            |
+| [CLAUDE.md](CLAUDE.md)                       | rules for AI agents                                                                                                                                                                                                                                                                              |
+| [SECURITY.md](SECURITY.md)                   | report a vulnerability                                                                                                                                                                                                                                                                           |
 
 ## Commands
 

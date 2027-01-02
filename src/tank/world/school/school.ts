@@ -1,4 +1,4 @@
-// The fish on the page (docs/design.md, "Fish on the page"): who swims (cast.ts) put into the world (sim.ts), one
+// The fish on the page (docs/design/who-swims.md, "Fish on the page"): who swims (cast.ts) put into the world (sim.ts), one
 // swapped now and then for one that waits (waiting.ts), the leaving one going its way out as the new one comes its way
 // in (comings.ts). No DOM here: a FishDrawer draws.
 import type { Me, OwnFish } from '../../../../shared/api.ts';

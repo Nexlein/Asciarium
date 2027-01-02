@@ -1,4 +1,4 @@
-// Taking a fish away in a file (docs/design.md, "Downloading a fish"; docs/adr/0037-download-a-fish-as-a-picture.md):
+// Taking a fish away in a file (docs/design/card-and-list.md, "Downloading a fish"; docs/adr/0037-download-a-fish-as-a-picture.md):
 // saved through a link to it, or handed to the device's share menu (src/tank/share/share-button.ts). Nothing is sent.
 import type { Fish } from '../../../shared/fish.ts';
 import type { Lang } from '../../core/lang.ts';

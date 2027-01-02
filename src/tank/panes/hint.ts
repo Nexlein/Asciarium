@@ -1,4 +1,4 @@
-// The hint a first visit finds under the words (docs/design.md, "The first visit";
+// The hint a first visit finds under the words (docs/design/panes.md, "The first visit";
 // docs/adr/0040-a-hint-for-a-first-visit.md): what the visitor can do that no button shows, a line each, ticked as they
 // do it: looking at a fish's card, and feeding the fish while they may. It hangs where a pane does, and an open pane
 // covers it. Once every line is ticked, or the visitor puts it away, it folds for good in this browser, nothing sent.
